@@ -1,5 +1,7 @@
 # Interface specification
 
+The tokens below describe the current foundation. For the next Android UI increment, D016 and [the Buckwheat-inspired direction](BUCKWHEAT_DIRECTION.md) supersede the visual styling; the functional flows below remain applicable.
+
 Working name: Money Tracker. Personal and quiet; show the next useful action without promotional copy.
 
 | Token | Value |
