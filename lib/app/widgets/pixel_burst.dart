@@ -21,7 +21,7 @@ class _PixelBurstState extends State<PixelBurst>
     with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
-    duration: Duration(milliseconds: widget.reducedMotion ? 180 : 750),
+    duration: Duration(milliseconds: widget.reducedMotion ? 180 : 420),
   )..forward();
   @override
   void dispose() {
@@ -37,9 +37,7 @@ class _PixelBurstState extends State<PixelBurst>
         builder: (_, _) {
           final t = _controller.value;
           if (t == 1) return const SizedBox.shrink();
-          return Opacity(
-            opacity: 1 - t,
-            child: Stack(
+          return Stack(
               alignment: Alignment.center,
               children: [
                 if (!widget.reducedMotion)
@@ -68,7 +66,6 @@ class _PixelBurstState extends State<PixelBurst>
                   ),
                 ),
               ],
-            ),
           );
         },
       ),
@@ -83,8 +80,8 @@ class _Pixels extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    for (var i = 0; i < 24; i++) {
-      final angle = i * math.pi * 2 / 24;
+    for (var i = 0; i < 12; i++) {
+      final angle = i * math.pi * 2 / 12;
       final travel = (45 + (i % 5) * 15) * Curves.easeOut.transform(t);
       final point =
           center +
@@ -98,7 +95,7 @@ class _Pixels extends CustomPainter {
           const Color(0xFFFF9C75),
           const Color(0xFFA9DDB1),
           const Color(0xFFB5B2FF),
-        ][i % 4];
+        ][i % 4].withValues(alpha: 1 - t);
       final block = i.isEven ? 5.0 : 3.0;
       // Positions snap to a small grid to retain a pixel-art finish.
       final x = (point.dx / 2).round() * 2.0;

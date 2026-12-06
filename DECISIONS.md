@@ -75,3 +75,6 @@ Use original procedural pixel particles and original short WAV tones through And
 
 ## D023 · Validation follow-up — implemented
 User-provided Windows output confirms all 35 tests passed. Add explicit braces to asynchronous save-action mounted checks to satisfy analyzer style rules without changing behavior. Test-only multiple-database warnings arise from independent test databases; retain the shared production database provider.
+
+## D024 · Keypad space and animation cost — implemented
+Following physical-device feedback, allocate three quarters of flexible entry space to the keypad and one quarter to the smaller amount readout. Use descending keypad rows like the supplied Buckwheat reference. Retain visible wallet/category controls. Isolate the success overlay with RepaintBoundary, halve particles, shorten its lifetime, remove full-screen group opacity and replace the HUD count animation with exact static text. Device profile-mode review is required to establish frame-time improvement.

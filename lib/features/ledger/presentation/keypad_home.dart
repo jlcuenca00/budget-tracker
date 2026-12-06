@@ -6,7 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/feedback.dart';
-import '../../../app/widgets/animated_money.dart';
 import '../../../app/widgets/pixel_burst.dart';
 import '../../../core/amount_input.dart';
 import '../../../core/money.dart';
@@ -224,7 +223,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-        final needsScroll = constraints.maxHeight < 600 || scale > 1.2;
+        final needsScroll = constraints.maxHeight < 540 || scale > 1.2;
         Widget content = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -243,8 +242,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                       ),
                       FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: AnimatedMoney(
-                          amount: balance,
+                        child: Text(
+                          Money.format(balance),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -347,7 +346,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                       '₱${_input.text}',
                       key: const ValueKey('keypad-amount'),
                       style: const TextStyle(
-                        fontSize: 68,
+                        fontSize: 48,
                         letterSpacing: -2,
                         fontWeight: FontWeight.w800,
                       ),
@@ -430,13 +429,18 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
             if (_error != null)
               Text(_error!, style: TextStyle(color: scheme.error)),
             const SizedBox(height: 4),
+            Expanded(
+              flex: 3,
+              child: Column(
+                children: [
             for (final row in [
-              ['1', '2', '3'],
-              ['4', '5', '6'],
               ['7', '8', '9'],
+              ['4', '5', '6'],
+              ['1', '2', '3'],
               ['.', '0', 'backspace'],
             ]) ...[
-              Row(
+              Expanded(
+                child: Row(
                 children: [
                   for (final key in row)
                     Expanded(
@@ -452,8 +456,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                       ),
                     ),
                 ],
+                ),
               ),
             ],
+                ],
+              ),
+            ),
             const SizedBox(height: 6),
             FilledButton.icon(
               key: const ValueKey('keypad-save'),
@@ -479,11 +487,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
             Positioned.fill(child: content),
             if (_burst > 0)
               Positioned.fill(
-                child: PixelBurst(
+                child: RepaintBoundary(
+                  child: PixelBurst(
                   key: ValueKey(_burst),
                   label: _burstLabel,
                   income: _burstIncome,
                   reducedMotion: MediaQuery.disableAnimationsOf(context),
+                  ),
                 ),
               ),
           ],
@@ -548,14 +558,14 @@ class _KeyState extends State<_Key> {
             button: true,
             excludeSemantics: true,
             child: SizedBox(
-              height: 52 * math.min(widget.scale, 1.7),
+              height: double.infinity,
               child: Center(
                 child: widget.label == 'backspace'
                     ? const Icon(Icons.backspace_outlined, size: 24)
                     : Text(
                         widget.label,
                         style: const TextStyle(
-                          fontSize: 27,
+                          fontSize: 36,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
