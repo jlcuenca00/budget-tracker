@@ -11,14 +11,9 @@ import '../data/database.dart';
 import '../data/ledger_repository.dart';
 import '../domain/ledger.dart';
 import 'entry_editor.dart';
+import 'quick_expenses.dart';
 
-const _destinations = [
-  'Overview',
-  'Transactions',
-  'Wallets',
-  'Insights',
-  'Settings',
-];
+const _destinations = ['Home', 'Activity', 'Wallets', 'Insights', 'Settings'];
 const _icons = [
   Icons.space_dashboard_outlined,
   Icons.receipt_long_outlined,
@@ -93,7 +88,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         data: (data) => Center(
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 1280),
+                            constraints: BoxConstraints(
+                              maxWidth: _page == 0 ? 640 : 1280,
+                            ),
                             child: ListView(
                               padding: EdgeInsets.all(wide ? 40 : 20),
                               children: [
@@ -139,15 +136,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       animationDuration: MediaQuery.disableAnimationsOf(context)
                           ? Duration.zero
                           : const Duration(milliseconds: 180),
-                      selectedIndex: _page,
-                      onDestinationSelected: (v) => setState(() => _page = v),
-                      destinations: List.generate(
-                        _destinations.length,
-                        (i) => NavigationDestination(
-                          icon: Icon(_icons[i]),
-                          label: _destinations[i],
-                        ),
-                      ),
+                      selectedIndex: _page == 1
+                          ? 1
+                          : _page == 3
+                          ? 2
+                          : 0,
+                      onDestinationSelected: (v) =>
+                          setState(() => _page = [0, 1, 3][v]),
+                      destinations: [
+                        for (final i in [0, 1, 3])
+                          NavigationDestination(
+                            icon: Icon(_icons[i]),
+                            label: _destinations[i],
+                          ),
+                      ],
                     ),
             ),
           ),
@@ -252,62 +254,193 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     children: [
       Expanded(
         child: Text(
-          _destinations[_page],
-          style: const TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -1,
+          _page == 0 ? 'money tracker' : _destinations[_page],
+          style: TextStyle(
+            fontSize: _page == 0 ? 18 : 26,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.6,
           ),
         ),
       ),
-      if (wide)
-        FilledButton.icon(
-          onPressed: () => showEntryEditor(context, data),
-          icon: const Icon(Icons.add, size: 18),
-          label: const Text('Add transaction'),
-        )
-      else ...[
+      if (_page != 0)
         IconButton.filled(
           tooltip: 'Add transaction',
           onPressed: () => showEntryEditor(context, data),
-          icon: const Icon(Icons.add_rounded),
+          icon: const Icon(Icons.add),
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         ),
-        const SizedBox(width: 6),
-        if (_page != 4)
-          IconButton.filledTonal(
-            tooltip: 'Open settings',
-            onPressed: () => setState(() => _page = 4),
-            icon: const Icon(Icons.tune_rounded, size: 20),
-          ),
-      ],
+      PopupMenuButton<String>(
+        tooltip: 'More',
+        icon: const Icon(Icons.more_horiz),
+        onSelected: (value) {
+          if (value == 'presets') {
+            showPresetManager(context, data);
+          } else {
+            setState(() => _page = int.parse(value));
+          }
+        },
+        itemBuilder: (_) => const [
+          PopupMenuItem(value: '2', child: Text('Wallets')),
+          PopupMenuItem(value: 'presets', child: Text('Expense shortcuts')),
+          PopupMenuItem(value: '4', child: Text('Settings')),
+        ],
+      ),
     ],
   );
 
-  List<Widget> _overview(LedgerSnapshot data, bool wide) => [
-    _monthPicker(),
-    const SizedBox(height: 16),
-    _summary(data, wide),
-    const SizedBox(height: 16),
-    _section('Your wallets', action: () => setState(() => _page = 2)),
-    const SizedBox(height: 8),
-    _wallets(data),
-    const SizedBox(height: 20),
-    if (wide)
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(flex: 3, child: _recent(data)),
-          const SizedBox(width: 24),
-          Expanded(flex: 2, child: _spending(data)),
-        ],
-      )
-    else ...[
-      _recent(data),
+  List<Widget> _overview(LedgerSnapshot data, bool wide) {
+    final today = DateTime.now();
+    final start = DateTime(
+      today.year,
+      today.month,
+      today.day,
+    ).millisecondsSinceEpoch;
+    final end = DateTime(
+      today.year,
+      today.month,
+      today.day + 1,
+    ).millisecondsSinceEpoch;
+    final expenses = data.entries
+        .where(
+          (e) =>
+              e.kind == 'expense' &&
+              e.occurredAt >= start &&
+              e.occurredAt < end,
+        )
+        .toList();
+    final spent = expenses.fold<int>(0, (sum, e) => sum + e.amount);
+    final balance = data.wallets.fold<int>(
+      0,
+      (sum, w) => sum + data.balance(w.id),
+    );
+    return [
       const SizedBox(height: 20),
-      _spending(data),
-    ],
-  ];
+      const Text(
+        'Total balance',
+        style: TextStyle(color: AppColors.muted, fontSize: 14),
+      ),
+      const SizedBox(height: 6),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: AnimatedMoney(
+          amount: balance,
+          style: const TextStyle(
+            fontSize: 56,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -2.5,
+          ),
+        ),
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: const ValueKey('wallet-balances'),
+          onPressed: () => _showWalletBalances(data),
+          style: TextButton.styleFrom(
+            foregroundColor: AppColors.muted,
+            padding: EdgeInsets.zero,
+          ),
+          label: const Text('All wallets · all time'),
+          icon: const Icon(Icons.expand_more, size: 18),
+          iconAlignment: IconAlignment.end,
+        ),
+      ),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: Container(
+          key: const ValueKey('today-spending'),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: const ShapeDecoration(
+            color: AppColors.lavender,
+            shape: StadiumBorder(),
+          ),
+          child: Text(
+            '${Money.format(spent)} today · ${expenses.length} ${expenses.length == 1 ? 'expense' : 'expenses'}',
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+      const SizedBox(height: 24),
+      QuickExpenses(data: data),
+      const SizedBox(height: 16),
+      Tooltip(
+        message: 'Add transaction',
+        child: FilledButton.icon(
+          onPressed: () => showEntryEditor(context, data),
+          icon: const Icon(Icons.add),
+          label: const Text('Add expense'),
+        ),
+      ),
+      const SizedBox(height: 24),
+      _section('Recent', action: () => setState(() => _page = 1)),
+      if (data.entries.isEmpty)
+        _empty(
+          'No expenses yet.',
+          'Use a shortcut or add your first transaction.',
+        ),
+      ...data.entries.take(3).map((e) => _entryRow(e, data)),
+    ];
+  }
+
+  Future<void> _showWalletBalances(LedgerSnapshot data) =>
+      showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        isScrollControlled: true,
+        builder: (sheetContext) => DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.45,
+          minChildSize: 0.3,
+          maxChildSize: 0.9,
+          builder: (_, controller) => ListView(
+            controller: controller,
+            padding: const EdgeInsets.all(20),
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Wallet balances',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close wallet balances',
+                    onPressed: () => Navigator.pop(sheetContext),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+              for (final wallet in data.wallets)
+                ListTile(
+                  key: ValueKey('wallet-${wallet.id}'),
+                  title: Text(wallet.name),
+                  trailing: Text(Money.format(data.balance(wallet.id))),
+                  onTap: () {
+                    Navigator.pop(sheetContext);
+                    setState(() {
+                      _page = 1;
+                      _walletFilter = wallet.id;
+                      _filter = null;
+                      _search = '';
+                    });
+                  },
+                ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(sheetContext);
+                  setState(() => _page = 2);
+                },
+                child: const Text('View wallets'),
+              ),
+            ],
+          ),
+        ),
+      );
 
   Widget _monthPicker() => Align(
     alignment: Alignment.centerLeft,
@@ -578,30 +711,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ],
             );
     },
-  );
-
-  Widget _recent(LedgerSnapshot data) => AnimatedSize(
-    duration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 180),
-    curve: Curves.easeOutCubic,
-    alignment: Alignment.topCenter,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _section(
-          'Recent transactions',
-          action: () => setState(() => _page = 1),
-        ),
-        const SizedBox(height: 4),
-        if (data.inMonth(_month).isEmpty)
-          _empty(
-            'Your story starts here.',
-            'Add your first transaction to see it here.',
-          ),
-        ...data.inMonth(_month).take(5).map((e) => _entryRow(e, data)),
-      ],
-    ),
   );
 
   IconData _entryIcon(Entry entry, LedgerSnapshot data) {

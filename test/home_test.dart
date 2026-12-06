@@ -28,6 +28,17 @@ void main() {
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
+            presetsProvider.overrideWith(
+              (ref) => Stream.value([
+                const QuickExpensePreset(
+                  id: 'parking',
+                  name: 'Parking',
+                  amount: 500,
+                  walletId: 'cash',
+                  categoryId: 'transport',
+                ),
+              ]),
+            ),
             ledgerProvider.overrideWith((ref) => Stream.value(snapshot)),
           ],
           child: const MoneyTrackerApp(),
@@ -36,11 +47,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('₱0.00'), findsWidgets);
       expect(tester.takeException(), isNull);
-      if (width < 900) {
-        await tester.tap(find.byTooltip('Add transaction'));
-      } else {
-        await tester.tap(find.text('Add transaction'));
-      }
+      await tester.tap(find.byTooltip('Add transaction'));
       await tester.pumpAndSettle();
       expect(find.text('Save transaction'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -66,6 +73,17 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          presetsProvider.overrideWith(
+            (ref) => Stream.value([
+              const QuickExpensePreset(
+                id: 'parking',
+                name: 'Parking',
+                amount: 500,
+                walletId: 'cash',
+                categoryId: 'transport',
+              ),
+            ]),
+          ),
           ledgerProvider.overrideWith((ref) => Stream.value(snapshot)),
         ],
         child: const MoneyTrackerApp(),

@@ -1,42 +1,23 @@
 # Interface specification
 
-The shared theme and dashboard implement the first increment of [the Buckwheat-inspired direction](BUCKWHEAT_DIRECTION.md), recorded in D017. The remaining entry and motion work is identified below.
+Current hierarchy is D018/D019; the earlier dashboard/color work remains historical context in the decision log. See [the minimal Home rationale](MINIMAL_HOME.md).
 
-Working name: Money Tracker. Personal and quiet; show the next useful action without promotional copy.
+## Home
 
-| Token | Value |
-| --- | --- |
-| Canvas | `#FFF8F1` |
-| Surface | White, with peach/chartreuse/lavender groups |
-| Main text | `#29241F` |
-| Secondary text | `#6F655B` |
-| Primary action | `#C84317` |
-| Balance surface | `#E1ECAD` |
-| Expense surface / text | `#FFE1CF` / `#9B3F29` |
-| Secondary surface | `#E9E1F5` |
-| Card radius | 22–28 logical px |
-| Control shape | Pills and circles |
-| Interactive target | Primary actions at least 48 logical px |
-| Typography | System sans; page 28, main amount 48, summary amount 26, body 14 |
+One large all-time balance on an unboxed warm canvas. The balance disclosure opens wallet balances; tapping a wallet opens its full filtered Activity. A compact pill shows today's all-wallet expense total and expense count, excluding income and transfers. Quick expense shortcuts show name, exact amount and paying wallet before a single tap saves. Edit shortcuts opens a separate setup sheet. One prominent Add expense button opens the ordinary editor. Recent displays three records across all dates with a View all link. No month picker, income/expense card pair, wallet grid or category chart appears on Home.
 
-Implemented under D017: compact header with mobile Add/settings buttons, a pill month selector, static original rosette, tonal summary panels, wallet shortcuts to filtered history, category/type icons, explicit source → destination transfer labels and recent transactions directly on the canvas. Values shrink to fit within summary panels; large-text transaction rows stack their amount below the description.
+## Navigation and other screens
 
-Custom motion is brief: exact amount slide/fade (200 ms), recent content size (180 ms) and category bars (280 ms). Honor reduced-motion preferences without delaying access to data. Per-digit rolling and a custom entry sheet/keypad remain future work.
+Mobile navigation: Home, Activity, Insights. More exposes Wallets, Expense shortcuts and Settings. Wide screens retain their existing sidebar while Home content caps at 640 logical px. Activity retains title search, type/wallet filters, detail views and confirmed soft deletion. Transfer rows show source → destination and never count as spending. Insights retains month selection, income/expense totals and actual category spending. Wallets and Settings retain their current capabilities and label future features honestly.
 
-## Navigation and flows
-Overview: all-time available balance, selected-month income/expenses, wallet balances, recent transactions and category breakdown. Explicitly distinguish time scopes. The month arrows affect monthly summaries, recent transactions and spending only; balances remain all-time.
+## Preset interaction
 
-Transactions: all-date history with title search, type and wallet filters. Tap a row for all item names, categories and amounts. Delete requires confirmation and updates totals. Editing and date/category filters are future work.
+Schema v2 persists name, centavo amount, wallet and expense category. Default: Parking / ₱5.00 / Cash / Transport. Setup does not create a financial record. Tap saves one ordinary expense using the current time. All shortcut actions disable while saving; failure leaves the ledger unchanged. After durable commit, a snackbar offers Undo for that entry's ID. Preset edits/deletions do not modify past expenses. The editor validates positive exact amounts, name length and valid expense-category/wallet references.
 
-Wallets: Cash, GCash and Maya with derived balances. No bank integration or access to GCash/Maya accounts. Transfers have their own transaction type.
+## Visuals and accessibility
 
-Insights: month selector, income/expense totals and exact category spending from line items. Empty data is explained; no invented chart series. Optional budgets will be added here later.
+Warm paper #FFF8F1, near-black #29241F, muted #6F655B, orange primary #C84317, peach #FFE1CF and lavender #E9E1F5. Secondary screens may retain chartreuse #E1ECAD. Bold summary amount, round controls, little decorative chrome. Category icons, signed amounts and labels supplement color. Exact amount slide/fade respects reduced motion. Large text wraps shortcut headings and stacks row amounts; shortcuts scroll horizontally. Keep error/loading/empty states, accessible control labels and keyboard-safe scrolling. Device TalkBack and real frame timing remain release checks.
 
-Settings: currency and truthful delivery status for sync, backups/export and budgets. Planned features are informational rows rather than working-looking buttons.
+## Deferred
 
-Add: mobile header icon button; wide-screen header button or Ctrl+N. Choose expense/income/transfer → title and amount → wallet/category → date → save. Itemization replaces the parent amount with named item amounts and categories; total is derived from items. Save progress, validation errors and database failures keep entered data in the dialog. The form scrolls on small screens and while the keyboard is visible.
-
-## State and accessibility checklist
-Implemented: loading, retryable database error, empty install, no search matches, validation errors, save progress, deletion confirmation, responsive layout, tooltips for icon buttons, currency signs and directional icons.
-
-Before release: verify Android TalkBack and Windows Narrator, 200% text scaling, keyboard focus order, high contrast, small landscape screens, long names/large amounts, and physical device keyboard insets. Any screenshot samples are fixtures, never production seeds.
+Ordinary entry remains the existing dialog with income/expense/transfer, named item splits, date and category controls. Amount-first sheets, per-digit rolling, custom keypad, tags/photos, budgets, backup/restore/export, startup profiling and same-Wi-Fi synchronization remain separate increments.

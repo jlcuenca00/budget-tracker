@@ -2,6 +2,12 @@
 
 A local-first Flutter money tracker. Android is the current development target; a Windows desktop app and paired same-Wi-Fi syncing are planned later. No required account, cloud backend or paid runtime service.
 
+## Home and quick expenses
+
+Home focuses on one balance, today’s spending/count, reusable expense shortcuts and three recent entries. Tap **Parking · ₱5.00 · Cash** to save one ordinary Transport expense. Use **Undo** to reverse that entry, or **Edit shortcuts** to create/edit/remove presets. No expense is created merely by setting up a shortcut. Monthly reports live in Insights, wallet balances open from the balance label, and management lives in More.
+
+Schema v2 upgrades the existing local database by adding the presets table; do not uninstall the app to update it. Migration tests preserve existing transactions, items, transfers and deleted records. See [the design rationale](docs/MINIMAL_HOME.md).
+
 ## Included
 Adaptive Material UI; persistent income, expenses and transfers; named/category item splits; Cash, GCash and Maya balances; selected-month totals and spending by category; all-date title search, type/wallet filters; details and confirmed soft deletion. New installs start empty. Settings identifies future work explicitly.
 

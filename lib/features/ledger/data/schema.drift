@@ -44,3 +44,12 @@ CREATE TABLE local_changes (
   operation TEXT NOT NULL CHECK (operation IN ('create', 'delete')),
   created_at INTEGER NOT NULL
 );
+
+-- Local convenience settings; actual spending always lives in entries/items.
+CREATE TABLE quick_expense_presets (
+  id TEXT NOT NULL PRIMARY KEY,
+  name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 60),
+  amount INTEGER NOT NULL CHECK (amount > 0 AND amount <= 900000000000000),
+  wallet_id TEXT NOT NULL REFERENCES wallets(id),
+  category_id TEXT NOT NULL REFERENCES categories(id)
+);

@@ -1,0 +1,130 @@
+import 'package:drift/native.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:money_tracker/app/providers.dart';
+import 'package:money_tracker/features/ledger/data/database.dart';
+import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
+import 'package:money_tracker/main.dart';
+
+void main() {
+  testWidgets(
+    'one tap records a real expense, counts it, and Undo removes only that entry',
+    (tester) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      final ledger = LedgerRepository(db);
+      addTearDown(db.close);
+      await tester.runAsync(() => ledger.watch().first);
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [databaseProvider.overrideWithValue(db)],
+          child: const MoneyTrackerApp(),
+        ),
+      );
+      await tester.runAsync(() => ledger.watch().first);
+      await tester.pumpAndSettle();
+      // Allow the shortcuts' independent SQLite watch to deliver its first value.
+      await tester.runAsync(() => db.select(db.quickExpensePresets).get());
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('quick-parking')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('quick-parking')));
+      await tester.tap(find.byKey(const ValueKey('quick-parking')));
+      final saved = await tester.runAsync(
+        () => ledger
+            .watch()
+            .firstWhere((s) => s.entries.length == 1)
+            .timeout(const Duration(seconds: 5)),
+      );
+      await tester.pumpAndSettle();
+      expect(saved!.balance('cash'), -500);
+      expect(saved.items.single.categoryId, 'transport');
+      expect(find.text('₱5.00 today · 1 expense'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('quick-parking')));
+      await tester.runAsync(
+        () => ledger
+            .watch()
+            .firstWhere((s) => s.entries.length == 2)
+            .timeout(const Duration(seconds: 5)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('₱10.00 today · 2 expenses'), findsOneWidget);
+      await tester.tap(find.text('Undo'));
+      final undone = await tester.runAsync(
+        () => ledger
+            .watch()
+            .firstWhere((s) => s.entries.length == 1)
+            .timeout(const Duration(seconds: 5)),
+      );
+      await tester.pumpAndSettle();
+      expect(undone!.entries.single.id, saved.entries.single.id);
+      expect(find.text('₱5.00 today · 1 expense'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'shortcut editor validates then persists a new preset from the UI',
+    (tester) async {
+      final db = AppDatabase.forTesting(NativeDatabase.memory());
+      addTearDown(db.close);
+      final snapshot = await tester.runAsync(
+        () => LedgerRepository(db).watch().first,
+      );
+      final initialPresets = await tester.runAsync(
+        () => db.select(db.quickExpensePresets).get(),
+      );
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            presetsProvider.overrideWith(
+              (ref) => Stream.value(initialPresets!),
+            ),
+            ledgerProvider.overrideWith((ref) => Stream.value(snapshot!)),
+          ],
+          child: const MoneyTrackerApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit shortcuts'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('New shortcut'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save shortcut'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Use a name'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('preset-name')), 'Fuel');
+      await tester.enterText(
+        find.byKey(const ValueKey('preset-amount')),
+        '100',
+      );
+      await tester.tap(find.text('Save shortcut'));
+      final rows = await tester.runAsync(
+        () => db
+            .select(db.quickExpensePresets)
+            .watch()
+            .firstWhere((r) => r.length == 2)
+            .timeout(const Duration(seconds: 5)),
+      );
+      await tester.pumpAndSettle();
+      expect(rows!.firstWhere((r) => r.name == 'Fuel').amount, 10000);
+      expect(
+        (await tester.runAsync(() => db.select(db.entries).get())),
+        isEmpty,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    },
+  );
+}

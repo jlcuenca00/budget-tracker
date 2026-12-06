@@ -1855,6 +1855,371 @@ class LocalChangesCompanion extends UpdateCompanion<LocalChange> {
   }
 }
 
+class QuickExpensePresets extends Table
+    with TableInfo<QuickExpensePresets, QuickExpensePreset> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  QuickExpensePresets(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 60)',
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL CHECK (amount > 0 AND amount <= 900000000000000)',
+  );
+  static const VerificationMeta _walletIdMeta = const VerificationMeta(
+    'walletId',
+  );
+  late final GeneratedColumn<String> walletId = GeneratedColumn<String>(
+    'wallet_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES wallets(id)',
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL REFERENCES categories(id)',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    amount,
+    walletId,
+    categoryId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'quick_expense_presets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<QuickExpensePreset> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('wallet_id')) {
+      context.handle(
+        _walletIdMeta,
+        walletId.isAcceptableOrUnknown(data['wallet_id']!, _walletIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_walletIdMeta);
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  QuickExpensePreset map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return QuickExpensePreset(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      )!,
+      walletId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}wallet_id'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+    );
+  }
+
+  @override
+  QuickExpensePresets createAlias(String alias) {
+    return QuickExpensePresets(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class QuickExpensePreset extends DataClass
+    implements Insertable<QuickExpensePreset> {
+  final String id;
+  final String name;
+  final int amount;
+  final String walletId;
+  final String categoryId;
+  const QuickExpensePreset({
+    required this.id,
+    required this.name,
+    required this.amount,
+    required this.walletId,
+    required this.categoryId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['amount'] = Variable<int>(amount);
+    map['wallet_id'] = Variable<String>(walletId);
+    map['category_id'] = Variable<String>(categoryId);
+    return map;
+  }
+
+  QuickExpensePresetsCompanion toCompanion(bool nullToAbsent) {
+    return QuickExpensePresetsCompanion(
+      id: Value(id),
+      name: Value(name),
+      amount: Value(amount),
+      walletId: Value(walletId),
+      categoryId: Value(categoryId),
+    );
+  }
+
+  factory QuickExpensePreset.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return QuickExpensePreset(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      amount: serializer.fromJson<int>(json['amount']),
+      walletId: serializer.fromJson<String>(json['wallet_id']),
+      categoryId: serializer.fromJson<String>(json['category_id']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'amount': serializer.toJson<int>(amount),
+      'wallet_id': serializer.toJson<String>(walletId),
+      'category_id': serializer.toJson<String>(categoryId),
+    };
+  }
+
+  QuickExpensePreset copyWith({
+    String? id,
+    String? name,
+    int? amount,
+    String? walletId,
+    String? categoryId,
+  }) => QuickExpensePreset(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    amount: amount ?? this.amount,
+    walletId: walletId ?? this.walletId,
+    categoryId: categoryId ?? this.categoryId,
+  );
+  QuickExpensePreset copyWithCompanion(QuickExpensePresetsCompanion data) {
+    return QuickExpensePreset(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      walletId: data.walletId.present ? data.walletId.value : this.walletId,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuickExpensePreset(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('amount: $amount, ')
+          ..write('walletId: $walletId, ')
+          ..write('categoryId: $categoryId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, amount, walletId, categoryId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is QuickExpensePreset &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.amount == this.amount &&
+          other.walletId == this.walletId &&
+          other.categoryId == this.categoryId);
+}
+
+class QuickExpensePresetsCompanion extends UpdateCompanion<QuickExpensePreset> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> amount;
+  final Value<String> walletId;
+  final Value<String> categoryId;
+  final Value<int> rowid;
+  const QuickExpensePresetsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.walletId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  QuickExpensePresetsCompanion.insert({
+    required String id,
+    required String name,
+    required int amount,
+    required String walletId,
+    required String categoryId,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       amount = Value(amount),
+       walletId = Value(walletId),
+       categoryId = Value(categoryId);
+  static Insertable<QuickExpensePreset> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? amount,
+    Expression<String>? walletId,
+    Expression<String>? categoryId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (amount != null) 'amount': amount,
+      if (walletId != null) 'wallet_id': walletId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  QuickExpensePresetsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<int>? amount,
+    Value<String>? walletId,
+    Value<String>? categoryId,
+    Value<int>? rowid,
+  }) {
+    return QuickExpensePresetsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      amount: amount ?? this.amount,
+      walletId: walletId ?? this.walletId,
+      categoryId: categoryId ?? this.categoryId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (walletId.present) {
+      map['wallet_id'] = Variable<String>(walletId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('QuickExpensePresetsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('amount: $amount, ')
+          ..write('walletId: $walletId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1871,6 +2236,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'CREATE INDEX items_by_entry ON entry_items (entry_id)',
   );
   late final LocalChanges localChanges = LocalChanges(this);
+  late final QuickExpensePresets quickExpensePresets = QuickExpensePresets(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1883,6 +2251,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     entriesByDate,
     itemsByEntry,
     localChanges,
+    quickExpensePresets,
   ];
 }
 
@@ -1898,6 +2267,32 @@ typedef $WalletsUpdateCompanionBuilder = WalletsCompanion Function({
   Value<String> currency,
   Value<int> rowid,
 });
+
+final class $WalletsReferences
+    extends BaseReferences<_$AppDatabase, Wallets, Wallet> {
+  $WalletsReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<QuickExpensePresets, List<QuickExpensePreset>>
+  _quickExpensePresetsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.quickExpensePresets,
+        aliasName: 'wallets__id__quick_expense_presets__wallet_id',
+      );
+
+  $QuickExpensePresetsProcessedTableManager get quickExpensePresetsRefs {
+    final manager = $QuickExpensePresetsTableManager(
+      $_db,
+      $_db.quickExpensePresets,
+    ).filter((f) => f.walletId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _quickExpensePresetsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $WalletsFilterComposer extends Composer<_$AppDatabase, Wallets> {
   $WalletsFilterComposer({
@@ -1921,6 +2316,31 @@ class $WalletsFilterComposer extends Composer<_$AppDatabase, Wallets> {
     column: $table.currency,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> quickExpensePresetsRefs(
+    Expression<bool> Function($QuickExpensePresetsFilterComposer f) f,
+  ) {
+    final $QuickExpensePresetsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.quickExpensePresets,
+      getReferencedColumn: (t) => t.walletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $QuickExpensePresetsFilterComposer(
+            $db: $db,
+            $table: $db.quickExpensePresets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $WalletsOrderingComposer extends Composer<_$AppDatabase, Wallets> {
@@ -1963,6 +2383,31 @@ class $WalletsAnnotationComposer extends Composer<_$AppDatabase, Wallets> {
 
   GeneratedColumn<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  Expression<T> quickExpensePresetsRefs<T extends Object>(
+    Expression<T> Function($QuickExpensePresetsAnnotationComposer a) f,
+  ) {
+    final $QuickExpensePresetsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.quickExpensePresets,
+      getReferencedColumn: (t) => t.walletId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $QuickExpensePresetsAnnotationComposer(
+            $db: $db,
+            $table: $db.quickExpensePresets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $WalletsTableManager
@@ -1976,9 +2421,9 @@ class $WalletsTableManager
           $WalletsAnnotationComposer,
           $WalletsCreateCompanionBuilder,
           $WalletsUpdateCompanionBuilder,
-          (Wallet, BaseReferences<_$AppDatabase, Wallets, Wallet>),
+          (Wallet, $WalletsReferences),
           Wallet,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool quickExpensePresetsRefs})
         > {
   $WalletsTableManager(_$AppDatabase db, Wallets table)
     : super(
@@ -2019,11 +2464,42 @@ class $WalletsTableManager
               .map(
                 (e) => (
                   e.readTable<Wallets, Wallet>(table),
-                  BaseReferences<_$AppDatabase, Wallets, Wallet>(db, table, e),
+                  $WalletsReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({quickExpensePresetsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (quickExpensePresetsRefs) db.quickExpensePresets,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (quickExpensePresetsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Wallet,
+                      Wallets,
+                      QuickExpensePreset,
+                      QuickExpensePresets
+                    >(
+                      currentTable: table,
+                      referencedTable: $WalletsReferences
+                          ._quickExpensePresetsRefsTable(db),
+                      managerFromTypedResult: (p0) => $WalletsReferences(
+                        db,
+                        table,
+                        p0,
+                      ).quickExpensePresetsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'wallet_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -2038,9 +2514,9 @@ typedef $WalletsProcessedTableManager =
       $WalletsAnnotationComposer,
       $WalletsCreateCompanionBuilder,
       $WalletsUpdateCompanionBuilder,
-      (Wallet, BaseReferences<_$AppDatabase, Wallets, Wallet>),
+      (Wallet, $WalletsReferences),
       Wallet,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool quickExpensePresetsRefs})
     >;
 typedef $CategoriesCreateCompanionBuilder = CategoriesCompanion Function({
   required String id,
@@ -2092,6 +2568,27 @@ final class $CategoriesReferences
     ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_entryItemsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<QuickExpensePresets, List<QuickExpensePreset>>
+  _quickExpensePresetsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.quickExpensePresets,
+        aliasName: 'categories__id__quick_expense_presets__category_id',
+      );
+
+  $QuickExpensePresetsProcessedTableManager get quickExpensePresetsRefs {
+    final manager = $QuickExpensePresetsTableManager(
+      $_db,
+      $_db.quickExpensePresets,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _quickExpensePresetsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -2160,6 +2657,31 @@ class $CategoriesFilterComposer extends Composer<_$AppDatabase, Categories> {
           }) => $EntryItemsFilterComposer(
             $db: $db,
             $table: $db.entryItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> quickExpensePresetsRefs(
+    Expression<bool> Function($QuickExpensePresetsFilterComposer f) f,
+  ) {
+    final $QuickExpensePresetsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.quickExpensePresets,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $QuickExpensePresetsFilterComposer(
+            $db: $db,
+            $table: $db.quickExpensePresets,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2282,6 +2804,31 @@ class $CategoriesAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> quickExpensePresetsRefs<T extends Object>(
+    Expression<T> Function($QuickExpensePresetsAnnotationComposer a) f,
+  ) {
+    final $QuickExpensePresetsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.quickExpensePresets,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $QuickExpensePresetsAnnotationComposer(
+            $db: $db,
+            $table: $db.quickExpensePresets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $CategoriesTableManager
@@ -2297,7 +2844,11 @@ class $CategoriesTableManager
           $CategoriesUpdateCompanionBuilder,
           (Category, $CategoriesReferences),
           Category,
-          PrefetchHooks Function({bool parentId, bool entryItemsRefs})
+          PrefetchHooks Function({
+            bool parentId,
+            bool entryItemsRefs,
+            bool quickExpensePresetsRefs,
+          })
         > {
   $CategoriesTableManager(_$AppDatabase db, Categories table)
     : super(
@@ -2346,63 +2897,92 @@ class $CategoriesTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({parentId = false, entryItemsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (entryItemsRefs) db.entryItems],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (parentId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.parentId,
-                        referencedTable: $CategoriesReferences._parentIdTable(
-                          db,
-                        ),
-                        referencedColumn: $CategoriesReferences
-                            ._parentIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                parentId = false,
+                entryItemsRefs = false,
+                quickExpensePresetsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (entryItemsRefs) db.entryItems,
+                    if (quickExpensePresetsRefs) db.quickExpensePresets,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (parentId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.parentId,
+                            referencedTable: $CategoriesReferences
+                                ._parentIdTable(db),
+                            referencedColumn: $CategoriesReferences
+                                ._parentIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (entryItemsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Category,
+                          Categories,
+                          EntryItem,
+                          EntryItems
+                        >(
+                          currentTable: table,
+                          referencedTable: $CategoriesReferences
+                              ._entryItemsRefsTable(db),
+                          managerFromTypedResult: (p0) => $CategoriesReferences(
+                            db,
+                            table,
+                            p0,
+                          ).entryItemsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
+                      if (quickExpensePresetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Category,
+                          Categories,
+                          QuickExpensePreset,
+                          QuickExpensePresets
+                        >(
+                          currentTable: table,
+                          referencedTable: $CategoriesReferences
+                              ._quickExpensePresetsRefsTable(db),
+                          managerFromTypedResult: (p0) => $CategoriesReferences(
+                            db,
+                            table,
+                            p0,
+                          ).quickExpensePresetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (entryItemsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Category,
-                      Categories,
-                      EntryItem,
-                      EntryItems
-                    >(
-                      currentTable: table,
-                      referencedTable: $CategoriesReferences
-                          ._entryItemsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $CategoriesReferences(db, table, p0).entryItemsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'category_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -2419,7 +2999,11 @@ typedef $CategoriesProcessedTableManager =
       $CategoriesUpdateCompanionBuilder,
       (Category, $CategoriesReferences),
       Category,
-      PrefetchHooks Function({bool parentId, bool entryItemsRefs})
+      PrefetchHooks Function({
+        bool parentId,
+        bool entryItemsRefs,
+        bool quickExpensePresetsRefs,
+      })
     >;
 typedef $EntriesCreateCompanionBuilder = EntriesCompanion Function({
   required String id,
@@ -3590,6 +4174,410 @@ typedef $LocalChangesProcessedTableManager =
       LocalChange,
       PrefetchHooks Function()
     >;
+typedef $QuickExpensePresetsCreateCompanionBuilder =
+    QuickExpensePresetsCompanion Function({
+      required String id,
+      required String name,
+      required int amount,
+      required String walletId,
+      required String categoryId,
+      Value<int> rowid,
+    });
+typedef $QuickExpensePresetsUpdateCompanionBuilder =
+    QuickExpensePresetsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<int> amount,
+      Value<String> walletId,
+      Value<String> categoryId,
+      Value<int> rowid,
+    });
+
+final class $QuickExpensePresetsReferences
+    extends
+        BaseReferences<_$AppDatabase, QuickExpensePresets, QuickExpensePreset> {
+  $QuickExpensePresetsReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static Wallets _walletIdTable(_$AppDatabase db) =>
+      db.wallets.createAlias('quick_expense_presets__wallet_id__wallets__id');
+
+  $WalletsProcessedTableManager get walletId {
+    final $_column = $_itemColumn<String>('wallet_id')!;
+
+    final manager = $WalletsTableManager(
+      $_db,
+      $_db.wallets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_walletIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static Categories _categoryIdTable(_$AppDatabase db) => db.categories
+      .createAlias('quick_expense_presets__category_id__categories__id');
+
+  $CategoriesProcessedTableManager get categoryId {
+    final $_column = $_itemColumn<String>('category_id')!;
+
+    final manager = $CategoriesTableManager(
+      $_db,
+      $_db.categories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $QuickExpensePresetsFilterComposer
+    extends Composer<_$AppDatabase, QuickExpensePresets> {
+  $QuickExpensePresetsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $WalletsFilterComposer get walletId {
+    final $WalletsFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.walletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $WalletsFilterComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $CategoriesFilterComposer get categoryId {
+    final $CategoriesFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CategoriesFilterComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $QuickExpensePresetsOrderingComposer
+    extends Composer<_$AppDatabase, QuickExpensePresets> {
+  $QuickExpensePresetsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $WalletsOrderingComposer get walletId {
+    final $WalletsOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.walletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $WalletsOrderingComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $CategoriesOrderingComposer get categoryId {
+    final $CategoriesOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CategoriesOrderingComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $QuickExpensePresetsAnnotationComposer
+    extends Composer<_$AppDatabase, QuickExpensePresets> {
+  $QuickExpensePresetsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  $WalletsAnnotationComposer get walletId {
+    final $WalletsAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.walletId,
+      referencedTable: $db.wallets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $WalletsAnnotationComposer(
+            $db: $db,
+            $table: $db.wallets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $CategoriesAnnotationComposer get categoryId {
+    final $CategoriesAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.categories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $CategoriesAnnotationComposer(
+            $db: $db,
+            $table: $db.categories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $QuickExpensePresetsTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          QuickExpensePresets,
+          QuickExpensePreset,
+          $QuickExpensePresetsFilterComposer,
+          $QuickExpensePresetsOrderingComposer,
+          $QuickExpensePresetsAnnotationComposer,
+          $QuickExpensePresetsCreateCompanionBuilder,
+          $QuickExpensePresetsUpdateCompanionBuilder,
+          (QuickExpensePreset, $QuickExpensePresetsReferences),
+          QuickExpensePreset,
+          PrefetchHooks Function({bool walletId, bool categoryId})
+        > {
+  $QuickExpensePresetsTableManager(_$AppDatabase db, QuickExpensePresets table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $QuickExpensePresetsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $QuickExpensePresetsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $QuickExpensePresetsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> amount = const Value.absent(),
+                Value<String> walletId = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => QuickExpensePresetsCompanion(
+                id: id,
+                name: name,
+                amount: amount,
+                walletId: walletId,
+                categoryId: categoryId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required int amount,
+                required String walletId,
+                required String categoryId,
+                Value<int> rowid = const Value.absent(),
+              }) => QuickExpensePresetsCompanion.insert(
+                id: id,
+                name: name,
+                amount: amount,
+                walletId: walletId,
+                categoryId: categoryId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<QuickExpensePresets, QuickExpensePreset>(table),
+                  $QuickExpensePresetsReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({walletId = false, categoryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (walletId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.walletId,
+                        referencedTable: $QuickExpensePresetsReferences
+                            ._walletIdTable(db),
+                        referencedColumn: $QuickExpensePresetsReferences
+                            ._walletIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (categoryId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.categoryId,
+                        referencedTable: $QuickExpensePresetsReferences
+                            ._categoryIdTable(db),
+                        referencedColumn: $QuickExpensePresetsReferences
+                            ._categoryIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $QuickExpensePresetsProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      QuickExpensePresets,
+      QuickExpensePreset,
+      $QuickExpensePresetsFilterComposer,
+      $QuickExpensePresetsOrderingComposer,
+      $QuickExpensePresetsAnnotationComposer,
+      $QuickExpensePresetsCreateCompanionBuilder,
+      $QuickExpensePresetsUpdateCompanionBuilder,
+      (QuickExpensePreset, $QuickExpensePresetsReferences),
+      QuickExpensePreset,
+      PrefetchHooks Function({bool walletId, bool categoryId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3602,4 +4590,6 @@ class $AppDatabaseManager {
       $EntryItemsTableManager(_db, _db.entryItems);
   $LocalChangesTableManager get localChanges =>
       $LocalChangesTableManager(_db, _db.localChanges);
+  $QuickExpensePresetsTableManager get quickExpensePresets =>
+      $QuickExpensePresetsTableManager(_db, _db.quickExpensePresets);
 }

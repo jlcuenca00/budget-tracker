@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/ledger/data/database.dart';
+import '../features/ledger/data/preset_repository.dart';
 import '../features/ledger/data/ledger_repository.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -14,4 +15,14 @@ final ledgerRepositoryProvider = Provider<LedgerRepository>(
 );
 final ledgerProvider = StreamProvider<LedgerSnapshot>(
   (ref) => ref.watch(ledgerRepositoryProvider).watch(),
+);
+
+final presetRepositoryProvider = Provider<PresetRepository>(
+  (ref) => PresetRepository(
+    ref.watch(databaseProvider),
+    ref.watch(ledgerRepositoryProvider),
+  ),
+);
+final presetsProvider = StreamProvider<List<QuickExpensePreset>>(
+  (ref) => ref.watch(presetRepositoryProvider).watch(),
 );

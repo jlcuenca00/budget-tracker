@@ -23,12 +23,15 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
-    beforeOpen: (_) async {
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(quickExpensePresets);
+    },
+    beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
       await transaction(() async {
         for (final wallet in [
@@ -56,6 +59,19 @@ class AppDatabase extends _$AppDatabase {
               id: category.$1,
               name: category.$2,
               kind: category.$3,
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+        }
+        // Seed only on creation/upgrade so removed presets stay removed.
+        if (details.wasCreated || (details.versionBefore ?? 0) < 2) {
+          await into(quickExpensePresets).insert(
+            QuickExpensePresetsCompanion.insert(
+              id: 'parking',
+              name: 'Parking',
+              amount: 500,
+              walletId: 'cash',
+              categoryId: 'transport',
             ),
             mode: InsertMode.insertOrIgnore,
           );

@@ -42,3 +42,12 @@ Flutter 3.50.2 / Dart 3.14.2. Restored the toolchain and the exact locked packag
 - Fixed a progress-bar accessibility value discovered by tests: exact currency is part of the label while range values remain numeric. The wide sidebar scrolls at large text sizes.
 - The user reported that the preceding foundation built, installed and ran on a physical Android 13 phone after installing the required NDK and enabling Install via USB. No physical-device run or native APK build of this UI revision was performed here.
 - Android TalkBack, real-device frame timing, cold startup profiling and visual review on the user's phone remain outstanding. The existing entry dialog retains its behavior; the planned amount-first sheet and custom keypad are not included in this increment.
+
+## Minimal Home and expense presets · 2026-12-06
+
+- Flutter 3.50.2 / Dart 3.14.2; dependencies resolved offline with --enforce-lockfile. No dependency or lockfile changes. Drift generation completed successfully and database.g.dart is committed.
+- Schema version 2 adds only quick_expense_presets. Retained v1/v2 SQL fixtures and exported Drift JSON schemas. A migration test upgrades a v1 SQLite database containing income, expense, category items, a transfer, a deleted record and an outbox marker; it verifies original balances/data and compares table/reference/index structure with a fresh v2 database.
+- Full suite: 24 passing tests. Added repository coverage for no spending on setup; exact repeated ₱5 uses; idempotent Undo; edits affecting only future uses; invalid presets; deleted preset handling; rollback on forced item-write failure; persistence; and starter deletion surviving reopen. UI tests cover double submission while saving, real one-tap ledger updates/counts, Undo targeting the second entry, and validated shortcut creation.
+- Dashboard tests now assert that Home omits charts/month controls, wallet details lead to filtered Activity, Insights retains monthly controls, and 200% text/reduced-motion layouts work at 320/390/1440 widths.
+- Flutter analysis passed with no issues. Actual widget-tree previews rendered at 390×1100 and 1440×1100 and were reviewed. Preview transactions are fixtures; production installs do not receive them. A starter shortcut definition creates no expense.
+- Native Android installation, TalkBack and physical-device timing of this revision still require the user's phone. No fresh APK/Windows executable was built in this environment. No application ID/database-path change or uninstall is needed.

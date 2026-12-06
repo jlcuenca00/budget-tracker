@@ -65,6 +65,17 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          presetsProvider.overrideWith(
+            (ref) => Stream.value([
+              const QuickExpensePreset(
+                id: 'parking',
+                name: 'Parking',
+                amount: 500,
+                walletId: 'cash',
+                categoryId: 'transport',
+              ),
+            ]),
+          ),
           ledgerProvider.overrideWith((ref) => Stream.value(snapshot)),
         ],
         child: MaterialApp(
@@ -83,29 +94,28 @@ void main() {
   }
 
   testWidgets(
-    'month changes preserve balances; wallets open filtered history',
+    'Home is focused; wallet details and month summaries remain accessible',
     (tester) async {
       await showDashboard(tester);
       expect(find.text('₱850.00'), findsOneWidget);
-      expect(find.text('₱650.00'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('wallet-gcash')),
-          matching: find.text('₱200.00'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Cash → GCash'), findsOneWidget);
-      await tester.tap(find.byTooltip('Previous month'));
+      expect(find.text('Spending breakdown'), findsNothing);
+      expect(find.byTooltip('Previous month'), findsNothing);
+      expect(find.text('₱150.00 today · 1 expense'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('wallet-balances')));
       await tester.pumpAndSettle();
-      expect(find.text('₱850.00'), findsOneWidget);
-      expect(find.text('₱0.00'), findsWidgets);
-      expect(find.text('Move money'), findsNothing);
+      expect(find.text('₱650.00'), findsOneWidget);
+      expect(find.text('₱200.00'), findsWidgets);
       await tester.tap(find.text('GCash').first);
       await tester.pumpAndSettle();
       expect(find.text('Move money'), findsOneWidget);
       expect(find.text('Lunch'), findsNothing);
-      expect(find.text('Test income'), findsNothing);
+      await tester.tap(find.text('Insights').last);
+      await tester.pumpAndSettle();
+      expect(find.text('₱850.00'), findsOneWidget);
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      expect(find.text('₱850.00'), findsOneWidget);
+      expect(find.text('₱0.00'), findsWidgets);
       expect(tester.takeException(), isNull);
     },
   );
@@ -116,10 +126,17 @@ void main() {
     ) async {
       await showDashboard(tester, width: width, scale: 2, reduceMotion: true);
       expect(find.text('₱850.00'), findsOneWidget);
-      expect(
+      await tester.scrollUntilVisible(
         find.byTooltip('Add transaction'),
-        width < 900 ? findsOneWidget : findsNothing,
+        120,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
+      expect(find.byTooltip('Add transaction'), findsOneWidget);
       expect(tester.takeException(), isNull);
       // Scrolling exposes the rest of the layout at the larger text size.
       await tester.drag(find.byType(ListView).first, const Offset(0, -500));

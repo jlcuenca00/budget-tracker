@@ -130,6 +130,17 @@ void main() {
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
+            presetsProvider.overrideWith(
+              (ref) => Stream.value([
+                const QuickExpensePreset(
+                  id: 'parking',
+                  name: 'Parking',
+                  amount: 500,
+                  walletId: 'cash',
+                  categoryId: 'transport',
+                ),
+              ]),
+            ),
             ledgerProvider.overrideWith((ref) => Stream.value(snapshot)),
           ],
           child: const MoneyTrackerApp(),
