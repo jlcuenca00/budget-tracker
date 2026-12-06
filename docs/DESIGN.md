@@ -1,24 +1,27 @@
 # Interface specification
 
-The tokens below describe the current foundation. For the next Android UI increment, D016 and [the Buckwheat-inspired direction](BUCKWHEAT_DIRECTION.md) supersede the visual styling; the functional flows below remain applicable.
+The shared theme and dashboard implement the first increment of [the Buckwheat-inspired direction](BUCKWHEAT_DIRECTION.md), recorded in D017. The remaining entry and motion work is identified below.
 
 Working name: Money Tracker. Personal and quiet; show the next useful action without promotional copy.
 
 | Token | Value |
 | --- | --- |
-| Canvas | `#F6F7F3` |
-| Surface | `#FFFFFF` |
-| Main text | `#202E29` |
-| Secondary text | `#65736C` |
-| Primary | `#284D3E` |
-| Selected surface | `#E6EDE5` |
-| Border | `#E1E6DF` |
-| Expense | `#9A4D3C` |
-| Spacing | 4, 8, 12, 16, 20, 24, 28, 40 |
-| Card radius | 20 |
-| Control radius | 12 |
-| Interactive target | Material defaults; primary buttons ≥48 logical px |
-| Typography | System sans; page 32, amount 30, section 17, body 14 |
+| Canvas | `#FFF8F1` |
+| Surface | White, with peach/chartreuse/lavender groups |
+| Main text | `#29241F` |
+| Secondary text | `#6F655B` |
+| Primary action | `#C84317` |
+| Balance surface | `#E1ECAD` |
+| Expense surface / text | `#FFE1CF` / `#9B3F29` |
+| Secondary surface | `#E9E1F5` |
+| Card radius | 22–28 logical px |
+| Control shape | Pills and circles |
+| Interactive target | Primary actions at least 48 logical px |
+| Typography | System sans; page 28, main amount 48, summary amount 26, body 14 |
+
+Implemented under D017: compact header with mobile Add/settings buttons, a pill month selector, static original rosette, tonal summary panels, wallet shortcuts to filtered history, category/type icons, explicit source → destination transfer labels and recent transactions directly on the canvas. Values shrink to fit within summary panels; large-text transaction rows stack their amount below the description.
+
+Custom motion is brief: exact amount slide/fade (200 ms), recent content size (180 ms) and category bars (280 ms). Honor reduced-motion preferences without delaying access to data. Per-digit rolling and a custom entry sheet/keypad remain future work.
 
 ## Navigation and flows
 Overview: all-time available balance, selected-month income/expenses, wallet balances, recent transactions and category breakdown. Explicitly distinguish time scopes. The month arrows affect monthly summaries, recent transactions and spending only; balances remain all-time.
@@ -31,7 +34,7 @@ Insights: month selector, income/expense totals and exact category spending from
 
 Settings: currency and truthful delivery status for sync, backups/export and budgets. Planned features are informational rows rather than working-looking buttons.
 
-Add: Android floating action button; Windows header button or Ctrl+N. Choose expense/income/transfer → title and amount → wallet/category → date → save. Itemization replaces the parent amount with named item amounts and categories; total is derived from items. Save progress, validation errors and database failures keep entered data in the dialog. The form scrolls on small screens and while the keyboard is visible.
+Add: mobile header icon button; wide-screen header button or Ctrl+N. Choose expense/income/transfer → title and amount → wallet/category → date → save. Itemization replaces the parent amount with named item amounts and categories; total is derived from items. Save progress, validation errors and database failures keep entered data in the dialog. The form scrolls on small screens and while the keyboard is visible.
 
 ## State and accessibility checklist
 Implemented: loading, retryable database error, empty install, no search matches, validation errors, save progress, deletion confirmation, responsive layout, tooltips for icon buttons, currency signs and directional icons.

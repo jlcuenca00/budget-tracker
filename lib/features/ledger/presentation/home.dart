@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/theme.dart';
+import '../../../app/widgets/animated_money.dart';
+import '../../../app/widgets/balance_motif.dart';
 import '../../../core/money.dart';
 import '../data/database.dart';
 import '../data/ledger_repository.dart';
@@ -96,7 +98,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               padding: EdgeInsets.all(wide ? 40 : 20),
                               children: [
                                 _header(wide, data),
-                                const SizedBox(height: 28),
+                                const SizedBox(height: 16),
                                 if (_page == 0) ..._overview(data, wide),
                                 if (_page == 1) ..._history(data),
                                 if (_page == 2) ...[
@@ -121,7 +123,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   _spending(data),
                                 ],
                                 if (_page == 4) _settings(),
-                                const SizedBox(height: 96),
+                                const SizedBox(height: 32),
                               ],
                             ),
                           ),
@@ -134,6 +136,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               bottomNavigationBar: wide
                   ? null
                   : NavigationBar(
+                      animationDuration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 180),
                       selectedIndex: _page,
                       onDestinationSelected: (v) => setState(() => _page = v),
                       destinations: List.generate(
@@ -143,13 +148,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           label: _destinations[i],
                         ),
                       ),
-                    ),
-              floatingActionButton: wide || data == null
-                  ? null
-                  : FloatingActionButton(
-                      tooltip: 'Add transaction',
-                      onPressed: () => showEntryEditor(context, data),
-                      child: const Icon(Icons.add),
                     ),
             ),
           ),
@@ -162,122 +160,104 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     color: Colors.white,
     child: Container(
       width: 224,
+      height: double.infinity,
       padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 24),
-          const Row(
-            children: [
-              CircleAvatar(
-                backgroundColor: AppColors.green,
-                foregroundColor: Colors.white,
-                child: Icon(Icons.spa_outlined),
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'money tracker',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 19),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Padding(
-            padding: EdgeInsets.only(left: 4),
-            child: Text(
-              'A little clarity, every day.',
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
-            ),
-          ),
-          const SizedBox(height: 48),
-          for (var i = 0; i < _destinations.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                selected: _page == i,
-                selectedTileColor: AppColors.pale,
-                selectedColor: AppColors.green,
-                leading: Icon(_icons[i], size: 21),
-                title: Text(
-                  _destinations[i],
-                  style: const TextStyle(fontSize: 14),
-                ),
-                onTap: () => setState(() => _page = i),
-              ),
-            ),
-          const Spacer(),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.background,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Row(
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 24),
+            const Row(
               children: [
-                Icon(
-                  Icons.phone_android_outlined,
-                  size: 18,
-                  color: AppColors.muted,
+                CircleAvatar(
+                  backgroundColor: AppColors.green,
+                  foregroundColor: Colors.white,
+                  child: Icon(Icons.spa_outlined),
                 ),
-                SizedBox(width: 8),
+                SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    'On this device\nSaved locally',
-                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'money tracker',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 19,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 12),
-        ],
+            const SizedBox(height: 12),
+            const Padding(
+              padding: EdgeInsets.only(left: 4),
+              child: Text(
+                'A little clarity, every day.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+            ),
+            const SizedBox(height: 48),
+            for (var i = 0; i < _destinations.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  selected: _page == i,
+                  selectedTileColor: AppColors.pale,
+                  selectedColor: AppColors.green,
+                  leading: Icon(_icons[i], size: 21),
+                  title: Text(
+                    _destinations[i],
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  onTap: () => setState(() => _page = i),
+                ),
+              ),
+            const SizedBox(height: 24),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.phone_android_outlined,
+                    size: 18,
+                    color: AppColors.muted,
+                  ),
+                  SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'On this device\nSaved locally',
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
       ),
     ),
   );
 
   Widget _header(bool wide, LedgerSnapshot data) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'YOUR EVERYDAY FINANCES',
-              style: TextStyle(
-                letterSpacing: 1.8,
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: AppColors.muted,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              _destinations[_page],
-              style: const TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.w600,
-                letterSpacing: -1,
-              ),
-            ),
-            if (_page == 0)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text(
-                  'Know where your money goes.',
-                  style: TextStyle(color: AppColors.muted),
-                ),
-              ),
-          ],
+        child: Text(
+          _destinations[_page],
+          style: const TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -1,
+          ),
         ),
       ),
       if (wide)
@@ -285,19 +265,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onPressed: () => showEntryEditor(context, data),
           icon: const Icon(Icons.add, size: 18),
           label: const Text('Add transaction'),
+        )
+      else ...[
+        IconButton.filled(
+          tooltip: 'Add transaction',
+          onPressed: () => showEntryEditor(context, data),
+          icon: const Icon(Icons.add_rounded),
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
         ),
+        const SizedBox(width: 6),
+        if (_page != 4)
+          IconButton.filledTonal(
+            tooltip: 'Open settings',
+            onPressed: () => setState(() => _page = 4),
+            icon: const Icon(Icons.tune_rounded, size: 20),
+          ),
+      ],
     ],
   );
 
   List<Widget> _overview(LedgerSnapshot data, bool wide) => [
     _monthPicker(),
-    const SizedBox(height: 20),
+    const SizedBox(height: 16),
     _summary(data, wide),
-    const SizedBox(height: 28),
+    const SizedBox(height: 16),
     _section('Your wallets', action: () => setState(() => _page = 2)),
-    const SizedBox(height: 14),
+    const SizedBox(height: 8),
     _wallets(data),
-    const SizedBox(height: 28),
+    const SizedBox(height: 20),
     if (wide)
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -309,30 +304,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       )
     else ...[
       _recent(data),
-      const SizedBox(height: 24),
+      const SizedBox(height: 20),
       _spending(data),
     ],
   ];
 
-  Widget _monthPicker() => Row(
-    children: [
-      IconButton(
-        tooltip: 'Previous month',
-        onPressed: () =>
-            setState(() => _month = DateTime(_month.year, _month.month - 1)),
-        icon: const Icon(Icons.chevron_left, size: 20),
+  Widget _monthPicker() => Align(
+    alignment: Alignment.centerLeft,
+    child: DecoratedBox(
+      decoration: const ShapeDecoration(
+        color: Colors.white,
+        shape: StadiumBorder(),
       ),
-      Text(
-        '${_months[_month.month - 1]} ${_month.year}',
-        style: const TextStyle(fontWeight: FontWeight.w600),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Previous month',
+            onPressed: () => setState(
+              () => _month = DateTime(_month.year, _month.month - 1),
+            ),
+            icon: const Icon(Icons.chevron_left, size: 20),
+          ),
+          Flexible(
+            child: Text(
+              '${_months[_month.month - 1]} ${_month.year}',
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Next month',
+            onPressed: () => setState(
+              () => _month = DateTime(_month.year, _month.month + 1),
+            ),
+            icon: const Icon(Icons.chevron_right, size: 20),
+          ),
+        ],
       ),
-      IconButton(
-        tooltip: 'Next month',
-        onPressed: () =>
-            setState(() => _month = DateTime(_month.year, _month.month + 1)),
-        icon: const Icon(Icons.chevron_right, size: 20),
-      ),
-    ],
+    ),
   );
 
   Widget _summary(LedgerSnapshot data, bool wide) {
@@ -342,172 +351,228 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       0,
       (sum, w) => sum + data.balance(w.id),
     );
-    final tiles = [
-      _stat(
-        'Total balance',
-        balance,
-        'Across all wallets · all time',
-        dark: true,
+    final balanceTile = Container(
+      key: const ValueKey('balance-panel'),
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: AppColors.pale,
+        borderRadius: BorderRadius.circular(28),
       ),
-      _stat('Income', income, 'Selected month', icon: Icons.south_west_rounded),
-      _stat(
-        'Expenses',
-        expense,
-        'Selected month',
-        icon: Icons.north_east_rounded,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Total balance',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                ),
+              ),
+              BalanceMotif(),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: AnimatedMoney(
+              amount: balance,
+              style: const TextStyle(
+                fontSize: 48,
+                height: 1.15,
+                letterSpacing: -2,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'All wallets · all time',
+            style: TextStyle(fontSize: 12, color: AppColors.green),
+          ),
+        ],
       ),
-    ];
+    );
+    final monthTiles = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: _stat(
+            'Income',
+            income,
+            AppColors.lavender,
+            Icons.south_west_rounded,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _stat(
+            'Expenses',
+            expense,
+            AppColors.peach,
+            Icons.north_east_rounded,
+          ),
+        ),
+      ],
+    );
     if (wide) {
       return Row(
         children: [
-          for (var i = 0; i < tiles.length; i++) ...[
-            if (i > 0) const SizedBox(width: 16),
-            Expanded(child: tiles[i]),
-          ],
+          Expanded(child: balanceTile),
+          const SizedBox(width: 16),
+          Expanded(child: monthTiles),
         ],
       );
     }
     return Column(
-      children: [
-        tiles[0],
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(child: tiles[1]),
-            const SizedBox(width: 12),
-            Expanded(child: tiles[2]),
-          ],
-        ),
-      ],
+      children: [balanceTile, const SizedBox(height: 10), monthTiles],
     );
   }
 
-  Widget _stat(
-    String label,
-    int amount,
-    String subtitle, {
-    bool dark = false,
-    IconData? icon,
-  }) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(22),
-    decoration: BoxDecoration(
-      color: dark ? AppColors.green : Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      border: dark ? null : Border.all(color: AppColors.border),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+  Widget _stat(String label, int amount, Color color, IconData icon) =>
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: dark ? Colors.white70 : AppColors.muted,
-                  fontSize: 13,
+            Row(
+              children: [
+                Icon(icon, size: 17),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: AnimatedMoney(
+                amount: amount,
+                style: const TextStyle(
+                  fontSize: 26,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.8,
                 ),
               ),
             ),
-            Icon(
-              icon ?? Icons.account_balance_wallet_outlined,
-              size: 18,
-              color: dark ? Colors.white70 : AppColors.muted,
+            const SizedBox(height: 4),
+            const Text(
+              'Selected month',
+              style: TextStyle(fontSize: 11, color: AppColors.muted),
             ),
           ],
         ),
-        const SizedBox(height: 20),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            Money.format(amount),
-            style: TextStyle(
-              fontSize: 30,
-              letterSpacing: -1,
-              fontWeight: FontWeight.w600,
-              color: dark ? Colors.white : AppColors.ink,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          subtitle,
-          style: TextStyle(
-            color: dark ? Colors.white70 : AppColors.muted,
-            fontSize: 11,
-          ),
-        ),
-      ],
-    ),
-  );
+      );
 
   Widget _wallets(LedgerSnapshot data) => LayoutBuilder(
     builder: (context, constraints) {
-      final narrow = constraints.maxWidth < 430;
-      final cards = data.wallets
-          .map(
-            (w) => _panel(
-              child: Row(
+      final largeText = MediaQuery.textScalerOf(context).scale(14) > 20;
+      final scroll = constraints.maxWidth < 340 || largeText;
+      final cards = data.wallets.indexed.map((pair) {
+        final (index, wallet) = pair;
+        final tint = [
+          AppColors.pale,
+          AppColors.lavender,
+          AppColors.peach,
+        ][index % 3];
+        return Material(
+          key: ValueKey('wallet-${wallet.id}'),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => setState(() {
+              _page = 1;
+              _walletFilter = wallet.id;
+              _filter = null;
+              _search = '';
+            }),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CircleAvatar(
-                    radius: 19,
-                    backgroundColor: AppColors.pale,
-                    foregroundColor: AppColors.green,
-                    child: Icon(
-                      w.id == 'cash'
-                          ? Icons.payments_outlined
-                          : Icons.account_balance_wallet_outlined,
-                      size: 19,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          w.name,
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: tint,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          wallet.id == 'cash'
+                              ? Icons.payments_outlined
+                              : Icons.account_balance_wallet_outlined,
+                          size: 15,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          wallet.name,
                           style: const TextStyle(
-                            color: AppColors.muted,
                             fontSize: 12,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 5),
-                        FittedBox(
-                          child: Text(
-                            Money.format(data.balance(w.id)),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 18,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      Money.format(data.balance(wallet.id)),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 17,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
-          )
-          .toList();
-      return narrow
+          ),
+        );
+      }).toList();
+      return scroll
           ? SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final card in cards)
                     Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: SizedBox(width: 220, child: card),
+                      padding: const EdgeInsets.only(right: 10),
+                      child: SizedBox(
+                        width: largeText ? 190 : 150,
+                        child: card,
+                      ),
                     ),
                 ],
               ),
             )
           : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (var i = 0; i < cards.length; i++) ...[
-                  if (i > 0) const SizedBox(width: 12),
+                  if (i > 0) const SizedBox(width: 10),
                   Expanded(child: cards[i]),
                 ],
               ],
@@ -515,7 +580,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     },
   );
 
-  Widget _recent(LedgerSnapshot data) => _panel(
+  Widget _recent(LedgerSnapshot data) => AnimatedSize(
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180),
+    curve: Curves.easeOutCubic,
+    alignment: Alignment.topCenter,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -523,7 +593,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           'Recent transactions',
           action: () => setState(() => _page = 1),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
         if (data.inMonth(_month).isEmpty)
           _empty(
             'Your story starts here.',
@@ -534,47 +604,93 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ),
   );
 
+  IconData _entryIcon(Entry entry, LedgerSnapshot data) {
+    if (entry.kind == 'transfer') return Icons.swap_horiz_rounded;
+    final items = data.items.where((item) => item.entryId == entry.id).toList();
+    if (items.length > 1) return Icons.receipt_long_rounded;
+    final category = items.firstOrNull?.categoryId;
+    return switch (category) {
+      'food' => Icons.restaurant_rounded,
+      'transport' => Icons.directions_bus_rounded,
+      'shopping' => Icons.shopping_bag_outlined,
+      'bills' => Icons.bolt_rounded,
+      'salary' => Icons.work_outline_rounded,
+      _ =>
+        entry.kind == 'income'
+            ? Icons.south_west_rounded
+            : Icons.north_east_rounded,
+    };
+  }
+
   Widget _entryRow(Entry e, LedgerSnapshot data) {
     final date = DateTime.fromMillisecondsSinceEpoch(e.occurredAt);
     final wallet = data.wallets.firstWhere((w) => w.id == e.walletId).name;
+    final destination = e.destinationId == null
+        ? null
+        : data.wallets.firstWhere((w) => w.id == e.destinationId).name;
+    final walletLabel = destination == null ? wallet : '$wallet → $destination';
     final isExpense = e.kind == 'expense';
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.green,
-        child: Icon(
-          e.kind == 'transfer'
-              ? Icons.swap_horiz
-              : isExpense
-              ? Icons.north_east
-              : Icons.south_west,
-          size: 18,
-        ),
-      ),
-      title: Text(
-        e.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
-      ),
-      subtitle: Text(
-        '$wallet · ${date.day} ${_months[date.month - 1].substring(0, 3)}',
-        style: const TextStyle(fontSize: 11, color: AppColors.muted),
-      ),
-      trailing: Text(
+    final tint = e.kind == 'transfer'
+        ? AppColors.lavender
+        : isExpense
+        ? AppColors.peach
+        : AppColors.pale;
+    final amount =
         '${isExpense
             ? '−'
             : e.kind == 'income'
             ? '+'
-            : ''}${Money.format(e.amount)}',
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: isExpense ? AppColors.expense : AppColors.green,
-        ),
-      ),
-      onTap: () => _entryDetails(e, data),
+            : ''}${Money.format(e.amount)}';
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked =
+            constraints.maxWidth < 340 ||
+            MediaQuery.textScalerOf(context).scale(14) > 20 ||
+            amount.length > 15;
+        final amountWidget = Text(
+          amount,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: isExpense ? AppColors.expense : AppColors.ink,
+          ),
+        );
+        return ListTile(
+          key: ValueKey(e.id),
+          contentPadding: const EdgeInsets.symmetric(vertical: 4),
+          leading: Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: tint,
+              borderRadius: BorderRadius.circular(isExpense ? 16 : 24),
+            ),
+            child: Icon(_entryIcon(e, data), size: 21, color: AppColors.ink),
+          ),
+          title: Text(
+            e.title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$walletLabel · ${date.day} ${_months[date.month - 1].substring(0, 3)}',
+                style: const TextStyle(fontSize: 11, color: AppColors.muted),
+              ),
+              if (stacked)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: amountWidget,
+                ),
+            ],
+          ),
+          trailing: stacked ? null : amountWidget,
+          onTap: () => _entryDetails(e, data),
+        );
+      },
     );
   }
 
@@ -734,11 +850,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                     const SizedBox(height: 8),
-                    LinearProgressIndicator(
-                      value: item.value / total,
-                      minHeight: 6,
-                      borderRadius: BorderRadius.circular(4),
-                      backgroundColor: AppColors.pale,
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: item.value / total),
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 280),
+                      builder: (context, value, child) => LinearProgressIndicator(
+                        value: value,
+                        semanticsLabel:
+                            '${data.categories.firstWhere((c) => c.id == item.key).name}: ${Money.format(item.value)}',
+                        minHeight: 8,
+                        color: AppColors.primary,
+                        borderRadius: BorderRadius.circular(8),
+                        backgroundColor: AppColors.peach,
+                      ),
                     ),
                   ],
                 ),
@@ -876,7 +1001,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     child: Center(
       child: Column(
         children: [
-          const Icon(Icons.spa_outlined, color: AppColors.muted, size: 28),
+          const BalanceMotif(),
           const SizedBox(height: 14),
           Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
           const SizedBox(height: 6),

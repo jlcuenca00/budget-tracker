@@ -31,3 +31,14 @@ Published the existing foundation to jlcuenca00/budget-tracker with Android-firs
 - GitHub's initial source tree hash matched the local Git tree exactly (67 files).
 - A fresh dependency resolution did not complete; offline resolution confirms drift_dev is absent from this environment's package cache. Analysis without dependency resolution reports unresolved imports, so a new successful analysis/test run is not claimed. Run flutter pub get, flutter analyze and flutter test with available dependencies before evaluating the app on a phone.
 - No fresh APK build, Windows build or physical-device test was performed for this import.
+
+## Expressive Android UI checkpoint · 2026-12-06
+
+Flutter 3.50.2 / Dart 3.14.2. Restored the toolchain and the exact locked package versions for this environment. Package archives manually restored to the cache were checked against the lockfile SHA-256 values. Offline dependency resolution with --enforce-lockfile passed; pubspec.lock and dependency versions are unchanged.
+
+- Full flutter analyze: passed with no issues.
+- Full flutter test suite: passed, 17 tests. The five new dashboard tests cover unchanged financial totals across month navigation, wallet filtering including received transfers, rendering at 200% text with reduced motion at 320/390/1440 widths, and exact settled amounts with motion disabled. Existing tests still cover persistent storage, transfer conservation, rollback, soft deletion, itemization and entry-form save/validation.
+- Actual Flutter widget-tree previews rendered at 390×1100 and 1440×1100 with fixture data, and inspected visually. These images replace the old previews; they are not captures from the user's phone.
+- Fixed a progress-bar accessibility value discovered by tests: exact currency is part of the label while range values remain numeric. The wide sidebar scrolls at large text sizes.
+- The user reported that the preceding foundation built, installed and ran on a physical Android 13 phone after installing the required NDK and enabling Install via USB. No physical-device run or native APK build of this UI revision was performed here.
+- Android TalkBack, real-device frame timing, cold startup profiling and visual review on the user's phone remain outstanding. The existing entry dialog retains its behavior; the planned amount-first sheet and custom keypad are not included in this increment.
