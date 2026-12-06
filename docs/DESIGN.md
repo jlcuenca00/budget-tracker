@@ -45,3 +45,7 @@ Animation duration never changes database behavior. Particle frames repaint a bo
 ## Deferred
 
 Backups with tested restore, CSV, receipts, tags, subcategory UI, budgets, opening-balance adjustment, paginated history and secure paired same-Wi-Fi sync remain future increments. Prefer backup/restore over more decorative work before relying on the app as the sole financial record.
+
+## Applied UX follow-up · D030
+
+The confirm key visibly names Save and the active transaction type. The persistent last-entry row names committed type, amount and wallet, announces updates through a live region and exposes Saving/Updating states. The receipt follows later edits without changing its Undo target. A first-use swipe hint is dismissible and persisted locally. Activity searches titles, amounts, wallet names and dates (YYYY-MM-DD), provides one clear-search/filters action, distinguishes an empty ledger from no results and shows years for older entries. List management consistently uses Hide/Show hidden/Restore and explains blocked hiding with the relevant next action. Settings states that motion follows Android accessibility preferences. Entry rejects excessive precision/size with an inline explanation while preserving the valid digits. These additions introduce no mandatory category/title steps and no new financial transaction kind.

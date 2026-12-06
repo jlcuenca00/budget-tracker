@@ -80,6 +80,24 @@ void main() {
     await expectLater(ledger.restore('missing'), throwsStateError);
   });
 
+  test(
+    'rejected precision and zero explain why without changing the amount',
+    () {
+      final input = AmountInput();
+      input.press('0');
+      expect(input.message, contains('greater than zero'));
+      for (final key in ['5', '.', '2', '5']) {
+        input.press(key);
+      }
+      input.press('9');
+      expect(input.text, '5.25');
+      expect(input.message, contains('two decimal places'));
+      input.press('backspace');
+      expect(input.message, isNull);
+      expect(input.text, '5.2');
+    },
+  );
+
   test('redo restores the same entry and splits exactly once', () async {
     final id = await ledger.create(expense(500));
     final before = await ledger.watch().first;
@@ -241,10 +259,12 @@ void main() {
         expect(defaults.theme, PreferredTheme.system);
         expect(defaults.sound, isTrue);
         expect(defaults.haptics, isTrue);
+        expect(defaults.navigationHintDismissed, isFalse);
         await settings.setTheme(PreferredTheme.dark);
         await settings.setSound(false);
         await settings.setHaptics(false);
         await settings.setWallet('gcash');
+        await settings.dismissNavigationHint();
         await ListsRepository(disk).setWalletArchived('maya', true);
         await disk.close();
         disk = AppDatabase.forTesting(
@@ -256,6 +276,7 @@ void main() {
         expect(saved.sound, isFalse);
         expect(saved.haptics, isFalse);
         expect(saved.walletId, 'gcash');
+        expect(saved.navigationHintDismissed, isTrue);
         expect(
           (await LedgerRepository(
             disk,

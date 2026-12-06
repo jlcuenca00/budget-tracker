@@ -20,7 +20,7 @@ Future<void> showPresetManager(BuildContext context, LedgerSnapshot data) =>
 
 class QuickExpenses extends ConsumerStatefulWidget {
   const QuickExpenses({super.key, required this.data, this.onSaved});
-  final void Function(String id, int amount)? onSaved;
+  final Future<void> Function(String id, int amount)? onSaved;
   final LedgerSnapshot data;
   @override
   ConsumerState<QuickExpenses> createState() => _QuickExpensesState();
@@ -38,7 +38,7 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
     try {
       final id = await ref.read(presetRepositoryProvider).use(preset.id);
       if (widget.onSaved != null) {
-        widget.onSaved!(id, preset.amount);
+        await widget.onSaved!(id, preset.amount);
         return;
       }
       if (!mounted) return;

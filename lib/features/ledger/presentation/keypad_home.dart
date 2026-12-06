@@ -66,14 +66,37 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
     }
   }
 
-  void _saved(String id, int amount, EntryKind kind) {
+  Future<void> _saved(String id, int amount, EntryKind kind) async {
+    // Acknowledgment failure must never turn a committed save into a reported failure.
+    String label = 'Entry saved · details in Activity';
+    var actualAmount = amount;
+    var actualKind = kind;
+    var hasRecord = false;
+    try {
+      final entry = await ref.read(ledgerRepositoryProvider).findActive(id);
+      if (entry != null) {
+        hasRecord = true;
+        actualAmount = entry.amount;
+        actualKind = EntryKind.values.firstWhere((k) => k.name == entry.kind);
+        final wallet =
+            widget.data.wallets
+                .where((w) => w.id == entry.walletId)
+                .firstOrNull
+                ?.name ??
+            'Wallet';
+        label =
+            '${actualKind == EntryKind.income ? 'Income' : 'Expense'} ${Money.format(actualAmount)} · $wallet';
+      }
+    } catch (_) {}
+    if (!mounted) return;
     setState(() {
       _lastId = id;
-      _lastLabel =
-          '${kind == EntryKind.income ? '+' : '−'}${Money.format(amount)}';
+      _lastLabel = label;
       _undone = false;
     });
-    _celebrate(amount, kind);
+    if (hasRecord) {
+      _celebrate(actualAmount, actualKind);
+    }
   }
 
   int _burst = 0;
@@ -103,7 +126,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     setState(() {
       _input.press(key);
-      _error = null;
+      _error = _input.message;
     });
     unawaited(GameFeedback.play(_prefs, 'tap'));
   }
@@ -163,7 +186,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
         _category = null;
         _wallet = wallet.id;
       });
-      _saved(id, amount, kind);
+      await _saved(id, amount, kind);
     } catch (_) {
       if (mounted) {
         setState(
@@ -204,11 +227,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
               ),
               QuickExpenses(
                 data: widget.data,
-                onSaved: (id, amount) {
+                onSaved: (id, amount) async {
                   if (!mounted) {
                     return;
                   }
-                  _saved(id, amount, EntryKind.expense);
+                  await _saved(id, amount, EntryKind.expense);
                   if (sheetContext.mounted) Navigator.pop(sheetContext);
                 },
               ),
@@ -230,7 +253,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
     try {
       final id = await ref.read(presetRepositoryProvider).use(preset.id);
       if (mounted) {
-        _saved(id, preset.amount, EntryKind.expense);
+        await _saved(id, preset.amount, EntryKind.expense);
       }
     } catch (_) {
       if (mounted) {
@@ -310,6 +333,18 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
     final preferenceState = ref.watch(preferencesProvider);
     final prefs = preferenceState.asData?.value ?? const AppPreferences();
     final data = widget.data;
+    final lastEntry = data.entries.where((e) => e.id == _lastId).firstOrNull;
+    if (!_undone && lastEntry != null) {
+      final wallet =
+          data.wallets
+              .where((w) => w.id == lastEntry.walletId)
+              .firstOrNull
+              ?.name ??
+          'Wallet';
+      final type =
+          '${lastEntry.kind[0].toUpperCase()}${lastEntry.kind.substring(1)}';
+      _lastLabel = '$type ${Money.format(lastEntry.amount)} · $wallet';
+    }
     final wallets = data.activeWallets;
     final activeId = wallets.any((w) => w.id == _wallet)
         ? _wallet
@@ -557,21 +592,31 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
               ),
             ),
             if (_error != null)
-              Text(_error!, style: TextStyle(color: scheme.error)),
+              Semantics(
+                liveRegion: true,
+                child: Text(_error!, style: TextStyle(color: scheme.error)),
+              ),
             SizedBox(
               height: 48,
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      _lastId == null
-                          ? 'Ready when you are'
-                          : '${_undone ? 'Undone' : 'Saved'} · $_lastLabel',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: scheme.onSurfaceVariant,
-                        fontSize: 12,
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        _saving
+                            ? 'Saving…'
+                            : _reversing
+                            ? 'Updating entry…'
+                            : _lastId == null
+                            ? 'Ready when you are'
+                            : '${_undone ? 'Undone' : 'Last saved'} · $_lastLabel',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ),
@@ -700,12 +745,36 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                                             strokeWidth: 2,
                                           ),
                                         )
-                                      : Icon(
-                                          income
-                                              ? Icons.south_west_rounded
-                                              : Icons.check_rounded,
-                                          size: 32,
-                                          semanticLabel: 'Save ${_kind.name}',
+                                      : Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Column(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.check_rounded,
+                                                  size: 28,
+                                                ),
+                                                const SizedBox(height: 8),
+                                                const Text(
+                                                  'Save',
+                                                  style: TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                                Text(
+                                                  _kind.name,
+                                                  style: const TextStyle(
+                                                    fontSize: 11,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                         ),
                                 ),
                               ),

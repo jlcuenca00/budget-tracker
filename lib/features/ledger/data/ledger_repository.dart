@@ -47,6 +47,10 @@ class LedgerRepository {
   final AppDatabase db;
   static const _uuid = Uuid();
 
+  Future<Entry?> findActive(String id) => (db.select(
+    db.entries,
+  )..where((e) => e.id.equals(id) & e.deletedAt.isNull())).getSingleOrNull();
+
   Stream<LedgerSnapshot> watch() async* {
     final query = db.customSelect(
       'SELECT 1',

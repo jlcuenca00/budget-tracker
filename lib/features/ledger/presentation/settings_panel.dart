@@ -74,6 +74,9 @@ class SettingsPanel extends ConsumerWidget {
           value: prefs.haptics,
           onChanged: (v) => _save(context, store.setHaptics(v)),
         ),
+        const Text(
+          'Animations follow your Android accessibility settings. Use the system Remove animations option to reduce motion.',
+        ),
         const SizedBox(height: 20),
         const Text(
           'Your lists',
@@ -82,7 +85,7 @@ class SettingsPanel extends ConsumerWidget {
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Wallets'),
-          subtitle: const Text('Add, rename or remove accounts'),
+          subtitle: const Text('Add, rename, hide or restore accounts'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => showListManager(context, wallets: true),
         ),

@@ -48,6 +48,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _page = 0;
   final _pager = PageController(initialPage: 1);
+  final _searchController = TextEditingController();
 
   void _goToPage(int page) {
     setState(() => _page = page);
@@ -68,6 +69,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     _pager.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -79,6 +81,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final ledger = ref.watch(ledgerProvider);
+    final hintDismissed = ref.watch(
+      preferencesProvider.select(
+        (value) => value.asData?.value.navigationHintDismissed ?? true,
+      ),
+    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
@@ -157,9 +164,59 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   : SafeArea(
                       top: false,
                       child: SizedBox(
-                        height: 56 + MediaQuery.textScalerOf(context).scale(16),
+                        height:
+                            56 +
+                            MediaQuery.textScalerOf(context).scale(16) +
+                            (hintDismissed
+                                ? 0
+                                : 48 *
+                                      MediaQuery.textScalerOf(context)
+                                          .scale(14) /
+                                      14),
                         child: Column(
                           children: [
+                            if (!hintDismissed)
+                              SizedBox(
+                                height:
+                                    48 *
+                                    MediaQuery.textScalerOf(context).scale(14) /
+                                    14,
+                                child: Row(
+                                  children: [
+                                    const SizedBox(width: 16),
+                                    const Expanded(
+                                      child: Text(
+                                        'Swipe pages: Activity, Entry, Insights',
+                                        style: TextStyle(fontSize: 12),
+                                      ),
+                                    ),
+                                    IconButton(
+                                      tooltip: 'Dismiss navigation hint',
+                                      icon: const Icon(Icons.close, size: 18),
+                                      onPressed: () async {
+                                        try {
+                                          await ref
+                                              .read(
+                                                preferencesRepositoryProvider,
+                                              )
+                                              .dismissNavigationHint();
+                                        } catch (_) {
+                                          if (context.mounted) {
+                                            ScaffoldMessenger.of(context)
+                                                .showSnackBar(
+                                                  const SnackBar(
+                                                    content: Text(
+                                                      'Could not remember this setting. Try again.',
+                                                    ),
+                                                  ),
+                                                );
+                                          }
+                                        }
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              ),
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(
@@ -619,6 +676,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _walletFilter = wallet.id;
                 _filter = null;
                 _search = '';
+                _searchController.clear();
               });
             },
             child: Padding(
@@ -783,7 +841,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '$walletLabel · ${date.day} ${_months[date.month - 1].substring(0, 3)}',
+                '$walletLabel · ${date.day} ${_months[date.month - 1].substring(0, 3)}${date.year == DateTime.now().year ? '' : ' ${date.year}'}',
                 style: TextStyle(
                   fontSize: 11,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -995,10 +1053,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  bool _matchesSearch(Entry entry, LedgerSnapshot data) {
+    final date = DateTime.fromMillisecondsSinceEpoch(entry.occurredAt);
+    final iso =
+        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final walletNames = data.wallets
+        .where((w) => w.id == entry.walletId || w.id == entry.destinationId)
+        .map((w) => w.name)
+        .join(' ');
+    final amount =
+        '${entry.amount ~/ 100}.${(entry.amount % 100).toString().padLeft(2, '0')}';
+    final searchable =
+        '${entry.title} $walletNames $amount ${Money.format(entry.amount)} $iso ${date.day}/${date.month}/${date.year} ${_months[date.month - 1]} ${entry.kind}'
+            .toLowerCase();
+    return _search
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .every(searchable.contains);
+  }
+
+  void _clearFilters() => setState(() {
+    _searchController.clear();
+    _search = '';
+    _filter = null;
+    _walletFilter = null;
+  });
+
   List<Widget> _history(LedgerSnapshot data) {
     final filtered = data.entries.where(
       (e) =>
-          e.title.toLowerCase().contains(_search.toLowerCase()) &&
+          _matchesSearch(e, data) &&
           (_filter == null || e.kind == _filter) &&
           (_walletFilter == null ||
               e.walletId == _walletFilter ||
@@ -1006,8 +1091,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
     return [
       TextField(
+        key: const ValueKey('history-search'),
+        controller: _searchController,
         decoration: InputDecoration(
-          hintText: 'Search transactions',
+          hintText: 'Search title, amount, wallet or date',
+          helperText: 'Dates: YYYY-MM-DD',
           prefixIcon: Icon(Icons.search),
         ),
         onChanged: (v) => setState(() => _search = v),
@@ -1032,6 +1120,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       SizedBox(height: 12),
       DropdownButtonFormField<String>(
+        key: ValueKey('history-wallet-${_walletFilter ?? ''}'),
         initialValue: _walletFilter ?? '',
         decoration: InputDecoration(labelText: 'Wallet'),
         items: [
@@ -1042,14 +1131,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ],
         onChanged: (v) => setState(() => _walletFilter = v == '' ? null : v),
       ),
+      if (_search.isNotEmpty || _filter != null || _walletFilter != null)
+        TextButton.icon(
+          onPressed: _clearFilters,
+          icon: Icon(Icons.filter_alt_off_outlined),
+          label: Text('Clear search and filters'),
+        ),
       SizedBox(height: 20),
       _panel(
         child: Column(
           children: [
-            if (filtered.isEmpty)
+            if (data.entries.isEmpty)
               _empty(
-                'No transactions found.',
-                'Try another search or add a transaction.',
+                'No transactions yet.',
+                'Go to Entry to record your first amount.',
+              ),
+            if (data.entries.isNotEmpty && filtered.isEmpty)
+              _empty(
+                'No matching transactions.',
+                'Try another amount, wallet or date, or clear the filters.',
               ),
             ...filtered.map((e) => _entryRow(e, data)),
           ],

@@ -93,7 +93,7 @@ class _ListManagerState extends ConsumerState<_ListManager> {
           onSelectionChanged: (value) => setState(() => _kind = value.first),
         ),
       SwitchListTile(
-        title: const Text('Show removed'),
+        title: const Text('Show hidden'),
         value: _removed,
         onChanged: (value) => setState(() => _removed = value),
       ),
@@ -151,7 +151,7 @@ class _ListManagerState extends ConsumerState<_ListManager> {
                             ),
                             IconButton(
                               tooltip:
-                                  '${_removed ? 'Restore' : 'Remove'} ${row.$2}',
+                                  '${_removed ? 'Restore' : 'Hide'} ${row.$2}',
                               icon: Icon(
                                 _removed
                                     ? Icons.restore
@@ -170,7 +170,7 @@ class _ListManagerState extends ConsumerState<_ListManager> {
       const Padding(
         padding: EdgeInsets.symmetric(horizontal: 20),
         child: Text(
-          'Removing hides an item from entry. Its history stays intact.',
+          'Hiding removes an item from entry. Its history stays intact. Use Show hidden to restore it.',
         ),
       ),
       SafeArea(

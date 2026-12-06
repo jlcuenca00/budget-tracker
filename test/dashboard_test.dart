@@ -57,6 +57,7 @@ void main() {
     double width = 390,
     double scale = 1,
     bool reduceMotion = false,
+    bool livePreferences = false,
   }) async {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
@@ -66,11 +67,12 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
-          preferencesProvider.overrideWith(
-            (ref) => Stream.value(
-              const AppPreferences(sound: false, haptics: false),
+          if (!livePreferences)
+            preferencesProvider.overrideWith(
+              (ref) => Stream.value(
+                const AppPreferences(sound: false, haptics: false),
+              ),
             ),
-          ),
           presetsProvider.overrideWith(
             (ref) => Stream.value([
               const QuickExpensePreset(
@@ -170,6 +172,56 @@ void main() {
       semantics.dispose();
     }
   });
+
+  testWidgets('navigation teaching can be dismissed and is persisted', (
+    tester,
+  ) async {
+    await showDashboard(tester, livePreferences: true);
+    await tester.runAsync(() => PreferencesRepository(db).watch().first);
+    await tester.pumpAndSettle();
+    expect(find.text('Swipe pages: Activity, Entry, Insights'), findsOneWidget);
+    await tester.tap(find.byTooltip('Dismiss navigation hint'));
+    final prefs = await tester.runAsync(
+      () =>
+          PreferencesRepository(db)
+              .watch()
+              .firstWhere((p) => p.navigationHintDismissed)
+              .timeout(const Duration(seconds: 5)),
+    );
+    await tester.pumpAndSettle();
+    expect(prefs!.navigationHintDismissed, isTrue);
+    expect(find.text('Swipe pages: Activity, Entry, Insights'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets(
+    'history supports amount wallet date search and clears all filters',
+    (tester) async {
+      await showDashboard(tester);
+      await tester.tap(find.byTooltip('Activity'));
+      await tester.pumpAndSettle();
+      final field = find.byKey(const ValueKey('history-search'));
+      await tester.enterText(field, '150.00 cash');
+      await tester.pumpAndSettle();
+      expect(find.text('Lunch'), findsOneWidget);
+      expect(find.text('Move money'), findsNothing);
+      await tester.enterText(field, '1999-01-01');
+      await tester.pumpAndSettle();
+      expect(find.text('No matching transactions.'), findsOneWidget);
+      await tester.tap(find.text('Clear search and filters'));
+      await tester.pumpAndSettle();
+      expect(find.text('Move money'), findsOneWidget);
+      expect(tester.widget<TextField>(field).controller!.text, isEmpty);
+      final date = DateTime.now();
+      final iso =
+          '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+      await tester.enterText(field, iso);
+      await tester.pumpAndSettle();
+      expect(find.text('Lunch'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final width in [320.0, 390.0, 1440.0]) {
     testWidgets('dashboard handles 200% text and reduced motion at $width', (

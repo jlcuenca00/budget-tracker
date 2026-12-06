@@ -79,3 +79,7 @@ Flutter 3.50.2 / Dart 3.14.2 restored from the exact framework revision; package
 - Audit fixes remain local per the supplied instruction; a patch and full report are provided without a remote push.
 
 Publication follow-up: the user authorized the previous audit patch and it was pushed as ee2b44b8823393a9ca273e8d85f3ca1f33fd56e4 before the UX review. Its recorded 43-test/clean-analysis result remains the validation for that unchanged application code. The UX pass adds recommendations and decision D029 only; no application behavior, schema, dependency or financial rules changed.
+
+## Applied UX improvements · D030 · 2026-12-06
+
+Implemented the user's approved fix-now interactions without schema or dependency changes. Flutter analysis reports no issues. Full suite passes 46 tests, including persisted first-use hint dismissal (also verified across database reopen), amount/wallet/date search and clearing, contextual expense/income receipts, input rejection explanations, entry Android tap targets and 200% text/reduced motion. Dart formatting checks 38 files without changes. Actual widget previews were regenerated for 390×844 light/dark and 320×740 light; all three passed and the visible labels/hint were inspected. A test-only database-stream teardown was corrected during this work; warnings about independent test databases remain unsuppressed. Native Android sound/haptics, TalkBack and profile frame timing still require the phone. Starting-balance adjustments, backup/restore and durable process-death drafts are not part of this change.

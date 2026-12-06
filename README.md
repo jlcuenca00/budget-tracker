@@ -4,9 +4,9 @@ A local-first Flutter money tracker. Android is the current development target; 
 
 ## Home and quick expenses
 
-Entry opens between Activity and Insights. Swipe horizontally or tap the three dot targets to navigate. The entry page retains typed amounts and selected wallets when switching pages. A tall confirm key is part of the borderless keypad; wallet names remain directly selectable. Categories are optional behind Category + inside the amount panel. Named quick-expense presets show their paying wallet in a separate strip, with an always-visible manager control for more presets.
+Entry opens between Activity and Insights. Swipe horizontally or tap the three dot targets to navigate; a dismissible first-use hint teaches the page order. The entry page retains typed amounts and selected wallets when switching pages. A tall confirm key labeled Save expense/income is part of the borderless keypad; wallet names remain directly selectable. Categories are optional behind Category + inside the amount panel. Named quick-expense presets show their paying wallet in a separate strip, with an always-visible manager control for more presets.
 
-Larger today/balance totals sit above an expense/income mode control. Expense uses warm accents and a minus sign; income uses green accents, a plus sign and gathering particles. Edit and Undo/Redo stay integrated above the keypad. More contains wallet/category management and Settings; theme follows the phone by default, with Light/Dark overrides and independent sound/vibration switches.
+Larger today/balance totals sit above an expense/income mode control. Expense uses warm accents and a minus sign; income uses green accents, a plus sign and gathering particles. Edit and Undo/Redo stay integrated in an accessible confirmation row naming the type, amount and wallet. Activity searches titles, amounts, wallets and dates, with a clear-filters action. More contains wallet/category management and Settings; theme follows the phone by default, with Light/Dark overrides and independent sound/vibration switches.
 
 Schema v3 upgrades existing data without uninstalling. Archived wallets/categories retain historical references. Do not uninstall to update.
 

@@ -64,6 +64,8 @@ void main() {
       expect(saved.entries.single.walletId, 'maya');
       expect(saved.items.single.categoryId, isNull);
       expect(find.text('−₱0'), findsOneWidget);
+      expect(find.textContaining('Expense ₱125.50 · Maya'), findsOneWidget);
+      expect(find.text('Save'), findsOneWidget);
       expect(
         tester
             .widget<ChoiceChip>(find.byKey(const ValueKey('pay-maya')))
@@ -89,6 +91,7 @@ void main() {
         2000,
       );
       expect(twice.balance('maya'), -10550);
+      expect(find.textContaining('Income ₱20.00 · Maya'), findsOneWidget);
       // Later editing comes from Activity; the keypad needs no title/category steps.
       await tester.tap(find.byTooltip('Activity').last);
       await tester.pumpAndSettle();
