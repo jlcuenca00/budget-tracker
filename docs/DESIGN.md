@@ -1,23 +1,47 @@
-# Interface specification
+# Current Android interface specification
 
-Current hierarchy is D018/D019; the earlier dashboard/color work remains historical context in the decision log. See [the minimal Home rationale](MINIMAL_HOME.md).
+Current decisions: D020–D028. Earlier dashboard documents and preview PNGs are historical; the `audit-preview-*` images render the current audited Flutter widgets with fixture data.
 
-## Home
+## Structure
 
-One large all-time balance on an unboxed warm canvas. The balance disclosure opens wallet balances; tapping a wallet opens its full filtered Activity. A compact pill shows today's all-wallet expense total and expense count, excluding income and transfers. Quick expense shortcuts show name, exact amount and paying wallet before a single tap saves. Edit shortcuts opens a separate setup sheet. One prominent Add expense button opens the ordinary editor. Recent displays three records across all dates with a View all link. No month picker, income/expense card pair, wallet grid or category chart appears on Home.
+Open to Entry, centered between Activity and Insights in a horizontal PageView. Dot/pill controls are also tappable, with a subtle page label. Their touch targets are 48×48 logical pixels and the footer grows with text scale. Keep unfinished entry state alive across page changes and auxiliary Wallets/Settings screens. More opens management; retain the wide sidebar for future Windows work.
 
-## Navigation and other screens
+Entry order:
+1. Readable Spent today and all-wallet balance, plus sound toggle.
+2. Expense/income mode control with explicit labels and directional icons.
+3. Signed amount panel with optional Category + selection in its lower edge.
+4. Direct wallet chips, followed by wallet management.
+5. Named expense presets with exact amount and paying wallet; the manager remains fixed alongside their scrolling strip.
+6. Last-entry confirmation with Edit and single-level Undo/Redo.
+7. Borderless keypad, descending 7–8–9 rows. Zero spans two columns. Backspace occupies the upper-right key; a tall confirm key fills the remaining right column.
 
-Mobile navigation: Home, Activity, Insights. More exposes Wallets, Expense shortcuts and Settings. Wide screens retain their existing sidebar while Home content caps at 640 logical px. Activity retains title search, type/wallet filters, detail views and confirmed soft deletion. Transfer rows show source → destination and never count as spending. Insights retains month selection, income/expense totals and actual category spending. Wallets and Settings retain their current capabilities and label future features honestly.
+Category and shortcut strips no longer share a horizontal list: the earlier combined strip made the first shortcut and its manager difficult to reach. Long preset labels truncate visually but have a full tooltip. Category remains SQL NULL until chosen. Presets use their configured wallet and category, regardless of the manual input selection; using one preserves an unfinished manual amount.
 
-## Preset interaction
+## Money interactions
 
-Schema v2 persists name, centavo amount, wallet and expense category. Default: Parking / ₱5.00 / Cash / Transport. Setup does not create a financial record. Tap saves one ordinary expense using the current time. All shortcut actions disable while saving; failure leaves the ledger unchanged. After durable commit, a snackbar offers Undo for that entry's ID. Preset edits/deletions do not modify past expenses. The editor validates positive exact amounts, name length and valid expense-category/wallet references.
+Create/update/delete/restore and the local change marker commit atomically. Reject zero, overprecision, mismatched splits and invalid references. A failed save preserves the entered values and triggers no success feedback. Repeated taps while saving are ignored; another completed intentional preset tap creates another independent expense.
 
-## Visuals and accessibility
+After commit, clear only the successfully saved manual amount/category and retain its wallet. Inline Undo soft-deletes the exact last saved entry. Redo restores that aggregate with the same identity, creation time and split rows. A newer save replaces this single-level target. Entry editing preserves existing item names/categories when itemization is toggled. Prevent leaving or changing the form during its pending database save.
 
-Warm paper #FFF8F1, near-black #29241F, muted #6F655B, orange primary #C84317, peach #FFE1CF and lavender #E9E1F5. Secondary screens may retain chartreuse #E1ECAD. Bold summary amount, round controls, little decorative chrome. Category icons, signed amounts and labels supplement color. Exact amount slide/fade respects reduced motion. Large text wraps shortcut headings and stacks row amounts; shortcuts scroll horizontally. Keep error/loading/empty states, accessible control labels and keyboard-safe scrolling. Device TalkBack and real frame timing remain release checks.
+## Visual hierarchy and accessibility
+
+Keep the keypad and confirm key dominant. Warm expense accents and green income accents coordinate panel, selection and sign/icon; color is supplementary. Wallet chips use the current mode's tint. Category is quiet and optional; a named shortcut is explicitly an expense. Use system/local fonts and original artwork only. Large text and short screens use vertical scrolling instead of clipping controls. Exact amounts remain available to semantics even when their visual text is fitted down.
+
+## Motion specification
+
+| Trigger | Element and timing | Interruption / reduced motion |
+| --- | --- | --- |
+| Mobile navigation | Finger-driven PageView; dot tap uses 280ms easeOutCubic | A new swipe/tap can redirect; reduced-motion dot taps jump immediately |
+| Wide navigation | 300ms directional 32px slide/fade | Changes restart toward current page; no transition under reduced motion |
+| Key press | 110ms scale to 88%, plus ink feedback | Input is immediate; return on release; no scaling under reduced motion |
+| Mode change | 220ms panel/selection tint transition | Retarget current mode; immediate colors under reduced motion |
+| Save / preset | Localized 680ms original pixel burst and popping/rising exact amount | New save replaces effect; short static acknowledgment under reduced motion |
+| Wallet/category | Material selection / sheet route feedback | Input never waits; platform reduced-motion behavior applies to standard routes |
+| Undo/Redo | Inline text/action state changes after commit | Disable reversal during write; no celebratory spending effect |
+| Amount entry / clearing | Immediate exact signed value | No rolling arithmetic or delayed digits |
+
+Animation duration never changes database behavior. Particle frames repaint a bounded CustomPainter, not the entire keypad widget tree. These choices have been inspected in source; actual frame times, native audio/haptics and physical-device reach remain unverified.
 
 ## Deferred
 
-Ordinary entry remains the existing dialog with income/expense/transfer, named item splits, date and category controls. Amount-first sheets, per-digit rolling, custom keypad, tags/photos, budgets, backup/restore/export, startup profiling and same-Wi-Fi synchronization remain separate increments.
+Backups with tested restore, CSV, receipts, tags, subcategory UI, budgets, opening-balance adjustment, paginated history and secure paired same-Wi-Fi sync remain future increments. Prefer backup/restore over more decorative work before relying on the app as the sole financial record.

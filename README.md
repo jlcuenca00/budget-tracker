@@ -4,7 +4,7 @@ A local-first Flutter money tracker. Android is the current development target; 
 
 ## Home and quick expenses
 
-Entry opens between Activity and Insights. Swipe horizontally or tap the three dot targets to navigate. The entry page retains typed amounts and selected wallets when switching pages. A tall confirm key is part of the borderless keypad; wallet names remain directly selectable. Categories are optional behind Category +. Named quick-expense presets are directly tappable beside it, with a manager control for more presets.
+Entry opens between Activity and Insights. Swipe horizontally or tap the three dot targets to navigate. The entry page retains typed amounts and selected wallets when switching pages. A tall confirm key is part of the borderless keypad; wallet names remain directly selectable. Categories are optional behind Category + inside the amount panel. Named quick-expense presets show their paying wallet in a separate strip, with an always-visible manager control for more presets.
 
 Larger today/balance totals sit above an expense/income mode control. Expense uses warm accents and a minus sign; income uses green accents, a plus sign and gathering particles. Edit and Undo/Redo stay integrated above the keypad. More contains wallet/category management and Settings; theme follows the phone by default, with Light/Dark overrides and independent sound/vibration switches.
 

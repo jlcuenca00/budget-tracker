@@ -130,30 +130,45 @@ void main() {
     },
   );
 
-  testWidgets('swiping preserves typed input and dots navigate without a navbar', (tester) async {
+  testWidgets(
+    'swiping preserves typed input and dots navigate without a navbar',
+    (tester) async {
+      await showDashboard(tester);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.text('Add expense'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('key-5')));
+      await tester.pumpAndSettle();
+      expect(find.text('−₱5'), findsOneWidget);
+      final pager = find.byType(PageView);
+      await tester.drag(pager, const Offset(330, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Move money'), findsOneWidget);
+      await tester.tap(find.byTooltip('Entry'));
+      await tester.pumpAndSettle();
+      expect(find.text('−₱5'), findsOneWidget);
+      await tester.tap(find.text('Income').first);
+      await tester.pumpAndSettle();
+      expect(find.text('+₱5'), findsOneWidget);
+      expect(find.byTooltip('Save income'), findsOneWidget);
+      await tester.tap(find.text('Category +'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('No category'));
+      await tester.pumpAndSettle();
+      expect(find.text('+₱5'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('entry controls meet Android tap target guidance', (
+    tester,
+  ) async {
     await showDashboard(tester);
-    expect(find.byType(NavigationBar), findsNothing);
-    expect(find.text('Add expense'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('key-5')));
-    await tester.pumpAndSettle();
-    expect(find.text('−₱5'), findsOneWidget);
-    final pager = find.byType(PageView);
-    await tester.drag(pager, const Offset(330, 0));
-    await tester.pumpAndSettle();
-    expect(find.text('Move money'), findsOneWidget);
-    await tester.tap(find.byTooltip('Entry'));
-    await tester.pumpAndSettle();
-    expect(find.text('−₱5'), findsOneWidget);
-    await tester.tap(find.text('Income').first);
-    await tester.pumpAndSettle();
-    expect(find.text('+₱5'), findsOneWidget);
-    expect(find.byTooltip('Save income'), findsOneWidget);
-    await tester.tap(find.text('Category +'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('No category'));
-    await tester.pumpAndSettle();
-    expect(find.text('+₱5'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    final semantics = tester.ensureSemantics();
+    try {
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    } finally {
+      semantics.dispose();
+    }
   });
 
   for (final width in [320.0, 390.0, 1440.0]) {
@@ -165,7 +180,11 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('keypad-save')),
         120,
-        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,
+        scrollable: find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .first,
       );
       expect(find.byKey(const ValueKey('keypad-save')), findsOneWidget);
       expect(tester.takeException(), isNull);

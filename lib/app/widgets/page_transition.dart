@@ -58,10 +58,7 @@ class _PageTransitionState extends State<PageTransition>
         child: RepaintBoundary(child: widget.child),
         builder: (context, child) => Transform.translate(
           offset: Offset(32 * _direction * (1 - _curve.value), 0),
-          child: FadeTransition(
-            opacity: _curve,
-            child: child,
-          ),
+          child: FadeTransition(opacity: _curve, child: child),
         ),
       ),
     );

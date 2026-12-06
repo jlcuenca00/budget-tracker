@@ -30,6 +30,13 @@ class ListsRepository {
 
   Future<void> setWalletArchived(String id, bool archived) => db.transaction(
     () async {
+      final current = await (db.select(
+        db.wallets,
+      )..where((w) => w.id.equals(id))).getSingleOrNull();
+      if (current == null) {
+        throw StateError('Wallet no longer exists.');
+      }
+      if ((current.archived == 1) == archived) return;
       if (archived) {
         final active = await (db.select(
           db.wallets,
@@ -85,6 +92,13 @@ class ListsRepository {
 
   Future<void> setCategoryArchived(String id, bool archived) =>
       db.transaction(() async {
+        final current = await (db.select(
+          db.categories,
+        )..where((c) => c.id.equals(id))).getSingleOrNull();
+        if (current == null) {
+          throw StateError('Category no longer exists.');
+        }
+        if ((current.archived == 1) == archived) return;
         if (archived) {
           final shortcuts = await (db.select(
             db.quickExpensePresets,

@@ -19,8 +19,11 @@ class MoneyTrackerApp extends ConsumerWidget {
     debugShowCheckedModeBanner: false,
     theme: buildTheme(),
     darkTheme: buildTheme(dark: true),
-    themeMode: switch (ref.watch(preferencesProvider).asData?.value.theme ??
-        PreferredTheme.system) {
+    themeMode: switch (ref.watch(
+      preferencesProvider.select(
+        (state) => state.asData?.value.theme ?? PreferredTheme.system,
+      ),
+    )) {
       PreferredTheme.system => ThemeMode.system,
       PreferredTheme.light => ThemeMode.light,
       PreferredTheme.dark => ThemeMode.dark,

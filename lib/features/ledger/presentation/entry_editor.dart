@@ -140,7 +140,10 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       } else {
         await repository.update(widget.entry!.id, draft);
       }
-      if (mounted) Navigator.pop(context);
+      if (mounted) {
+        setState(() => _saving = false);
+        Navigator.pop(context);
+      }
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } on ArgumentError catch (e) {
@@ -176,222 +179,252 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       );
 
   @override
-  Widget build(BuildContext context) => Dialog(
-    insetPadding: const EdgeInsets.all(16),
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 520),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+  Widget build(BuildContext context) => PopScope(
+    canPop: !_saving,
+    child: Dialog(
+      insetPadding: const EdgeInsets.all(16),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: AbsorbPointer(
+          absorbing: _saving,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Text(
-                    widget.entry == null
-                        ? 'Add transaction'
-                        : 'Edit transaction',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        widget.entry == null
+                            ? 'Add transaction'
+                            : 'Edit transaction',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Close',
+                      onPressed: _saving ? null : () => Navigator.pop(context),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                SegmentedButton<EntryKind>(
+                  segments: EntryKind.values
+                      .map(
+                        (k) => ButtonSegment(
+                          value: k,
+                          label: Text(switch (k) {
+                            EntryKind.expense => 'Expense',
+                            EntryKind.income => 'Income',
+                            EntryKind.transfer => 'Transfer',
+                          }),
+                        ),
+                      )
+                      .toList(),
+                  selected: {_kind},
+                  onSelectionChanged: _saving
+                      ? null
+                      : (value) => setState(() {
+                          _kind = value.first;
+                          _itemized = false;
+                          _category = '';
+                          for (final item in _items) {
+                            item.category = '';
+                          }
+                        }),
+                ),
+                const SizedBox(height: 20),
+                TextField(
+                  key: const ValueKey('entry-title'),
+                  controller: _title,
+                  maxLength: 120,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Title (optional)',
+                    hintText: 'What was it for?',
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Close',
-                  onPressed: _saving ? null : () => Navigator.pop(context),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            SegmentedButton<EntryKind>(
-              segments: EntryKind.values
-                  .map(
-                    (k) => ButtonSegment(
-                      value: k,
-                      label: Text(switch (k) {
-                        EntryKind.expense => 'Expense',
-                        EntryKind.income => 'Income',
-                        EntryKind.transfer => 'Transfer',
-                      }),
+                const SizedBox(height: 12),
+                if (!_itemized || _kind == EntryKind.transfer) ...[
+                  TextField(
+                    key: const ValueKey('entry-amount'),
+                    controller: _amount,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
                     ),
-                  )
-                  .toList(),
-              selected: {_kind},
-              onSelectionChanged: _saving
-                  ? null
-                  : (value) => setState(() {
-                      _kind = value.first;
-                      _itemized = false;
-                      _category = '';
+                    decoration: const InputDecoration(
+                      labelText: 'Amount',
+                      prefixText: '₱ ',
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                DropdownButtonFormField<String>(
+                  initialValue: _wallet,
+                  decoration: InputDecoration(
+                    labelText: _kind == EntryKind.transfer
+                        ? 'From wallet'
+                        : 'Wallet',
+                  ),
+                  items: widget.data.wallets
+                      .where(
+                        (w) =>
+                            w.archived == 0 ||
+                            w.id == _wallet ||
+                            w.id == _destination,
+                      )
+                      .map(
+                        (w) =>
+                            DropdownMenuItem(value: w.id, child: Text(w.name)),
+                      )
+                      .toList(),
+                  onChanged: (v) => setState(() => _wallet = v!),
+                ),
+                const SizedBox(height: 16),
+                if (_kind == EntryKind.transfer)
+                  DropdownButtonFormField<String>(
+                    initialValue: _destination,
+                    decoration: const InputDecoration(labelText: 'To wallet'),
+                    items: widget.data.wallets
+                        .where(
+                          (w) =>
+                              w.archived == 0 ||
+                              w.id == _wallet ||
+                              w.id == _destination,
+                        )
+                        .map(
+                          (w) => DropdownMenuItem(
+                            value: w.id,
+                            child: Text(w.name),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => setState(() => _destination = v!),
+                  ),
+                if (_kind != EntryKind.transfer) ...[
+                  if (!_itemized)
+                    _categories(
+                      _category,
+                      (v) => setState(() => _category = v!),
+                    ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Itemize transaction'),
+                    subtitle: const Text('Give each item its own category'),
+                    value: _itemized,
+                    onChanged: (v) => setState(() {
+                      _itemized = v;
+                      if (_items.isEmpty) {
+                        _items.add(
+                          _ItemInput()
+                            ..name.text = _title.text.trim().isEmpty
+                                ? _kind.name
+                                : _title.text
+                            ..amount.text = _amount.text
+                            ..category = _category,
+                        );
+                      }
                     }),
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              key: const ValueKey('entry-title'),
-              controller: _title,
-              maxLength: 120,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Title (optional)',
-                hintText: 'What was it for?',
-              ),
-            ),
-            const SizedBox(height: 12),
-            if (!_itemized || _kind == EntryKind.transfer) ...[
-              TextField(
-                key: const ValueKey('entry-amount'),
-                controller: _amount,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
-                  labelText: 'Amount',
-                  prefixText: '₱ ',
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-            DropdownButtonFormField<String>(
-              initialValue: _wallet,
-              decoration: InputDecoration(
-                labelText: _kind == EntryKind.transfer
-                    ? 'From wallet'
-                    : 'Wallet',
-              ),
-              items: widget.data.wallets
-                  .where(
-                    (w) =>
-                        w.archived == 0 ||
-                        w.id == _wallet ||
-                        w.id == _destination,
-                  )
-                  .map(
-                    (w) => DropdownMenuItem(value: w.id, child: Text(w.name)),
-                  )
-                  .toList(),
-              onChanged: (v) => setState(() => _wallet = v!),
-            ),
-            const SizedBox(height: 16),
-            if (_kind == EntryKind.transfer)
-              DropdownButtonFormField<String>(
-                initialValue: _destination,
-                decoration: const InputDecoration(labelText: 'To wallet'),
-                items: widget.data.wallets
-                    .where(
-                      (w) =>
-                          w.archived == 0 ||
-                          w.id == _wallet ||
-                          w.id == _destination,
-                    )
-                    .map(
-                      (w) => DropdownMenuItem(value: w.id, child: Text(w.name)),
-                    )
-                    .toList(),
-                onChanged: (v) => setState(() => _destination = v!),
-              ),
-            if (_kind != EntryKind.transfer) ...[
-              if (!_itemized)
-                _categories(_category, (v) => setState(() => _category = v!)),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Itemize transaction'),
-                subtitle: const Text('Give each item its own category'),
-                value: _itemized,
-                onChanged: (v) => setState(() {
-                  _itemized = v;
-                  if (_items.isEmpty) {
-                    _items.add(_ItemInput()..category = _category);
-                  }
-                  for (final item in _items) {
-                    item.category = _category;
-                  }
-                }),
-              ),
-              if (_itemized) ...[
-                for (var index = 0; index < _items.length; index++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Column(
-                      children: [
-                        Row(
+                  ),
+                  if (_itemized) ...[
+                    for (var index = 0; index < _items.length; index++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: Column(
                           children: [
-                            Expanded(
-                              child: TextField(
-                                controller: _items[index].name,
-                                decoration: InputDecoration(
-                                  labelText: 'Item ${index + 1}',
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: TextField(
+                                    controller: _items[index].name,
+                                    decoration: InputDecoration(
+                                      labelText: 'Item ${index + 1}',
+                                    ),
+                                  ),
                                 ),
+                                IconButton(
+                                  tooltip: 'Remove item',
+                                  onPressed: _items.length == 1
+                                      ? null
+                                      : () => setState(
+                                          () =>
+                                              _items.removeAt(index).dispose(),
+                                        ),
+                                  icon: const Icon(Icons.remove_circle_outline),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _items[index].amount,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                              decoration: const InputDecoration(
+                                labelText: 'Item amount',
+                                prefixText: '₱ ',
                               ),
                             ),
-                            IconButton(
-                              tooltip: 'Remove item',
-                              onPressed: _items.length == 1
-                                  ? null
-                                  : () => setState(
-                                      () => _items.removeAt(index).dispose(),
-                                    ),
-                              icon: const Icon(Icons.remove_circle_outline),
+                            const SizedBox(height: 8),
+                            _categories(
+                              _items[index].category,
+                              (v) =>
+                                  setState(() => _items[index].category = v!),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        TextField(
-                          controller: _items[index].amount,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          decoration: const InputDecoration(
-                            labelText: 'Item amount',
-                            prefixText: '₱ ',
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        _categories(
-                          _items[index].category,
-                          (v) => setState(() => _items[index].category = v!),
-                        ),
-                      ],
+                      ),
+                    TextButton.icon(
+                      onPressed: () => setState(
+                        () => _items.add(_ItemInput()..category = _category),
+                      ),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add item'),
+                    ),
+                    const Text(
+                      'The transaction total is the sum of its items.',
+                    ),
+                  ],
+                ],
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                  label: Text('${_date.day}/${_date.month}/${_date.year}'),
+                  onPressed: () async {
+                    final date = await showDatePicker(
+                      context: context,
+                      initialDate: _date,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                    );
+                    if (date != null && mounted) setState(() => _date = date);
+                  },
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                     ),
                   ),
-                TextButton.icon(
-                  onPressed: () => setState(
-                    () => _items.add(_ItemInput()..category = _category),
-                  ),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add item'),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: Text(_saving ? 'Saving…' : 'Save transaction'),
                 ),
-                const Text('The transaction total is the sum of its items.'),
               ],
-            ],
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.calendar_today_outlined, size: 18),
-              label: Text('${_date.day}/${_date.month}/${_date.year}'),
-              onPressed: () async {
-                final date = await showDatePicker(
-                  context: context,
-                  initialDate: _date,
-                  firstDate: DateTime(2000),
-                  lastDate: DateTime(2100),
-                );
-                if (date != null && mounted) setState(() => _date = date);
-              },
             ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: Text(_saving ? 'Saving…' : 'Save transaction'),
-            ),
-          ],
+          ),
         ),
       ),
     ),

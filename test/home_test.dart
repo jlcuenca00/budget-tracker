@@ -53,7 +53,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('₱0.00'), findsWidgets);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.byTooltip('Activity').last);
+      await tester.tap(
+        width >= 900
+            ? find.text('Activity').first
+            : find.byTooltip('Activity').last,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Add transaction'));
       await tester.pumpAndSettle();

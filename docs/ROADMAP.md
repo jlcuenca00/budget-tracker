@@ -1,8 +1,8 @@
-# Incremental delivery
+# Remaining delivery priorities
 
-1. **Foundation (this increment):** adaptive UI, design tokens, schema, repository, provider wiring, persistent transaction create/detail/delete, splits, transfers, balances and basic insights. Check formatting, analysis, domain/repository tests and widget tests. Validate generated platform scaffolds where tooling permits.
-2. **Daily-use ledger:** edit transactions atomically; wallet management and opening-balance adjustments; category/subcategory management, tags and richer history filters. Add explicit schema migrations and test edits against totals.
-3. **Portability and receipts:** local receipt picker/storage with relative paths, integrity hashes and cleanup; versioned backup manifest and consistent SQLite snapshot; restore validation with rollback and re-pairing; CSV with escaping and spreadsheet-formula protection. Test restore on a clean install before using real records as the only copy.
-4. **Optional budgets:** monthly category allocations and actual spending from item data. No notifications unless requested.
-5. **Local sync spike then implementation:** platform Wi-Fi/mDNS/firewall investigation; authenticated pairing and secure key storage; protocol design; causal conflict preservation; durable acknowledgments and idempotent replay; receipt transfer. Test two real devices and document restricted-network behavior. No cloud fallback.
-6. **Release:** clean-device Android and Windows persistence checks, migration/backup/restore checks, accessibility pass, lifecycle tests, failure recovery and native integration tests. Build personal-use APK on Android tooling and Windows release on Windows; provide versioned artifacts and checksums. No claim of native packaging until those builds run.
+1. Validate the audited revision on the Android phone: lifecycle, sound/haptics, interrupted writes, TalkBack and profile-mode frame timing. Preserve existing installed data.
+2. Implement versioned local backup and tested restore, with validation and rollback. Add CSV export with proper escaping. Verify a clean-device restore before treating the app as the only copy of important finances.
+3. Improve history scale: SQL filtering/pagination and measured balance/report query performance against representative datasets. Add day-boundary/resume handling for today's spending and explicit reporting-timezone behavior.
+4. Add a dedicated opening-balance adjustment excluded from income reports. Extend tags, subcategory UI, receipts and optional budgets only after the reliable daily-use workflow is established.
+5. Investigate Windows native packaging, then paired same-Wi-Fi sync. Explicit pairing, authenticated transport, versioned aggregates, conflict preservation, idempotency, acknowledgments and lifecycle/network testing are prerequisites. The existing local change log is not a sync engine.
+6. Run release checks on real Android/Windows installs, migrations, backup/restore, accessibility and signing/upgrade continuity. No native build or release claim until those checks actually run.

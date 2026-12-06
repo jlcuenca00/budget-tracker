@@ -131,7 +131,11 @@ void main() {
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
-            preferencesProvider.overrideWith((ref) => Stream.value(const AppPreferences(sound: false, haptics: false))),
+            preferencesProvider.overrideWith(
+              (ref) => Stream.value(
+                const AppPreferences(sound: false, haptics: false),
+              ),
+            ),
             presetsProvider.overrideWith(
               (ref) => Stream.value([
                 const QuickExpensePreset(

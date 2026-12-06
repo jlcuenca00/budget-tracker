@@ -56,7 +56,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (MediaQuery.disableAnimationsOf(context)) {
         _pager.jumpToPage(index);
       } else {
-        _pager.animateToPage(index, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
+        _pager.animateToPage(
+          index,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+        );
       }
     }
   }
@@ -82,7 +86,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         return CallbackShortcuts(
           bindings: {
             SingleActivator(LogicalKeyboardKey.keyN, control: true): () {
-              if (data != null) { showEntryEditor(context, data); }
+              if (data != null) {
+                showEntryEditor(context, data);
+              }
             },
           },
           child: Focus(
@@ -110,20 +116,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         data: (data) => wide
-                            ? PageTransition(page: _page, child: _buildPage(data, true, _page))
+                            ? PageTransition(
+                                page: _page,
+                                child: _buildPage(data, true, _page),
+                              )
                             : IndexedStack(
-                                index: _page == 2 ? 1 : _page == 4 ? 2 : 0,
+                                index: _page == 2
+                                    ? 1
+                                    : _page == 4
+                                    ? 2
+                                    : 0,
                                 children: [
                                   PageView(
                                     controller: _pager,
                                     onPageChanged: (index) {
                                       if (_page != 2 && _page != 4) {
-                                        setState(() => _page = [1, 0, 3][index]);
+                                        setState(
+                                          () => _page = [1, 0, 3][index],
+                                        );
                                       }
                                     },
                                     children: [
                                       for (final page in [1, 0, 3])
-                                        _KeepPage(child: _buildPage(data, false, page)),
+                                        _KeepPage(
+                                          child: _buildPage(data, false, page),
+                                        ),
                                     ],
                                   ),
                                   _buildPage(data, false, 2),
@@ -140,36 +157,68 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   : SafeArea(
                       top: false,
                       child: SizedBox(
-                        height: 70,
-                        child: Column(children: [
-                          FittedBox(fit: BoxFit.scaleDown, child: Text(_page == 0 ? 'Entry' : _destinations[_page],
-                            style: Theme.of(context).textTheme.labelSmall)),
-                          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                            for (final page in [1, 0, 3])
-                              Tooltip(
-                                message: page == 0 ? 'Entry' : _destinations[page],
-                                child: Semantics(
-                                  button: true, selected: _page == page,
-                                  label: page == 0 ? 'Entry' : _destinations[page],
-                                  child: InkWell(
-                                    onTap: () => _goToPage(page),
-                                    child: SizedBox(width: 48, height: 36,
-                                      child: Center(child: AnimatedContainer(
-                                        duration: MediaQuery.disableAnimationsOf(context)
-                                          ? Duration.zero : const Duration(milliseconds: 180),
-                                        width: _page == page ? 22 : 6, height: 6,
-                                        decoration: BoxDecoration(
-                                          color: _page == page ? Theme.of(context).colorScheme.primary
-                                            : Theme.of(context).colorScheme.outlineVariant,
-                                          borderRadius: BorderRadius.circular(8),
+                        height: 56 + MediaQuery.textScalerOf(context).scale(16),
+                        child: Column(
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                _page == 0 ? 'Entry' : _destinations[_page],
+                                style: Theme.of(context).textTheme.labelSmall,
+                              ),
+                            ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (final page in [1, 0, 3])
+                                  Tooltip(
+                                    message: page == 0
+                                        ? 'Entry'
+                                        : _destinations[page],
+                                    child: Semantics(
+                                      button: true,
+                                      selected: _page == page,
+                                      label: page == 0
+                                          ? 'Entry'
+                                          : _destinations[page],
+                                      child: InkWell(
+                                        onTap: () => _goToPage(page),
+                                        child: SizedBox(
+                                          width: 48,
+                                          height: 48,
+                                          child: Center(
+                                            child: AnimatedContainer(
+                                              duration:
+                                                  MediaQuery.disableAnimationsOf(
+                                                    context,
+                                                  )
+                                                  ? Duration.zero
+                                                  : const Duration(
+                                                      milliseconds: 180,
+                                                    ),
+                                              width: _page == page ? 22 : 6,
+                                              height: 6,
+                                              decoration: BoxDecoration(
+                                                color: _page == page
+                                                    ? Theme.of(context)
+                                                          .colorScheme
+                                                          .primary
+                                                    : Theme.of(context)
+                                                          .colorScheme
+                                                          .outlineVariant,
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                              ),
+                                            ),
+                                          ),
                                         ),
-                                      )),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                          ]),
-                        ]),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     ),
             ),
@@ -180,66 +229,59 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _buildPage(LedgerSnapshot data, bool wide, int page) => page == 0
-                            ? Padding(
-                                padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-                                child: Column(
-                                  children: [
-                                    _header(wide, data, page: page),
-                                    Expanded(child: KeypadHome(data: data)),
-                                  ],
-                                ),
-                              )
-                            : Center(
-                                child: ConstrainedBox(
-                                  constraints: BoxConstraints(
-                                    maxWidth: page == 0 ? 640 : 1280,
-                                  ),
-                                  child: ListView(
-                                    padding: EdgeInsets.all(wide ? 40 : 20),
-                                    children: [
-                                      _header(wide, data, page: page),
-                                      SizedBox(height: 16),
-                                      if (page == 1) ..._history(data),
-                                      if (page == 2) ...[
-                                        Text(
-                                          'Your money, in one place.',
-                                          style: TextStyle(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                        ),
-                                        SizedBox(height: 24),
-                                        FilledButton.icon(
-                                          onPressed: () => showListManager(
-                                            context,
-                                            wallets: true,
-                                          ),
-                                          icon: Icon(Icons.edit_outlined),
-                                          label: Text('Edit wallet list'),
-                                        ),
-                                        SizedBox(height: 16),
-                                        _wallets(data),
-                                        SizedBox(height: 20),
-                                        _panel(
-                                          child: Text(
-                                            'Balances come from your transaction history. Record an income entry to add an existing balance. Transfers move money between wallets without counting as spending.',
-                                          ),
-                                        ),
-                                      ],
-                                      if (page == 3) ...[
-                                        _monthPicker(),
-                                        SizedBox(height: 24),
-                                        _summary(data, wide),
-                                        SizedBox(height: 24),
-                                        _spending(data),
-                                      ],
-                                      if (page == 4) _settings(),
-                                      SizedBox(height: 32),
-                                    ],
-                                  ),
-                                ),
-                              );
+      ? Padding(
+          padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Column(
+            children: [
+              _header(wide, data, page: page),
+              Expanded(child: KeypadHome(data: data)),
+            ],
+          ),
+        )
+      : Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: page == 0 ? 640 : 1280),
+            child: ListView(
+              padding: EdgeInsets.all(wide ? 40 : 20),
+              children: [
+                _header(wide, data, page: page),
+                SizedBox(height: 16),
+                if (page == 1) ..._history(data),
+                if (page == 2) ...[
+                  Text(
+                    'Your money, in one place.',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  SizedBox(height: 24),
+                  FilledButton.icon(
+                    onPressed: () => showListManager(context, wallets: true),
+                    icon: Icon(Icons.edit_outlined),
+                    label: Text('Edit wallet list'),
+                  ),
+                  SizedBox(height: 16),
+                  _wallets(data),
+                  SizedBox(height: 20),
+                  _panel(
+                    child: Text(
+                      'Balances come from your transaction history. Record an income entry to add an existing balance. Transfers move money between wallets without counting as spending.',
+                    ),
+                  ),
+                ],
+                if (page == 3) ...[
+                  _monthPicker(),
+                  SizedBox(height: 24),
+                  _summary(data, wide),
+                  SizedBox(height: 24),
+                  _spending(data),
+                ],
+                if (page == 4) _settings(),
+                SizedBox(height: 32),
+              ],
+            ),
+          ),
+        );
 
   Widget _sidebar() => Material(
     color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -343,45 +385,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _header(bool wide, LedgerSnapshot data, {int? page}) {
     final current = page ?? _page;
     return Row(
-    children: [
-      Expanded(
-        child: Text(
-          current == 0 ? 'money tracker' : _destinations[current],
-          style: TextStyle(
-            fontSize: current == 0 ? 18 : 26,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.6,
+      children: [
+        Expanded(
+          child: Text(
+            current == 0 ? 'money tracker' : _destinations[current],
+            style: TextStyle(
+              fontSize: current == 0 ? 18 : 26,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -0.6,
+            ),
           ),
         ),
-      ),
-      if (current != 0)
-        IconButton.filled(
-          tooltip: 'Add transaction',
-          onPressed: () => showEntryEditor(context, data),
-          icon: Icon(Icons.add),
-          constraints: BoxConstraints(minWidth: 48, minHeight: 48),
+        if (current != 0)
+          IconButton.filled(
+            tooltip: 'Add transaction',
+            onPressed: () => showEntryEditor(context, data),
+            icon: Icon(Icons.add),
+            constraints: BoxConstraints(minWidth: 48, minHeight: 48),
+          ),
+        PopupMenuButton<String>(
+          tooltip: 'More',
+          icon: Icon(Icons.more_horiz),
+          onSelected: (value) {
+            if (value == 'categories') {
+              showListManager(context, wallets: false);
+            } else if (value == 'presets') {
+              showPresetManager(context, data);
+            } else {
+              _goToPage(int.parse(value));
+            }
+          },
+          itemBuilder: (_) => [
+            PopupMenuItem(value: '2', child: Text('Wallets')),
+            PopupMenuItem(value: 'categories', child: Text('Categories')),
+            PopupMenuItem(value: 'presets', child: Text('Expense shortcuts')),
+            PopupMenuItem(value: '4', child: Text('Settings')),
+          ],
         ),
-      PopupMenuButton<String>(
-        tooltip: 'More',
-        icon: Icon(Icons.more_horiz),
-        onSelected: (value) {
-          if (value == 'categories') {
-            showListManager(context, wallets: false);
-          } else if (value == 'presets') {
-            showPresetManager(context, data);
-          } else {
-            _goToPage(int.parse(value));
-          }
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem(value: '2', child: Text('Wallets')),
-          PopupMenuItem(value: 'categories', child: Text('Categories')),
-          PopupMenuItem(value: 'presets', child: Text('Expense shortcuts')),
-          PopupMenuItem(value: '4', child: Text('Settings')),
-        ],
-      ),
-    ],
-  );
+      ],
+    );
   }
 
   Widget _monthPicker() => Align(
@@ -574,9 +616,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             onTap: () {
               _goToPage(1);
               setState(() {
-              _walletFilter = wallet.id;
-              _filter = null;
-              _search = '';
+                _walletFilter = wallet.id;
+                _filter = null;
+                _search = '';
               });
             },
             child: Padding(
@@ -659,9 +701,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   );
 
   IconData _entryIcon(Entry entry, LedgerSnapshot data) {
-    if (entry.kind == 'transfer') { return Icons.swap_horiz_rounded; }
+    if (entry.kind == 'transfer') {
+      return Icons.swap_horiz_rounded;
+    }
     final items = data.items.where((item) => item.entryId == entry.id).toList();
-    if (items.length > 1) { return Icons.receipt_long_rounded; }
+    if (items.length > 1) {
+      return Icons.receipt_long_rounded;
+    }
     final category = items.firstOrNull?.categoryId;
     return switch (category) {
       'food' => Icons.restaurant_rounded,
@@ -819,10 +865,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
             );
-            if (confirmed != true) { return; }
+            if (confirmed != true) {
+              return;
+            }
             try {
               await ref.read(ledgerRepositoryProvider).delete(e.id);
-              if (dialogContext.mounted) { Navigator.pop(dialogContext); }
+              if (dialogContext.mounted) {
+                Navigator.pop(dialogContext);
+              }
             } catch (_) {
               if (dialogContext.mounted) {
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
@@ -1042,7 +1092,9 @@ class _KeepPage extends StatefulWidget {
   @override
   State<_KeepPage> createState() => _KeepPageState();
 }
-class _KeepPageState extends State<_KeepPage> with AutomaticKeepAliveClientMixin<_KeepPage> {
+
+class _KeepPageState extends State<_KeepPage>
+    with AutomaticKeepAliveClientMixin<_KeepPage> {
   @override
   bool get wantKeepAlive => true;
   @override

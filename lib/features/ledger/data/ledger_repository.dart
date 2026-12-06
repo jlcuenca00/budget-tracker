@@ -64,7 +64,13 @@ class LedgerRepository {
                   (e) => OrderingTerm.desc(e.createdAt),
                 ]))
               .get(),
-          await db.select(db.entryItems).get(),
+          await (db.select(db.entryItems).join([
+            innerJoin(
+              db.entries,
+              db.entries.id.equalsExp(db.entryItems.entryId) &
+                  db.entries.deletedAt.isNull(),
+            ),
+          ])).map((row) => row.readTable(db.entryItems)).get(),
         ),
       );
     }
@@ -204,16 +210,29 @@ class LedgerRepository {
 
   /// Reinstates the same saved aggregate, retaining items and identity.
   Future<void> restore(String id) => db.transaction(() async {
+    final existing = await (db.select(
+      db.entries,
+    )..where((e) => e.id.equals(id))).getSingleOrNull();
+    if (existing == null) {
+      throw StateError('Transaction no longer exists.');
+    }
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
-    final changed = await (db.update(db.entries)
-          ..where((e) => e.id.equals(id) & e.deletedAt.isNotNull()))
-        .write(const EntriesCompanion(deletedAt: Value(null)));
+    final changed =
+        await (db.update(db.entries)
+              ..where((e) => e.id.equals(id) & e.deletedAt.isNotNull()))
+            .write(const EntriesCompanion(deletedAt: Value(null)));
     if (changed > 0) {
       await _restoreFundedWallets();
-      await db.into(db.localChanges).insert(LocalChangesCompanion.insert(
-        mutationId: _uuid.v4(), entityId: id,
-        operation: 'update', createdAt: now,
-      ));
+      await db
+          .into(db.localChanges)
+          .insert(
+            LocalChangesCompanion.insert(
+              mutationId: _uuid.v4(),
+              entityId: id,
+              operation: 'update',
+              createdAt: now,
+            ),
+          );
     }
   });
 

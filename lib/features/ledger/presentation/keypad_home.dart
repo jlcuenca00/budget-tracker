@@ -38,8 +38,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
 
   Future<void> _reverse() async {
     final id = _lastId;
-    if (id == null || _reversing || _saving) { return; }
-    setState(() { _reversing = true; _error = null; });
+    if (id == null || _reversing || _saving) {
+      return;
+    }
+    setState(() {
+      _reversing = true;
+      _error = null;
+    });
     try {
       final repository = ref.read(ledgerRepositoryProvider);
       if (_undone) {
@@ -47,18 +52,25 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
       } else {
         await repository.delete(id);
       }
-      if (mounted) { setState(() => _undone = !_undone); }
+      if (mounted) {
+        setState(() => _undone = !_undone);
+      }
     } catch (_) {
-      if (mounted) { setState(() => _error = 'Could not change this entry. Try again.'); }
+      if (mounted) {
+        setState(() => _error = 'Could not change this entry. Try again.');
+      }
     } finally {
-      if (mounted) { setState(() => _reversing = false); }
+      if (mounted) {
+        setState(() => _reversing = false);
+      }
     }
   }
 
   void _saved(String id, int amount, EntryKind kind) {
     setState(() {
       _lastId = id;
-      _lastLabel = '${kind == EntryKind.income ? '+' : '−'}${Money.format(amount)}';
+      _lastLabel =
+          '${kind == EntryKind.income ? '+' : '−'}${Money.format(amount)}';
       _undone = false;
     });
     _celebrate(amount, kind);
@@ -85,7 +97,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
   }
 
   void _press(String key) {
-    if (_saving) { return; }
+    if (_saving) {
+      return;
+    }
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     setState(() {
       _input.press(key);
@@ -104,7 +118,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
   }
 
   Future<void> _save() async {
-    if (_saving || _reversing || _input.minor == null) { return; }
+    if (_saving || _reversing || _input.minor == null) {
+      return;
+    }
     final amount = _input.minor!;
     final wallet =
         widget.data.activeWallets.where((w) => w.id == _wallet).firstOrNull ??
@@ -139,7 +155,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
               ],
             ),
           );
-      if (!mounted) { return; }
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _input.clear();
         _category = null;
@@ -153,7 +171,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
         );
       }
     } finally {
-      if (mounted) { setState(() => _saving = false); }
+      if (mounted) {
+        setState(() => _saving = false);
+      }
     }
   }
 
@@ -185,9 +205,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
               QuickExpenses(
                 data: widget.data,
                 onSaved: (id, amount) {
-                  if (!mounted) { return; }
+                  if (!mounted) {
+                    return;
+                  }
                   _saved(id, amount, EntryKind.expense);
-                  Navigator.pop(sheetContext);
+                  if (sheetContext.mounted) Navigator.pop(sheetContext);
                 },
               ),
             ],
@@ -198,39 +220,80 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
   }
 
   Future<void> _usePreset(QuickExpensePreset preset) async {
-    if (_saving || _reversing) { return; }
-    setState(() { _saving = true; _error = null; });
+    if (_saving || _reversing) {
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     try {
       final id = await ref.read(presetRepositoryProvider).use(preset.id);
-      if (mounted) { _saved(id, preset.amount, EntryKind.expense); }
+      if (mounted) {
+        _saved(id, preset.amount, EntryKind.expense);
+      }
     } catch (_) {
-      if (mounted) { setState(() => _error = 'Shortcut was not saved. Try again.'); }
+      if (mounted) {
+        setState(() => _error = 'Shortcut was not saved. Try again.');
+      }
     } finally {
-      if (mounted) { setState(() => _saving = false); }
+      if (mounted) {
+        setState(() => _saving = false);
+      }
     }
   }
 
   Future<void> _pickCategory() async {
-    final categories = widget.data.activeCategories.where((c) => c.kind == _kind.name).toList();
+    final categories = widget.data.activeCategories
+        .where((c) => c.kind == _kind.name)
+        .toList();
     final selected = await showModalBottomSheet<String>(
-      context: context, useSafeArea: true, isScrollControlled: true,
-      builder: (sheet) => SingleChildScrollView(child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Optional category', style: Theme.of(sheet).textTheme.titleLarge),
-          const SizedBox(height: 16),
-          Wrap(spacing: 8, runSpacing: 8, children: [
-            ActionChip(label: const Text('No category'), onPressed: () => Navigator.pop(sheet, '')),
-            for (final category in categories)
-              ActionChip(key: ValueKey('pick-${category.id}'), label: Text(category.name),
-                onPressed: () => Navigator.pop(sheet, category.id)),
-          ]),
-          TextButton(onPressed: () { Navigator.pop(sheet); showListManager(context, wallets: false); },
-            child: const Text('Edit categories')),
-        ]),
-      )),
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (sheet) => SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Optional category',
+                style: Theme.of(sheet).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ActionChip(
+                    label: const Text('No category'),
+                    onPressed: () => Navigator.pop(sheet, ''),
+                  ),
+                  for (final category in categories)
+                    ActionChip(
+                      key: ValueKey('pick-${category.id}'),
+                      label: Text(category.name),
+                      onPressed: () => Navigator.pop(sheet, category.id),
+                    ),
+                ],
+              ),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(sheet);
+                  showListManager(context, wallets: false);
+                },
+                child: const Text('Edit categories'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
-    if (mounted && selected != null) { setState(() => _category = selected.isEmpty ? null : selected); }
+    if (mounted && selected != null) {
+      setState(() => _category = selected.isEmpty ? null : selected);
+    }
   }
 
   @override
@@ -238,9 +301,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
     final scheme = Theme.of(context).colorScheme;
     final income = _kind == EntryKind.income;
     final tint = income ? scheme.secondaryContainer : scheme.tertiaryContainer;
-    final onTint = income ? scheme.onSecondaryContainer : scheme.onTertiaryContainer;
+    final onTint = income
+        ? scheme.onSecondaryContainer
+        : scheme.onTertiaryContainer;
     final busy = _saving || _reversing;
-    final presets = ref.watch(presetsProvider).asData?.value ?? <QuickExpensePreset>[];
+    final presets =
+        ref.watch(presetsProvider).asData?.value ?? <QuickExpensePreset>[];
     final preferenceState = ref.watch(preferencesProvider);
     final prefs = preferenceState.asData?.value ?? const AppPreferences();
     final data = widget.data;
@@ -251,7 +317,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
         ? prefs.walletId
         : wallets.firstOrNull?.id;
     // Keep this local selection through saves and preference stream rebuilds.
-    if (preferenceState.hasValue || _wallet != null) { _wallet = activeId; }
+    if (preferenceState.hasValue || _wallet != null) {
+      _wallet = activeId;
+    }
     final balance = data.wallets.fold<int>(0, (v, w) => v + data.balance(w.id));
     final now = DateTime.now();
     final start = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
@@ -271,130 +339,387 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
     final categories = data.activeCategories
         .where((c) => c.kind == _kind.name)
         .toList();
-    if (!categories.any((c) => c.id == _category)) { _category = null; }
-    final categoryName = categories.where((c) => c.id == _category).firstOrNull?.name;
-    return LayoutBuilder(builder: (context, constraints) {
-      final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-      final needsScroll = constraints.maxHeight < 570 || scale > 1.2;
-      Widget content = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Expanded(child: _Total(label: 'Spent today', amount: today)),
-          const SizedBox(width: 12),
-          Expanded(child: _Total(label: 'Balance', amount: balance)),
-          IconButton(tooltip: prefs.sound ? 'Mute sound effects' : 'Enable sound effects',
-            onPressed: () => _remember(ref.read(preferencesRepositoryProvider).setSound(!prefs.sound)),
-            icon: Icon(prefs.sound ? Icons.volume_up_outlined : Icons.volume_off_outlined, size: 20)),
-        ]),
-        const SizedBox(height: 8),
-        AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(24)),
-          child: SegmentedButton<EntryKind>(
-            showSelectedIcon: false,
-            style: ButtonStyle(
-              side: const WidgetStatePropertyAll(BorderSide.none),
-              foregroundColor: WidgetStatePropertyAll(onTint),
-              backgroundColor: WidgetStateProperty.resolveWith((states) =>
-                states.contains(WidgetState.selected) ? onTint.withValues(alpha: 0.12) : Colors.transparent),
-            ),
-            segments: const [
-              ButtonSegment(value: EntryKind.expense, label: Text('Expense'), icon: Icon(Icons.north_east)),
-              ButtonSegment(value: EntryKind.income, label: Text('Income'), icon: Icon(Icons.south_west)),
-            ],
-            selected: {_kind},
-            onSelectionChanged: busy ? null : (value) => setState(() { _kind = value.single; _category = null; }),
-          ),
-        ),
-        Expanded(child: AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
-          alignment: Alignment.centerRight,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          decoration: BoxDecoration(color: tint.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(24)),
-          child: FittedBox(fit: BoxFit.scaleDown, child: Text(
-            '${income ? '+' : '−'}₱${_input.text}', key: const ValueKey('keypad-amount'),
-            style: TextStyle(fontSize: 48, letterSpacing: -2, fontWeight: FontWeight.w800, color: onTint),
-          )),
-        )),
-        SizedBox(height: 48 * math.min(scale, 1.8), child: ListView(scrollDirection: Axis.horizontal, children: [
-          for (final wallet in wallets)
-            Padding(padding: const EdgeInsets.only(right: 6), child: ChoiceChip(
-              key: ValueKey('pay-${wallet.id}'), label: Text(wallet.name), selected: activeId == wallet.id,
-              onSelected: busy ? null : (_) {
-                setState(() => _wallet = wallet.id);
-                _remember(ref.read(preferencesRepositoryProvider).setWallet(wallet.id));
-              },
-            )),
-          IconButton(tooltip: 'Edit wallets', onPressed: busy ? null : () => showListManager(context, wallets: true),
-            icon: const Icon(Icons.tune, size: 18)),
-        ])),
-        SizedBox(height: 44 * math.min(scale, 1.8), child: ListView(scrollDirection: Axis.horizontal, children: [
-          TextButton.icon(onPressed: busy ? null : _pickCategory,
-            icon: const Icon(Icons.sell_outlined, size: 16), label: Text(categoryName ?? 'Category +')),
-          for (final preset in presets)
-            TextButton.icon(key: ValueKey('direct-${preset.id}'),
-              onPressed: busy ? null : () => _usePreset(preset),
-              icon: const Icon(Icons.bolt_rounded, size: 18),
-              label: Text('${preset.name} ${Money.format(preset.amount)}')),
-          IconButton(tooltip: 'Quick presets', onPressed: busy ? null : _presets,
-            icon: const Icon(Icons.tune, size: 20)),
-        ])),
-        if (_error != null) Text(_error!, style: TextStyle(color: scheme.error)),
-            SizedBox(
-              height: 48,
-              child: Row(children: [
-                Expanded(child: Text(
-                  _lastId == null ? 'Ready when you are' : '${_undone ? 'Undone' : 'Saved'} · $_lastLabel',
-                  maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
-                )),
-                if (_lastId != null) ...[
-                  IconButton(
-                    tooltip: 'Edit last entry',
-                    onPressed: _undone || _saving || _reversing ? null : () => editSavedEntry(
-                      Navigator.of(context).context,
-                      ref.read(ledgerRepositoryProvider), _lastId!),
-                    icon: const Icon(Icons.edit_outlined, size: 20),
+    if (!categories.any((c) => c.id == _category)) {
+      _category = null;
+    }
+    final categoryName = categories
+        .where((c) => c.id == _category)
+        .firstOrNull
+        ?.name;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final needsScroll = constraints.maxHeight < 570 || scale > 1.2;
+        Widget content = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _Total(label: 'Spent today', amount: today),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _Total(label: 'Balance', amount: balance),
+                ),
+                IconButton(
+                  tooltip: prefs.sound
+                      ? 'Mute sound effects'
+                      : 'Enable sound effects',
+                  onPressed: () => _remember(
+                    ref
+                        .read(preferencesRepositoryProvider)
+                        .setSound(!prefs.sound),
                   ),
-                  TextButton.icon(
-                    onPressed: _saving || _reversing ? null : _reverse,
-                    icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
-                    label: Text(_undone ? 'Redo' : 'Undo'),
+                  icon: Icon(
+                    prefs.sound
+                        ? Icons.volume_up_outlined
+                        : Icons.volume_off_outlined,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            AnimatedContainer(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 220),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: tint,
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: SegmentedButton<EntryKind>(
+                showSelectedIcon: false,
+                style: ButtonStyle(
+                  side: const WidgetStatePropertyAll(BorderSide.none),
+                  shape: const WidgetStatePropertyAll(StadiumBorder()),
+                  foregroundColor: WidgetStatePropertyAll(onTint),
+                  backgroundColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.selected)
+                        ? onTint.withValues(alpha: 0.12)
+                        : Colors.transparent,
+                  ),
+                ),
+                segments: const [
+                  ButtonSegment(
+                    value: EntryKind.expense,
+                    label: Text('Expense'),
+                    icon: Icon(Icons.north_east),
+                  ),
+                  ButtonSegment(
+                    value: EntryKind.income,
+                    label: Text('Income'),
+                    icon: Icon(Icons.south_west),
                   ),
                 ],
-              ]),
+                selected: {_kind},
+                onSelectionChanged: busy
+                    ? null
+                    : (value) => setState(() {
+                        _kind = value.single;
+                        _category = null;
+                      }),
+              ),
             ),
-        Expanded(flex: 3, child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Expanded(flex: 3, child: Column(children: [
-            for (final row in [['7', '8', '9'], ['4', '5', '6'], ['1', '2', '3']])
-              Expanded(child: Row(children: [
-                for (final key in row) Expanded(child: _Key(label: key, enabled: !busy,
-                  scale: scale, press: () => _press(key))),
-              ])),
-            Expanded(child: Row(children: [
-              Expanded(flex: 2, child: _Key(label: '0', enabled: !busy, scale: scale, press: () => _press('0'))),
-              Expanded(child: _Key(label: '.', enabled: !busy, scale: scale, press: () => _press('.'))),
-            ])),
-          ])),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(child: _Key(label: 'backspace', enabled: !busy, scale: scale,
-              press: () => _press('backspace'), clear: () => _press('C'))),
-            Expanded(flex: 3, child: Padding(padding: const EdgeInsets.all(4), child: AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
-              decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(40)),
-              child: Tooltip(message: 'Save ${_kind.name}', child: FilledButton(
-                key: const ValueKey('keypad-save'),
-                style: FilledButton.styleFrom(backgroundColor: tint, foregroundColor: onTint,
-                  padding: EdgeInsets.zero, shape: const StadiumBorder()),
-                onPressed: busy || _input.minor == null || activeId == null ? null : _save,
-                child: _saving ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Icon(income ? Icons.south_west_rounded : Icons.check_rounded, size: 32,
-                      semanticLabel: 'Save ${_kind.name}'),
-              )),
-            ))),
-          ])),
-        ])),
-      ]);
+            Expanded(
+              child: AnimatedContainer(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 220),
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(24),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Semantics(
+                          label: '${_kind.name} amount ${_input.text} pesos',
+                          excludeSemantics: true,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${income ? '+' : '−'}₱${_input.text}',
+                              key: const ValueKey('keypad-amount'),
+                              style: TextStyle(
+                                fontSize: 48,
+                                letterSpacing: -0.5,
+                                fontWeight: FontWeight.w800,
+                                color: onTint,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: busy ? null : _pickCategory,
+                      style: TextButton.styleFrom(
+                        foregroundColor: onTint,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
+                      icon: const Icon(Icons.sell_outlined, size: 16),
+                      label: Text(
+                        categoryName ?? 'Category +',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 48 * math.min(scale, 1.8),
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final wallet in wallets)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        key: ValueKey('pay-${wallet.id}'),
+                        label: Text(wallet.name),
+                        selected: activeId == wallet.id,
+                        selectedColor: tint,
+                        onSelected: busy
+                            ? null
+                            : (_) {
+                                setState(() => _wallet = wallet.id);
+                                _remember(
+                                  ref
+                                      .read(preferencesRepositoryProvider)
+                                      .setWallet(wallet.id),
+                                );
+                              },
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: 'Edit wallets',
+                    onPressed: busy
+                        ? null
+                        : () => showListManager(context, wallets: true),
+                    icon: const Icon(Icons.tune, size: 18),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 48 * math.min(scale, 1.8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      children: [
+                        if (presets.isEmpty)
+                          TextButton.icon(
+                            onPressed: busy ? null : _presets,
+                            icon: const Icon(Icons.bolt_rounded),
+                            label: const Text('Add shortcut'),
+                          ),
+                        for (final preset in presets)
+                          SizedBox(
+                            width: math.min(260, constraints.maxWidth - 48),
+                            child: Tooltip(
+                              message:
+                                  '${preset.name} ${Money.format(preset.amount)} · ${data.wallets.where((w) => w.id == preset.walletId).firstOrNull?.name ?? 'Wallet unavailable'}',
+                              child: TextButton.icon(
+                                key: ValueKey('direct-${preset.id}'),
+                                onPressed: busy
+                                    ? null
+                                    : () => _usePreset(preset),
+                                icon: const Icon(Icons.bolt_rounded, size: 18),
+                                label: Text(
+                                  '${preset.name} ${Money.format(preset.amount)} · ${data.wallets.where((w) => w.id == preset.walletId).firstOrNull?.name ?? 'Wallet unavailable'}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Quick presets',
+                    onPressed: busy ? null : _presets,
+                    icon: const Icon(Icons.tune, size: 20),
+                  ),
+                ],
+              ),
+            ),
+            if (_error != null)
+              Text(_error!, style: TextStyle(color: scheme.error)),
+            SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _lastId == null
+                          ? 'Ready when you are'
+                          : '${_undone ? 'Undone' : 'Saved'} · $_lastLabel',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: scheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  if (_lastId != null) ...[
+                    IconButton(
+                      tooltip: 'Edit last entry',
+                      onPressed: _undone || _saving || _reversing
+                          ? null
+                          : () => editSavedEntry(
+                              Navigator.of(context).context,
+                              ref.read(ledgerRepositoryProvider),
+                              _lastId!,
+                            ),
+                      icon: const Icon(Icons.edit_outlined, size: 20),
+                    ),
+                    TextButton.icon(
+                      onPressed: _saving || _reversing ? null : _reverse,
+                      icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
+                      label: Text(_undone ? 'Redo' : 'Undo'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Expanded(
+              flex: 3,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      children: [
+                        for (final row in [
+                          ['7', '8', '9'],
+                          ['4', '5', '6'],
+                          ['1', '2', '3'],
+                        ])
+                          Expanded(
+                            child: Row(
+                              children: [
+                                for (final key in row)
+                                  Expanded(
+                                    child: _Key(
+                                      label: key,
+                                      enabled: !busy,
+                                      scale: scale,
+                                      press: () => _press(key),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Expanded(
+                                flex: 2,
+                                child: _Key(
+                                  label: '0',
+                                  enabled: !busy,
+                                  scale: scale,
+                                  press: () => _press('0'),
+                                ),
+                              ),
+                              Expanded(
+                                child: _Key(
+                                  label: '.',
+                                  enabled: !busy,
+                                  scale: scale,
+                                  press: () => _press('.'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _Key(
+                            label: 'backspace',
+                            enabled: !busy,
+                            scale: scale,
+                            press: () => _press('backspace'),
+                            clear: () => _press('C'),
+                          ),
+                        ),
+                        Expanded(
+                          flex: 3,
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: AnimatedContainer(
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 220),
+                              decoration: BoxDecoration(
+                                color: tint,
+                                borderRadius: BorderRadius.circular(40),
+                              ),
+                              child: Tooltip(
+                                message: 'Save ${_kind.name}',
+                                child: FilledButton(
+                                  key: const ValueKey('keypad-save'),
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: tint,
+                                    foregroundColor: onTint,
+                                    padding: EdgeInsets.zero,
+                                    shape: const StadiumBorder(),
+                                  ),
+                                  onPressed:
+                                      busy ||
+                                          _input.minor == null ||
+                                          activeId == null
+                                      ? null
+                                      : _save,
+                                  child: _saving
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : Icon(
+                                          income
+                                              ? Icons.south_west_rounded
+                                              : Icons.check_rounded,
+                                          size: 32,
+                                          semanticLabel: 'Save ${_kind.name}',
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
         if (needsScroll) {
           content = SingleChildScrollView(
             child: SizedBox(height: math.max(660, 660 * scale), child: content),
@@ -405,25 +730,34 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
             Positioned.fill(child: content),
             if (_burst > 0)
               Positioned(
-                left: 0, right: 0, bottom: 40, height: 220,
+                left: 0,
+                right: 0,
+                bottom: 40,
+                height: 220,
                 child: RepaintBoundary(
                   child: PixelBurst(
-                  key: ValueKey(_burst),
-                  label: _burstLabel,
-                  income: _burstIncome,
-                  reducedMotion: MediaQuery.disableAnimationsOf(context),
+                    key: ValueKey(_burst),
+                    label: _burstLabel,
+                    income: _burstIncome,
+                    reducedMotion: MediaQuery.disableAnimationsOf(context),
                   ),
                 ),
               ),
           ],
         );
-      });
+      },
+    );
   }
 }
 
 class _Key extends StatefulWidget {
-  const _Key({required this.label, required this.enabled,
-    required this.scale, required this.press, this.clear});
+  const _Key({
+    required this.label,
+    required this.enabled,
+    required this.scale,
+    required this.press,
+    this.clear,
+  });
   final String label;
   final bool enabled;
   final double scale;
@@ -441,25 +775,37 @@ class _KeyState extends State<_Key> {
   Widget build(BuildContext context) => AnimatedScale(
     scale: _pressed ? 0.88 : 1,
     duration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero : const Duration(milliseconds: 110),
+        ? Duration.zero
+        : const Duration(milliseconds: 110),
     curve: Curves.easeOutCubic,
     child: Material(
-    color: Colors.transparent,
-    child: InkWell(
-      key: ValueKey('key-${widget.label}'),
-      borderRadius: BorderRadius.circular(32),
-      enableFeedback: false,
-      onTap: widget.enabled ? widget.press : null,
-      onLongPress: widget.enabled ? widget.clear : null,
-      onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
-      child: Semantics(
-        label: widget.label == 'backspace' ? 'Backspace; hold to clear' : widget.label,
-        button: true, excludeSemantics: true,
-        child: Center(child: widget.label == 'backspace'
-          ? const Icon(Icons.backspace_outlined, size: 26)
-          : Text(widget.label, style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w500))),
+      color: Colors.transparent,
+      child: InkWell(
+        key: ValueKey('key-${widget.label}'),
+        borderRadius: BorderRadius.circular(32),
+        enableFeedback: false,
+        onTap: widget.enabled ? widget.press : null,
+        onLongPress: widget.enabled ? widget.clear : null,
+        onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
+        child: Semantics(
+          label: widget.label == 'backspace'
+              ? 'Backspace; hold to clear'
+              : widget.label,
+          button: true,
+          excludeSemantics: true,
+          child: Center(
+            child: widget.label == 'backspace'
+                ? const Icon(Icons.backspace_outlined, size: 26)
+                : Text(
+                    widget.label,
+                    style: const TextStyle(
+                      fontSize: 36,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+          ),
+        ),
       ),
-    ),
     ),
   );
 }
@@ -472,9 +818,21 @@ class _Total extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(label, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft,
-        child: Text(Money.format(amount), style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w700))),
+      Text(
+        label,
+        style: TextStyle(
+          fontSize: 12,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      ),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(
+          Money.format(amount),
+          style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w700),
+        ),
+      ),
     ],
   );
 }

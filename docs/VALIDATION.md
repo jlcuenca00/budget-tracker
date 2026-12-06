@@ -62,3 +62,18 @@ Borderless keypad follow-up: added repository coverage for idempotent redo prese
 Expressive motion follow-up: added page-transition coverage for navigation-only triggering, same-page data rebuilds and reduced motion. Whitespace checks passed. Flutter SDK remains unavailable in this workspace, so the new test and full analysis/suite have not been run. Physical Android frame timing is not verified.
 
 Swipe/keypad redesign: parsed 35 Dart source/test files with the Dart tree-sitter grammar, with no syntax errors; whitespace checks passed. Updated navigation test selectors, added swipe/input-retention and income-confirm tests, and retained numeric-save/preset tests. Flutter SDK download discovery returned 404, so Flutter analysis, widget execution and native build remain unverified for this revision. Syntax parsing is not type checking. Old preview PNGs predate this layout.
+
+## Full audit checkpoint · 2026-12-06
+
+Flutter 3.50.2 / Dart 3.14.2 restored from the exact framework revision; package archives restored to cache were checked against lockfile SHA-256 values. Offline --enforce-lockfile resolution passed. Application pubspec.lock SHA-256 remained 6f010e38cc1ee9add1486015a182a6fcc3e458d1863b89555bc76864020101e9.
+
+- Preserved pre-audit baseline: analysis clean; 35 tests passed, three failed. Failures: desktop smoke-test selector and two preset reachability flows.
+- New split-category regression against baseline: failed with Shirt:food instead of Shirt:shopping; corrected implementation passes.
+- Final flutter analyze --no-pub: no issues (11.8s).
+- Final flutter test --no-pub: all 43 tests passed (17s). Covers live-item filtering with raw tombstones retained, idempotent/archive missing targets, forced redo rollback, preservation of edited split categories, presets, editing, navigation/input retention, persistence, v1/v2 upgrades to v3, large text and reduced motion.
+- Android tap-target guideline passed on the entry screen. Text at 200% passed at 320/390/1440 widths after making the footer text-scaled. This does not establish full accessibility compliance or TalkBack behavior.
+- Dart formatter: 38 files checked, zero changes remaining. Whitespace check passed.
+- Current Flutter widget previews rendered at 390×844 light/dark and 320×740 light; all three preview cases passed and images were visually inspected. Fixture data only. Regeneration command: FLUTTER_ROOT=<sdk-path> flutter test --no-pub tool/audit_preview_test.dart --update-goldens .
+- Independent test-database warnings remain visible and were not suppressed. Production uses one shared provider-owned connection.
+- No Android SDK/device is available here. No native build, real audio/haptics, TalkBack, lifecycle trace or frame timing verification. Windows build and Wi-Fi sync remain outside this increment.
+- Audit fixes remain local per the supplied instruction; a patch and full report are provided without a remote push.

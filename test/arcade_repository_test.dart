@@ -33,6 +33,53 @@ void main() {
     items: [SplitItem(name: 'Item', amount: amount, categoryId: category)],
   );
 
+  test(
+    'repeated list archival is idempotent and unknown IDs are reported',
+    () async {
+      await lists.setWalletArchived('gcash', true);
+      await lists.setWalletArchived('maya', true);
+      await lists.setWalletArchived('maya', true);
+      expect((await ledger.watch().first).activeWallets.single.id, 'cash');
+      await expectLater(
+        lists.setWalletArchived('cash', true),
+        throwsArgumentError,
+      );
+      await expectLater(
+        lists.setWalletArchived('missing', true),
+        throwsStateError,
+      );
+      await expectLater(
+        lists.setCategoryArchived('missing', true),
+        throwsStateError,
+      );
+    },
+  );
+
+  test(
+    'live snapshots exclude tombstone items, while redo retains them on disk',
+    () async {
+      final id = await ledger.create(expense(500, category: 'food'));
+      await ledger.delete(id);
+      expect((await ledger.watch().first).items, isEmpty);
+      expect(await db.select(db.entryItems).get(), hasLength(1));
+      await ledger.restore(id);
+      expect((await ledger.watch().first).items.single.categoryId, 'food');
+    },
+  );
+
+  test('a failed redo rolls back restoration and its change marker', () async {
+    final id = await ledger.create(expense(500));
+    await ledger.delete(id);
+    await db.customStatement(
+      "CREATE TRIGGER reject_redo BEFORE INSERT ON local_changes WHEN NEW.operation = 'update' BEGIN SELECT RAISE(ABORT, 'forced outbox failure'); END",
+    );
+    await expectLater(ledger.restore(id), throwsA(anything));
+    expect((await ledger.watch().first).entries, isEmpty);
+    expect((await db.select(db.entries).get()).single.deletedAt, isNotNull);
+    expect(await db.select(db.localChanges).get(), hasLength(2));
+    await expectLater(ledger.restore('missing'), throwsStateError);
+  });
+
   test('redo restores the same entry and splits exactly once', () async {
     final id = await ledger.create(expense(500));
     final before = await ledger.watch().first;
