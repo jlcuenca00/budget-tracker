@@ -35,6 +35,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
   String _lastLabel = '';
   bool _undone = false;
   bool _reversing = false;
+  LedgerSnapshot? _summaryData;
+  DateTime? _summaryDay;
+  int _balance = 0;
+  int _today = 0;
 
   Future<void> _reverse() async {
     final id = _lastId;
@@ -355,22 +359,29 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
     if (preferenceState.hasValue || _wallet != null) {
       _wallet = activeId;
     }
-    final balance = data.wallets.fold<int>(0, (v, w) => v + data.balance(w.id));
     final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
-    final end = DateTime(
-      now.year,
-      now.month,
-      now.day + 1,
-    ).millisecondsSinceEpoch;
-    final today = data.entries
-        .where(
-          (e) =>
-              e.kind == 'expense' &&
-              e.occurredAt >= start &&
-              e.occurredAt < end,
-        )
-        .fold<int>(0, (v, e) => v + e.amount);
+    final day = DateTime(now.year, now.month, now.day);
+    if (!identical(_summaryData, data) || _summaryDay != day) {
+      _summaryData = data;
+      _summaryDay = day;
+      _balance = data.wallets.fold<int>(0, (v, w) => v + data.balance(w.id));
+      final start = day.millisecondsSinceEpoch;
+      final end = DateTime(
+        now.year,
+        now.month,
+        now.day + 1,
+      ).millisecondsSinceEpoch;
+      _today = data.entries
+          .where(
+            (e) =>
+                e.kind == 'expense' &&
+                e.occurredAt >= start &&
+                e.occurredAt < end,
+          )
+          .fold<int>(0, (v, e) => v + e.amount);
+    }
+    final balance = _balance;
+    final today = _today;
     final categories = data.activeCategories
         .where((c) => c.kind == _kind.name)
         .toList();
@@ -397,114 +408,89 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                 Expanded(
                   child: _Total(label: 'Balance', amount: balance),
                 ),
-                IconButton(
-                  tooltip: prefs.sound
-                      ? 'Mute sound effects'
-                      : 'Enable sound effects',
-                  onPressed: () => _remember(
-                    ref
-                        .read(preferencesRepositoryProvider)
-                        .setSound(!prefs.sound),
-                  ),
-                  icon: Icon(
-                    prefs.sound
-                        ? Icons.volume_up_outlined
-                        : Icons.volume_off_outlined,
-                    size: 20,
-                  ),
-                ),
               ],
             ),
             const SizedBox(height: 8),
-            AnimatedContainer(
-              duration: MediaQuery.disableAnimationsOf(context)
-                  ? Duration.zero
-                  : const Duration(milliseconds: 220),
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: tint,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: SegmentedButton<EntryKind>(
-                showSelectedIcon: false,
-                style: ButtonStyle(
-                  side: const WidgetStatePropertyAll(BorderSide.none),
-                  shape: const WidgetStatePropertyAll(StadiumBorder()),
-                  foregroundColor: WidgetStatePropertyAll(onTint),
-                  backgroundColor: WidgetStateProperty.resolveWith(
-                    (states) => states.contains(WidgetState.selected)
-                        ? onTint.withValues(alpha: 0.12)
-                        : Colors.transparent,
-                  ),
-                ),
-                segments: const [
-                  ButtonSegment(
-                    value: EntryKind.expense,
-                    label: Text('Expense'),
-                    icon: Icon(Icons.north_east),
-                  ),
-                  ButtonSegment(
-                    value: EntryKind.income,
-                    label: Text('Income'),
-                    icon: Icon(Icons.south_west),
-                  ),
-                ],
-                selected: {_kind},
-                onSelectionChanged: busy
-                    ? null
-                    : (value) => setState(() {
-                        _kind = value.single;
-                        _category = null;
-                      }),
-              ),
-            ),
             Expanded(
+              flex: 2,
               child: AnimatedContainer(
+                key: const ValueKey('entry-panel'),
                 duration: MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
-                    : const Duration(milliseconds: 220),
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                    : const Duration(milliseconds: 180),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.35),
-                  borderRadius: BorderRadius.circular(24),
+                  color: tint.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(28),
                 ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
+                    _ModeSwitch(
+                      income: income,
+                      enabled: !busy,
+                      tint: tint,
+                      foreground: onTint,
+                      onChanged: (value) => setState(() {
+                        _kind = value ? EntryKind.income : EntryKind.expense;
+                        _category = null;
+                      }),
+                    ),
                     Expanded(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: Semantics(
-                          label: '${_kind.name} amount ${_input.text} pesos',
-                          excludeSemantics: true,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              '${income ? '+' : '−'}₱${_input.text}',
-                              key: const ValueKey('keypad-amount'),
-                              style: TextStyle(
-                                fontSize: 48,
-                                letterSpacing: -0.5,
-                                fontWeight: FontWeight.w800,
-                                color: onTint,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: Align(
+                                alignment: Alignment.bottomLeft,
+                                child: TextButton.icon(
+                                  onPressed: busy ? null : _pickCategory,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: onTint,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.sell_outlined,
+                                    size: 16,
+                                  ),
+                                  label: Text(
+                                    categoryName ?? 'Category +',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                            Expanded(
+                              flex: 4,
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Semantics(
+                                  label:
+                                      '${_kind.name} amount ${_input.text} pesos',
+                                  excludeSemantics: true,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      '${income ? '+' : '−'}₱${_input.text}',
+                                      key: const ValueKey('keypad-amount'),
+                                      style: TextStyle(
+                                        fontSize: 48,
+                                        letterSpacing: -0.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: onTint,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                    ),
-                    TextButton.icon(
-                      onPressed: busy ? null : _pickCategory,
-                      style: TextButton.styleFrom(
-                        foregroundColor: onTint,
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                      ),
-                      icon: const Icon(Icons.sell_outlined, size: 16),
-                      label: Text(
-                        categoryName ?? 'Category +',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -536,13 +522,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                               },
                       ),
                     ),
-                  IconButton(
-                    tooltip: 'Edit wallets',
-                    onPressed: busy
-                        ? null
-                        : () => showListManager(context, wallets: true),
-                    icon: const Icon(Icons.tune, size: 18),
-                  ),
                 ],
               ),
             ),
@@ -562,11 +541,19 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                           ),
                         for (final preset in presets)
                           SizedBox(
-                            width: math.min(260, constraints.maxWidth - 48),
+                            width: math.min(280, constraints.maxWidth),
                             child: Tooltip(
                               message:
                                   '${preset.name} ${Money.format(preset.amount)} · ${data.wallets.where((w) => w.id == preset.walletId).firstOrNull?.name ?? 'Wallet unavailable'}',
-                              child: TextButton.icon(
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(
+                                  side: BorderSide(
+                                    color: scheme.primary.withValues(
+                                      alpha: 0.45,
+                                    ),
+                                  ),
+                                  shape: const StadiumBorder(),
+                                ),
                                 key: ValueKey('direct-${preset.id}'),
                                 onPressed: busy
                                     ? null
@@ -582,11 +569,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                           ),
                       ],
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Quick presets',
-                    onPressed: busy ? null : _presets,
-                    icon: const Icon(Icons.tune, size: 20),
                   ),
                 ],
               ),
@@ -609,7 +591,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                             : _reversing
                             ? 'Updating entry…'
                             : _lastId == null
-                            ? 'Ready when you are'
+                            ? ''
                             : '${_undone ? 'Undone' : 'Last saved'} · $_lastLabel',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -642,7 +624,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
               ),
             ),
             Expanded(
-              flex: 3,
+              flex: 4,
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -745,36 +727,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                                             strokeWidth: 2,
                                           ),
                                         )
-                                      : Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 4,
-                                          ),
-                                          child: FittedBox(
-                                            fit: BoxFit.scaleDown,
-                                            child: Column(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                const Icon(
-                                                  Icons.check_rounded,
-                                                  size: 28,
-                                                ),
-                                                const SizedBox(height: 8),
-                                                const Text(
-                                                  'Save',
-                                                  style: TextStyle(
-                                                    fontSize: 13,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                                Text(
-                                                  _kind.name,
-                                                  style: const TextStyle(
-                                                    fontSize: 11,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
+                                      : Icon(
+                                          Icons.check_rounded,
+                                          size: 32,
+                                          semanticLabel: 'Save ${_kind.name}',
                                         ),
                                 ),
                               ),
@@ -904,4 +860,113 @@ class _Total extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// Both labels and the moving selection use the same constrained track geometry.
+class _ModeSwitch extends StatelessWidget {
+  const _ModeSwitch({
+    required this.income,
+    required this.enabled,
+    required this.tint,
+    required this.foreground,
+    required this.onChanged,
+  });
+  final bool income;
+  final bool enabled;
+  final Color tint;
+  final Color foreground;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final radius = BorderRadius.circular(24);
+    return Container(
+      key: const ValueKey('mode-track'),
+      height: 48 * math.min(scale, 1.8) + 8,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: tint,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          AnimatedAlign(
+            alignment: income ? Alignment.centerRight : Alignment.centerLeft,
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            curve: Curves.easeOutCubic,
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 1,
+              child: DecoratedBox(
+                key: const ValueKey('mode-selection'),
+                decoration: BoxDecoration(
+                  color: foreground.withValues(alpha: 0.12),
+                  borderRadius: radius,
+                ),
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              for (final value in [false, true])
+                Expanded(
+                  child: Semantics(
+                    selected: income == value,
+                    enabled: enabled,
+                    button: true,
+                    child: Material(
+                      color: Colors.transparent,
+                      borderRadius: radius,
+                      child: InkWell(
+                        key: ValueKey(value ? 'mode-income' : 'mode-expense'),
+                        borderRadius: radius,
+                        enableFeedback: false,
+                        onTap: enabled ? () => onChanged(value) : null,
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (scale <= 1.4) ...[
+                                    Icon(
+                                      value
+                                          ? Icons.south_west_rounded
+                                          : Icons.north_east_rounded,
+                                      size: 18,
+                                      color: foreground,
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  Text(
+                                    value ? 'Income' : 'Expense',
+                                    style: TextStyle(
+                                      color: foreground,
+                                      fontSize: 14,
+                                      fontWeight: income == value
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

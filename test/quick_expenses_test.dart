@@ -60,9 +60,7 @@ void main() {
       expect(saved.balance('cash'), -500);
       expect(saved.items.single.categoryId, 'transport');
       expect(find.text('₱5.00'), findsWidgets);
-      await tester.tap(find.byTooltip('Quick presets'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('quick-parking')));
+      await tester.tap(find.byKey(const ValueKey('direct-parking')));
       final twice = await tester.runAsync(
         () => ledger
             .watch()
@@ -124,9 +122,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Quick presets'));
+      await tester.tap(find.byTooltip('More'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Edit shortcuts'));
+      await tester.tap(find.text('Expense shortcuts'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New shortcut'));
       await tester.pumpAndSettle();

@@ -20,43 +20,77 @@ class PixelBurst extends StatefulWidget {
 
 class _PixelBurstState extends State<PixelBurst>
     with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(
-    vsync: this,
-    duration: Duration(milliseconds: widget.reducedMotion ? 220 : 680),
-  )..forward();
+  late final _controller =
+      AnimationController(
+          vsync: this,
+          duration: Duration(milliseconds: widget.reducedMotion ? 220 : 680),
+        )
+        ..addStatusListener((status) {
+          if (status == AnimationStatus.completed && mounted) {
+            _painter?.text.dispose();
+            _painter = null;
+            setState(() => _finished = true);
+          }
+        })
+        ..forward();
+  _SavePixels? _painter;
+  bool _finished = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _configurePainter();
+  }
+
+  @override
+  void didUpdateWidget(PixelBurst oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.label != widget.label ||
+        oldWidget.income != widget.income ||
+        oldWidget.reducedMotion != widget.reducedMotion) {
+      _configurePainter();
+    }
+  }
+
+  void _configurePainter() {
+    if (_finished) return;
+    _painter?.text.dispose();
+    _painter = _SavePixels(
+      progress: _controller,
+      label: widget.label,
+      income: widget.income,
+      reducedMotion:
+          widget.reducedMotion || MediaQuery.disableAnimationsOf(context),
+      color: Theme.of(context).colorScheme.primary,
+      accent: Theme.of(context).colorScheme.secondary,
+      direction: Directionality.of(context),
+    );
+  }
 
   @override
   void dispose() {
+    _painter?.text.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: ExcludeSemantics(
-      child: RepaintBoundary(
-        child: CustomPaint(
-          painter: _SavePixels(
-            progress: _controller,
-            label: widget.label,
-            income: widget.income,
-            reducedMotion:
-                widget.reducedMotion || MediaQuery.disableAnimationsOf(context),
-            color: Theme.of(context).colorScheme.primary,
-            accent: Theme.of(context).colorScheme.secondary,
-            direction: Directionality.of(context),
-          ),
-          child: const SizedBox.expand(),
+  Widget build(BuildContext context) {
+    if (_finished) return const SizedBox.shrink();
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: RepaintBoundary(
+          child: CustomPaint(painter: _painter, child: const SizedBox.expand()),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SavePixels extends CustomPainter {
   _SavePixels({
     required this.progress,
-    required String label,
+    required this.label,
     required this.income,
     required this.reducedMotion,
     required this.color,
@@ -77,11 +111,16 @@ class _SavePixels extends CustomPainter {
        super(repaint: progress);
 
   final Animation<double> progress;
+  final String label;
   final bool income;
   final bool reducedMotion;
   final Color color;
   final Color accent;
   final TextPainter text;
+  static final _directions = List<Offset>.generate(16, (i) {
+    final angle = i * math.pi * 2 / 16;
+    return Offset(math.cos(angle), math.sin(angle));
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -96,18 +135,19 @@ class _SavePixels extends CustomPainter {
           : Curves.easeOutCubic.transform(t);
       final fade = (1 - t).clamp(0.0, 1.0);
       final radius = math.min(size.width * 0.38, 130.0);
+      final primaryPaint = Paint()..color = color.withValues(alpha: fade);
+      final accentPaint = Paint()..color = accent.withValues(alpha: fade);
       for (var i = 0; i < 16; i++) {
-        final angle = i * math.pi * 2 / 16;
+        final direction = _directions[i];
         final distance = (28 + radius * (0.65 + (i % 3) * 0.12)) * travel;
         final point =
             center +
             Offset(
-              math.cos(angle) * distance,
-              math.sin(angle) * distance * 0.65 + (income ? -42 : 20) * t * t,
+              direction.dx * distance,
+              direction.dy * distance * 0.65 + (income ? -42 : 20) * t * t,
             );
         final block = i.isEven ? 8.0 : 5.0;
-        final paint = Paint()
-          ..color = (i.isEven ? color : accent).withValues(alpha: fade);
+        final paint = i.isEven ? primaryPaint : accentPaint;
         final x = (point.dx / 2).round() * 2.0;
         final y = (point.dy / 2).round() * 2.0;
         canvas.drawRect(Rect.fromLTWH(x, y, block, block), paint);
@@ -134,5 +174,10 @@ class _SavePixels extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SavePixels oldDelegate) => true;
+  bool shouldRepaint(_SavePixels oldDelegate) =>
+      oldDelegate.income != income ||
+      oldDelegate.reducedMotion != reducedMotion ||
+      oldDelegate.color != color ||
+      oldDelegate.accent != accent ||
+      oldDelegate.label != label;
 }

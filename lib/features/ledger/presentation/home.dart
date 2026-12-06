@@ -145,8 +145,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                     },
                                     children: [
                                       for (final page in [1, 0, 3])
-                                        _KeepPage(
-                                          child: _buildPage(data, false, page),
+                                        TickerMode(
+                                          enabled: _page == page,
+                                          child: _KeepPage(
+                                            child: _buildPage(
+                                              data,
+                                              false,
+                                              page,
+                                            ),
+                                          ),
                                         ),
                                     ],
                                   ),
@@ -463,8 +470,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         PopupMenuButton<String>(
           tooltip: 'More',
           icon: Icon(Icons.more_horiz),
-          onSelected: (value) {
-            if (value == 'categories') {
+          onSelected: (value) async {
+            if (value == 'sound') {
+              try {
+                final sound =
+                    ref.read(preferencesProvider).asData?.value.sound ?? true;
+                await ref.read(preferencesRepositoryProvider).setSound(!sound);
+              } catch (_) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Could not change sound. Try again.'),
+                    ),
+                  );
+                }
+              }
+            } else if (value == 'categories') {
               showListManager(context, wallets: false);
             } else if (value == 'presets') {
               showPresetManager(context, data);
@@ -473,6 +494,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             }
           },
           itemBuilder: (_) => [
+            PopupMenuItem(
+              value: 'sound',
+              child: Text(
+                (ref.read(preferencesProvider).asData?.value.sound ?? true)
+                    ? 'Mute sounds'
+                    : 'Enable sounds',
+              ),
+            ),
             PopupMenuItem(value: '2', child: Text('Wallets')),
             PopupMenuItem(value: 'categories', child: Text('Categories')),
             PopupMenuItem(value: 'presets', child: Text('Expense shortcuts')),

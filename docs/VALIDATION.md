@@ -83,3 +83,14 @@ Publication follow-up: the user authorized the previous audit patch and it was p
 ## Applied UX improvements · D030 · 2026-12-06
 
 Implemented the user's approved fix-now interactions without schema or dependency changes. Flutter analysis reports no issues. Full suite passes 46 tests, including persisted first-use hint dismissal (also verified across database reopen), amount/wallet/date search and clearing, contextual expense/income receipts, input rejection explanations, entry Android tap targets and 200% text/reduced motion. Dart formatting checks 38 files without changes. Actual widget previews were regenerated for 390×844 light/dark and 320×740 light; all three passed and the visible labels/hint were inspected. A test-only database-stream teardown was corrected during this work; warnings about independent test databases remain unsuppressed. Native Android sound/haptics, TalkBack and profile frame timing still require the phone. Starting-balance adjustments, backup/restore and durable process-death drafts are not part of this change.
+
+## Unified panel / rendering cleanup · D031 · 2026-12-06
+
+Flutter 3.50.2 / Dart 3.14.2 restored in the new execution environment. Dependencies resolved offline with --enforce-lockfile; downloaded cache archives were checked against locked SHA-256 values. No dependency, database schema or native code changes.
+
+- Full suite: 48 tests passed. New geometry coverage checks the shared mode track lies inside the amount panel and that its selected pill exactly fills the active button in both modes. UI tests assert outlined Parking, checkmark-only confirm, no dashboard volume/wallet/preset settings icons and retained More access. A feedback lifecycle regression confirms completed effects remove their CustomPaint subtree and do not restart on a later parent rebuild.
+- Large text/reduced motion tests at 320/390/1440 widths pass after fitting mode labels within their button bounds. Android entry tap-target guidance remains passing. Preset creation now exercises More → Expense shortcuts; repeated one-tap saves and Undo remain covered.
+- Current widget previews: 3 cases passed (390 light/dark and 320 light), regenerated and visually inspected.
+- Summary calculations now reuse the same snapshot/day, inactive page tickers pause, and expired effect text resources are disposed. Particle vectors and per-frame paints are reused. These are source/test-verified work reductions, not measured FPS or a guarantee of lag-free device behavior.
+- Actual phone frame timing, native audio/haptics and cold startup remain unverified. Use profile mode on the phone to assess them.
+- Final flutter analyze --no-pub: no issues (13.2s). Dart format checks 39 files with no changes; whitespace checks pass. pubspec.lock SHA-256 remains 6f010e38cc1ee9add1486015a182a6fcc3e458d1863b89555bc76864020101e9.

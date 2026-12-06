@@ -65,7 +65,8 @@ void main() {
       expect(saved.items.single.categoryId, isNull);
       expect(find.text('−₱0'), findsOneWidget);
       expect(find.textContaining('Expense ₱125.50 · Maya'), findsOneWidget);
-      expect(find.text('Save'), findsOneWidget);
+      expect(find.text('Save'), findsNothing);
+      expect(find.byTooltip('Save expense'), findsOneWidget);
       expect(
         tester
             .widget<ChoiceChip>(find.byKey(const ValueKey('pay-maya')))
