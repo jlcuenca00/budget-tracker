@@ -42,7 +42,7 @@ class _PixelBurstState extends State<PixelBurst>
               children: [
                 if (!widget.reducedMotion)
                   Positioned.fill(
-                    child: CustomPaint(painter: _Pixels(t, widget.income)),
+                    child: CustomPaint(painter: _Pixels(t, widget.income, Theme.of(context).colorScheme.primary)),
                   ),
                 Transform.translate(
                   offset: Offset(0, widget.reducedMotion ? 0 : -70 * t),
@@ -52,7 +52,7 @@ class _PixelBurstState extends State<PixelBurst>
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.inverseSurface,
+                      color: Colors.transparent,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
@@ -60,7 +60,7 @@ class _PixelBurstState extends State<PixelBurst>
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
-                        color: Theme.of(context).colorScheme.onInverseSurface,
+                        color: Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ),
@@ -74,7 +74,8 @@ class _PixelBurstState extends State<PixelBurst>
 }
 
 class _Pixels extends CustomPainter {
-  _Pixels(this.t, this.income);
+  _Pixels(this.t, this.income, this.color);
+  final Color color;
   final double t;
   final bool income;
   @override
@@ -90,12 +91,7 @@ class _Pixels extends CustomPainter {
             math.sin(angle) * travel + (income ? -35 : 55) * t * t,
           );
       final paint = Paint()
-        ..color = [
-          const Color(0xFFFFC95C),
-          const Color(0xFFFF9C75),
-          const Color(0xFFA9DDB1),
-          const Color(0xFFB5B2FF),
-        ][i % 4].withValues(alpha: 1 - t);
+        ..color = color.withValues(alpha: (1 - t) * (i.isEven ? 1 : 0.5));
       final block = i.isEven ? 5.0 : 3.0;
       // Positions snap to a small grid to retain a pixel-art finish.
       final x = (point.dx / 2).round() * 2.0;
@@ -112,5 +108,5 @@ class _Pixels extends CustomPainter {
 
   @override
   bool shouldRepaint(_Pixels oldDelegate) =>
-      oldDelegate.t != t || oldDelegate.income != income;
+      oldDelegate.t != t || oldDelegate.income != income || oldDelegate.color != color;
 }

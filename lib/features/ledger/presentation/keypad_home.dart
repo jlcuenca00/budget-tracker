@@ -30,6 +30,39 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
   EntryKind _kind = EntryKind.expense;
   bool _saving = false;
   String? _error;
+  String? _lastId;
+  String _lastLabel = '';
+  bool _undone = false;
+  bool _reversing = false;
+
+  Future<void> _reverse() async {
+    final id = _lastId;
+    if (id == null || _reversing || _saving) return;
+    setState(() { _reversing = true; _error = null; });
+    try {
+      final repository = ref.read(ledgerRepositoryProvider);
+      if (_undone) {
+        await repository.restore(id);
+      } else {
+        await repository.delete(id);
+      }
+      if (mounted) setState(() => _undone = !_undone);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not change this entry. Try again.');
+    } finally {
+      if (mounted) setState(() => _reversing = false);
+    }
+  }
+
+  void _saved(String id, int amount, EntryKind kind) {
+    setState(() {
+      _lastId = id;
+      _lastLabel = '${kind == EntryKind.income ? '+' : '−'}${Money.format(amount)}';
+      _undone = false;
+    });
+    _celebrate(amount, kind);
+  }
+
   int _burst = 0;
   String _burstLabel = '';
   bool _burstIncome = false;
@@ -70,7 +103,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
   }
 
   Future<void> _save() async {
-    if (_saving || _input.minor == null) return;
+    if (_saving || _reversing || _input.minor == null) return;
     final amount = _input.minor!;
     final wallet =
         widget.data.activeWallets.where((w) => w.id == _wallet).firstOrNull ??
@@ -80,9 +113,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
       return;
     }
     final kind = _kind;
-    final repository = ref.read(ledgerRepositoryProvider);
-    final messenger = ScaffoldMessenger.of(context);
-    final routeContext = Navigator.of(context).context;
     final title =
         widget.data.categories
             .where((c) => c.id == _category)
@@ -114,27 +144,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
         _category = null;
         _wallet = wallet.id;
       });
-      _celebrate(amount, kind);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            duration: const Duration(seconds: 6),
-            content: Row(
-              children: [
-                const Expanded(child: Text('Saved')),
-                TextButton(
-                  onPressed: () => editSavedEntry(routeContext, repository, id),
-                  child: const Text('Edit'),
-                ),
-              ],
-            ),
-            action: SnackBarAction(
-              label: 'Undo',
-              onPressed: () => undoSavedEntry(messenger, repository, id),
-            ),
-          ),
-        );
+      _saved(id, amount, kind);
     } catch (_) {
       if (mounted) {
         setState(
@@ -175,7 +185,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                 data: widget.data,
                 onSaved: (id, amount) {
                   if (!mounted) return;
-                  _celebrate(amount, EntryKind.expense);
+                  _saved(id, amount, EntryKind.expense);
                   Navigator.pop(sheetContext);
                 },
               ),
@@ -462,10 +472,33 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                 ],
               ),
             ),
-            const SizedBox(height: 6),
+            SizedBox(
+              height: 48,
+              child: Row(children: [
+                Expanded(child: Text(
+                  _lastId == null ? 'Ready when you are' : '${_undone ? 'Undone' : 'Saved'} · $_lastLabel',
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12),
+                )),
+                if (_lastId != null) ...[
+                  IconButton(
+                    tooltip: 'Edit last entry',
+                    onPressed: _undone || _saving || _reversing ? null : () => editSavedEntry(
+                      Navigator.of(context).context,
+                      ref.read(ledgerRepositoryProvider), _lastId!),
+                    icon: const Icon(Icons.edit_outlined, size: 20),
+                  ),
+                  TextButton.icon(
+                    onPressed: _saving || _reversing ? null : _reverse,
+                    icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
+                    label: Text(_undone ? 'Redo' : 'Undo'),
+                  ),
+                ],
+              ]),
+            ),
             FilledButton.icon(
               key: const ValueKey('keypad-save'),
-              onPressed: _saving || _input.minor == null || activeId == null
+              onPressed: _saving || _reversing || _input.minor == null || activeId == null
                   ? null
                   : _save,
               icon: Icon(
@@ -486,7 +519,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
           children: [
             Positioned.fill(child: content),
             if (_burst > 0)
-              Positioned.fill(
+              Positioned(
+                left: 0, right: 0, bottom: 32, height: 140,
                 child: RepaintBoundary(
                   child: PixelBurst(
                   key: ValueKey(_burst),
@@ -503,77 +537,31 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
   }
 }
 
-class _Key extends StatefulWidget {
-  const _Key({
-    required this.label,
-    required this.enabled,
-    required this.scale,
-    required this.press,
-    this.clear,
-  });
+class _Key extends StatelessWidget {
+  const _Key({required this.label, required this.enabled,
+    required this.scale, required this.press, this.clear});
   final String label;
   final bool enabled;
   final double scale;
   final VoidCallback press;
   final VoidCallback? clear;
-  @override
-  State<_Key> createState() => _KeyState();
-}
 
-class _KeyState extends State<_Key> {
-  bool _down = false;
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 70),
-      transform: Matrix4.translationValues(0, _down ? 3 : 0, 0),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: _down
-            ? []
-            : [
-                BoxShadow(
-                  color: scheme.outlineVariant,
-                  offset: const Offset(0, 3),
-                ),
-              ],
+  Widget build(BuildContext context) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      key: ValueKey('key-$label'),
+      borderRadius: BorderRadius.circular(32),
+      enableFeedback: false,
+      onTap: enabled ? press : null,
+      onLongPress: enabled ? clear : null,
+      child: Semantics(
+        label: label == 'backspace' ? 'Backspace; hold to clear' : label,
+        button: true, excludeSemantics: true,
+        child: Center(child: label == 'backspace'
+          ? const Icon(Icons.backspace_outlined, size: 26)
+          : Text(label, style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w500))),
       ),
-      child: Material(
-        color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          key: ValueKey('key-${widget.label}'),
-          enableFeedback: false,
-          onTap: widget.enabled ? widget.press : null,
-          onLongPress: widget.enabled ? widget.clear : null,
-          onHighlightChanged: (v) => setState(() => _down = v),
-          child: Semantics(
-            label: widget.label == 'backspace'
-                ? 'Backspace; hold to clear'
-                : widget.label,
-            button: true,
-            excludeSemantics: true,
-            child: SizedBox(
-              height: double.infinity,
-              child: Center(
-                child: widget.label == 'backspace'
-                    ? const Icon(Icons.backspace_outlined, size: 24)
-                    : Text(
-                        widget.label,
-                        style: const TextStyle(
-                          fontSize: 36,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }

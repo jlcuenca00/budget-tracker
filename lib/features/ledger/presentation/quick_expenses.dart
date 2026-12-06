@@ -37,7 +37,10 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final id = await ref.read(presetRepositoryProvider).use(preset.id);
-      widget.onSaved?.call(id, preset.amount);
+      if (widget.onSaved != null) {
+        widget.onSaved!(id, preset.amount);
+        return;
+      }
       if (!mounted) return;
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(

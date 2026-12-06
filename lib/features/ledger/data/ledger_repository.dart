@@ -202,6 +202,21 @@ class LedgerRepository {
     return id;
   }
 
+  /// Reinstates the same saved aggregate, retaining items and identity.
+  Future<void> restore(String id) => db.transaction(() async {
+    final now = DateTime.now().toUtc().millisecondsSinceEpoch;
+    final changed = await (db.update(db.entries)
+          ..where((e) => e.id.equals(id) & e.deletedAt.isNotNull()))
+        .write(const EntriesCompanion(deletedAt: Value(null)));
+    if (changed > 0) {
+      await _restoreFundedWallets();
+      await db.into(db.localChanges).insert(LocalChangesCompanion.insert(
+        mutationId: _uuid.v4(), entityId: id,
+        operation: 'update', createdAt: now,
+      ));
+    }
+  });
+
   Future<void> delete(String id) => db.transaction(() async {
     final now = DateTime.now().toUtc().millisecondsSinceEpoch;
     final changed =

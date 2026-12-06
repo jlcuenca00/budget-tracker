@@ -33,6 +33,20 @@ void main() {
     items: [SplitItem(name: 'Item', amount: amount, categoryId: category)],
   );
 
+  test('redo restores the same entry and splits exactly once', () async {
+    final id = await ledger.create(expense(500));
+    final before = await ledger.watch().first;
+    await ledger.delete(id);
+    expect((await ledger.watch().first).entries, isEmpty);
+    await ledger.restore(id);
+    await ledger.restore(id);
+    final after = await ledger.watch().first;
+    expect(after.entries.single.id, id);
+    expect(after.entries.single.createdAt, before.entries.single.createdAt);
+    expect(after.balance('cash'), -500);
+    expect(after.items.length, before.items.length);
+  });
+
   test(
     'decimal keypad rejects operators, extra decimal places and zero saves',
     () {
