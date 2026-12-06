@@ -21,3 +21,13 @@ The screenshots are generated from the app's widget tree using an in-memory fixt
 During setup, an SDK startup metadata probe was blocked. Inspection of the SDK's bot detector confirmed that its supported `CI=true` mode returns before that probe. Subsequent commands ran with CI enabled and analytics suppressed. No access to the metadata endpoint was required. The doctor check also reported a sandbox interface-listing error; analysis, SQLite tests and Flutter rendering still completed successfully.
 
 Before daily use: implement local backup and tested restore, then validate actual Android and Windows installs. Before release: physical-device lifecycle, accessibility/text scaling, migration and native build checks remain required. The current tests do not establish secure sync or Android/Windows plugin behavior.
+
+## GitHub import checkpoint · 2026-12-06
+
+Published the existing foundation to jlcuenca00/budget-tracker with Android-first setup instructions and consolidated D012–D015 decisions. Application source and dependency versions were unchanged during import. The original validation results above describe the previous environment, not a fresh run.
+
+- Staged whitespace check passed.
+- Exclusion checks passed for local SDK paths, signing files, SQLite files and the documented private-data/receipt/backup/export directories. A scan of staged text found no matching common private-key or GitHub/AWS token patterns; this is a limited check, not a guarantee against all secrets.
+- GitHub's initial source tree hash matched the local Git tree exactly (67 files).
+- A fresh dependency resolution did not complete; offline resolution confirms drift_dev is absent from this environment's package cache. Analysis without dependency resolution reports unresolved imports, so a new successful analysis/test run is not claimed. Run flutter pub get, flutter analyze and flutter test with available dependencies before evaluating the app on a phone.
+- No fresh APK build, Windows build or physical-device test was performed for this import.
