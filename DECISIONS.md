@@ -72,3 +72,6 @@ Schema v3 preserves existing ledger data while adding archived wallet/category f
 
 ## D022 · Bounded original feedback — implemented
 Use original procedural pixel particles and original short WAV tones through Android SoundPool. Save effects occur only after successful database commit; failed saves retain input. Respect reduced motion and keep animations nonblocking. Root-scoped Edit/Undo actions survive closing the preset sheet; entering another amount dismisses the previous save message. Windows audio remains deferred; an unavailable audio channel does not block tracking. No game assets are copied.
+
+## D023 · Validation follow-up — implemented
+User-provided Windows output confirms all 35 tests passed. Add explicit braces to asynchronous save-action mounted checks to satisfy analyzer style rules without changing behavior. Test-only multiple-database warnings arise from independent test databases; retain the shared production database provider.

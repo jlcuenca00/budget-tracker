@@ -11,10 +11,11 @@ Future<void> undoSavedEntry(
 ) async {
   try {
     await repository.delete(id);
-    if (messenger.mounted)
+    if (messenger.mounted) {
       messenger.showSnackBar(const SnackBar(content: Text('Entry undone')));
+    }
   } catch (_) {
-    if (messenger.mounted)
+    if (messenger.mounted) {
       messenger.showSnackBar(
         SnackBar(
           content: const Text('Could not undo. Try again.'),
@@ -24,6 +25,7 @@ Future<void> undoSavedEntry(
           ),
         ),
       );
+    }
   }
 }
 
@@ -35,12 +37,14 @@ Future<void> editSavedEntry(
   try {
     final data = await repository.watch().first;
     final entry = data.entries.where((e) => e.id == id).firstOrNull;
-    if (routeContext.mounted && entry != null)
+    if (routeContext.mounted && entry != null) {
       await showEntryEditor(routeContext, data, entry: entry);
+    }
   } catch (_) {
-    if (routeContext.mounted)
+    if (routeContext.mounted) {
       ScaffoldMessenger.of(routeContext).showSnackBar(
         const SnackBar(content: Text('Could not open this entry.')),
       );
+    }
   }
 }
