@@ -77,3 +77,5 @@ Flutter 3.50.2 / Dart 3.14.2 restored from the exact framework revision; package
 - Independent test-database warnings remain visible and were not suppressed. Production uses one shared provider-owned connection.
 - No Android SDK/device is available here. No native build, real audio/haptics, TalkBack, lifecycle trace or frame timing verification. Windows build and Wi-Fi sync remain outside this increment.
 - Audit fixes remain local per the supplied instruction; a patch and full report are provided without a remote push.
+
+Publication follow-up: the user authorized the previous audit patch and it was pushed as ee2b44b8823393a9ca273e8d85f3ca1f33fd56e4 before the UX review. Its recorded 43-test/clean-analysis result remains the validation for that unchanged application code. The UX pass adds recommendations and decision D029 only; no application behavior, schema, dependency or financial rules changed.
