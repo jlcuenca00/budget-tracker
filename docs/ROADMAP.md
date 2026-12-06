@@ -1,0 +1,8 @@
+# Incremental delivery
+
+1. **Foundation (this increment):** adaptive UI, design tokens, schema, repository, provider wiring, persistent transaction create/detail/delete, splits, transfers, balances and basic insights. Check formatting, analysis, domain/repository tests and widget tests. Validate generated platform scaffolds where tooling permits.
+2. **Daily-use ledger:** edit transactions atomically; wallet management and opening-balance adjustments; category/subcategory management, tags and richer history filters. Add explicit schema migrations and test edits against totals.
+3. **Portability and receipts:** local receipt picker/storage with relative paths, integrity hashes and cleanup; versioned backup manifest and consistent SQLite snapshot; restore validation with rollback and re-pairing; CSV with escaping and spreadsheet-formula protection. Test restore on a clean install before using real records as the only copy.
+4. **Optional budgets:** monthly category allocations and actual spending from item data. No notifications unless requested.
+5. **Local sync spike then implementation:** platform Wi-Fi/mDNS/firewall investigation; authenticated pairing and secure key storage; protocol design; causal conflict preservation; durable acknowledgments and idempotent replay; receipt transfer. Test two real devices and document restricted-network behavior. No cloud fallback.
+6. **Release:** clean-device Android and Windows persistence checks, migration/backup/restore checks, accessibility pass, lifecycle tests, failure recovery and native integration tests. Build personal-use APK on Android tooling and Windows release on Windows; provide versioned artifacts and checksums. No claim of native packaging until those builds run.

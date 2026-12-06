@@ -1,0 +1,146 @@
+// Generate design previews with: flutter test tool/preview_test.dart --update-goldens
+import 'dart:io';
+
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:money_tracker/app/providers.dart';
+import 'package:money_tracker/features/ledger/data/database.dart';
+import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
+import 'package:money_tracker/features/ledger/domain/ledger.dart';
+import 'package:money_tracker/main.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late AppDatabase db;
+  late LedgerSnapshot snapshot;
+  setUpAll(() async {
+    final root = Platform.environment['FLUTTER_ROOT'];
+    if (root != null) {
+      final fonts = FontLoader('Roboto');
+      fonts.addFont(
+        File('$root/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf')
+            .readAsBytes()
+            .then((b) => ByteData.sublistView(b)),
+      );
+      await fonts.load();
+      final icons = FontLoader('MaterialIcons');
+      icons.addFont(
+        File(
+          '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+        ).readAsBytes().then((b) => ByteData.sublistView(b)),
+      );
+      await icons.load();
+    }
+  });
+  setUp(() async {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    final repo = LedgerRepository(db);
+    final now = DateTime.now();
+    Future<void> entry(
+      String title,
+      EntryKind kind,
+      int amount,
+      String wallet,
+      String category,
+      int day,
+    ) async {
+      await repo.create(
+        EntryDraft(
+          title: title,
+          kind: kind,
+          amount: amount,
+          walletId: wallet,
+          occurredAt: DateTime(now.year, now.month, day),
+          items: [SplitItem(name: title, amount: amount, categoryId: category)],
+        ),
+      );
+    }
+
+    await entry(
+      'Monthly allowance',
+      EntryKind.income,
+      1500000,
+      'cash',
+      'allowance',
+      1,
+    );
+    await entry(
+      'Freelance project',
+      EntryKind.income,
+      650000,
+      'gcash',
+      'salary',
+      2,
+    );
+    await entry(
+      'Lunch at the corner',
+      EntryKind.expense,
+      18500,
+      'cash',
+      'food',
+      5,
+    );
+    await entry(
+      'A few things for home',
+      EntryKind.expense,
+      124500,
+      'gcash',
+      'shopping',
+      4,
+    );
+    await entry(
+      'Coffee & a slow morning',
+      EntryKind.expense,
+      14500,
+      'cash',
+      'food',
+      4,
+    );
+    await entry(
+      'Ride into town',
+      EntryKind.expense,
+      6000,
+      'cash',
+      'transport',
+      3,
+    );
+    await entry('Mobile data', EntryKind.expense, 29900, 'gcash', 'bills', 3);
+    await repo.create(
+      EntryDraft(
+        kind: EntryKind.transfer,
+        walletId: 'cash',
+        destinationId: 'maya',
+        amount: 200000,
+        title: 'Set aside in Maya',
+        occurredAt: DateTime(now.year, now.month, 2),
+      ),
+    );
+    snapshot = await repo.watch().first;
+  });
+  tearDown(() => db.close());
+  for (final size in [const Size(1440, 1100), const Size(390, 1100)]) {
+    testWidgets('design preview ${size.width}', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(db),
+            ledgerProvider.overrideWith((ref) => Stream.value(snapshot)),
+          ],
+          child: const MoneyTrackerApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await expectLater(
+        find.byType(MoneyTrackerApp),
+        matchesGoldenFile('../docs/preview-${size.width.toInt()}.png'),
+      );
+    });
+  }
+}
