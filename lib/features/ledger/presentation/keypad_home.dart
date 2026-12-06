@@ -19,8 +19,9 @@ import 'list_manager.dart';
 import 'quick_expenses.dart';
 
 class KeypadHome extends ConsumerStatefulWidget {
-  const KeypadHome({super.key, required this.data});
+  const KeypadHome({super.key, required this.data, this.menu});
   final LedgerSnapshot data;
+  final Widget? menu;
   @override
   ConsumerState<KeypadHome> createState() => _KeypadHomeState();
 }
@@ -409,22 +410,18 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                 Expanded(
                   child: _Total(label: 'Balance', amount: balance),
                 ),
+                if (widget.menu != null) ...[
+                  const SizedBox(width: 8),
+                  widget.menu!,
+                ],
               ],
             ),
             const SizedBox(height: 8),
             Expanded(
               flex: 2,
-              child: AnimatedContainer(
+              child: Padding(
                 key: const ValueKey('entry-panel'),
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 180),
-                curve: Curves.easeOutCubic,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.5),
-                  borderRadius: BorderRadius.circular(28),
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Column(
                   children: [
                     _ModeSwitch(
@@ -442,54 +439,53 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: Row(
                           children: [
-                            Expanded(
-                              flex: 3,
-                              child: Align(
-                                alignment: Alignment.bottomLeft,
-                                child: TextButton.icon(
-                                  onPressed: busy ? null : _pickCategory,
-                                  style: TextButton.styleFrom(
-                                    foregroundColor: onTint,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                    ),
-                                  ),
-                                  icon: const Icon(
-                                    Icons.sell_outlined,
-                                    size: 16,
-                                  ),
-                                  label: Text(
-                                    categoryName ?? 'Category +',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
+                            IconButton(
+                              key: const ValueKey('entry-category'),
+                              tooltip: categoryName == null
+                                  ? 'Choose category (optional)'
+                                  : 'Category: $categoryName',
+                              onPressed: busy ? null : _pickCategory,
+                              icon: const Icon(Icons.sell_outlined, size: 20),
                             ),
+                            const SizedBox(width: 8),
                             Expanded(
-                              flex: 4,
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: Semantics(
-                                  label:
-                                      '${_kind.name} amount ${_input.text} pesos',
-                                  excludeSemantics: true,
-                                  child: FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      '${income ? '+' : '−'}₱${_input.text}',
-                                      key: const ValueKey('keypad-amount'),
-                                      style: TextStyle(
-                                        fontSize: 48,
-                                        letterSpacing: -0.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: onTint,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Flexible(
+                                    child: Semantics(
+                                      label:
+                                          '${_kind.name} amount ${_input.text} pesos',
+                                      excludeSemantics: true,
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: Text(
+                                          '${income ? '+' : '−'}₱${_input.text}',
+                                          key: const ValueKey('keypad-amount'),
+                                          style: TextStyle(
+                                            fontSize: 44,
+                                            letterSpacing: -0.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: scheme.onSurface,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
+                                  if (categoryName != null)
+                                    Text(
+                                      categoryName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
+                            const SizedBox(width: 56),
                           ],
                         ),
                       ),
@@ -779,37 +775,40 @@ class _KeyState extends State<_Key> {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(4),
-    child: AnimatedScale(
-      scale: _pressed ? 0.88 : 1,
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 110),
-      curve: Curves.easeOutCubic,
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: ValueKey('key-${widget.label}'),
-          borderRadius: BorderRadius.circular(32),
-          enableFeedback: false,
-          onTap: widget.enabled ? widget.press : null,
-          onLongPress: widget.enabled ? widget.clear : null,
-          onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
-          child: Semantics(
-            label: widget.label == 'backspace'
-                ? 'Backspace; hold to clear'
-                : widget.label,
-            button: true,
-            excludeSemantics: true,
-            child: Center(
-              child: widget.label == 'backspace'
-                  ? const Icon(Icons.backspace_outlined, size: 26)
-                  : Text(
-                      widget.label,
-                      style: const TextStyle(
-                        fontSize: 36,
-                        fontWeight: FontWeight.w500,
+    child: RepaintBoundary(
+      key: ValueKey('paint-key-${widget.label}'),
+      child: AnimatedScale(
+        scale: _pressed ? 0.88 : 1,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 110),
+        curve: Curves.easeOutCubic,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: ValueKey('key-${widget.label}'),
+            borderRadius: BorderRadius.circular(32),
+            enableFeedback: false,
+            onTap: widget.enabled ? widget.press : null,
+            onLongPress: widget.enabled ? widget.clear : null,
+            onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
+            child: Semantics(
+              label: widget.label == 'backspace'
+                  ? 'Backspace; hold to clear'
+                  : widget.label,
+              button: true,
+              excludeSemantics: true,
+              child: Center(
+                child: widget.label == 'backspace'
+                    ? const Icon(Icons.backspace_outlined, size: 26)
+                    : Text(
+                        widget.label,
+                        style: const TextStyle(
+                          fontSize: 36,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
-                    ),
+              ),
             ),
           ),
         ),

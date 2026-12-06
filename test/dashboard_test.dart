@@ -152,7 +152,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('+₱5'), findsOneWidget);
       expect(find.byTooltip('Save income'), findsOneWidget);
-      await tester.tap(find.text('Category +'));
+      await tester.tap(find.byTooltip('Choose category (optional)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('No category'));
       await tester.pumpAndSettle();

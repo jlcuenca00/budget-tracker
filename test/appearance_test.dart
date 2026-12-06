@@ -7,8 +7,14 @@ import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
 import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 import 'package:money_tracker/main.dart';
+import 'package:money_tracker/app/theme.dart';
 
 void main() {
+  test('both themes retain ripple feedback without shader sparkle', () {
+    for (final dark in [false, true]) {
+      expect(buildTheme(dark: dark).splashFactory, InkRipple.splashFactory);
+    }
+  });
   testWidgets(
     'System follows phone brightness and Appearance/Feedback controls persist overrides',
     (tester) async {

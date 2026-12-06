@@ -103,3 +103,12 @@ Flutter 3.50.2 / Dart 3.14.2 restored in the new execution environment. Dependen
 - `dart format lib test tool`: 42 files, zero changes. Final `flutter analyze --no-pub`: no issues. `git diff --check`: passed.
 - Android entry target guideline and 200% text/reduced-motion checks at 320/390/1440 widths pass in the full suite. Measurements and their viewport are in CONFIRM_TOUCH_FIX.md; no comprehensive accessibility certification or measured reduction in mispresses is claimed.
 - Physical Android profiling, TalkBack, sound/haptics, actual thumb reach and OS-edge interactions remain device checks. No APK was built here. No lag-free claim.
+
+## Phone stutter mitigation / quieter centered Entry · D033–D034 · 2026-12-06
+
+- User reports that profile mode still stutters. No physical-device trace or measured before/after timings available; root cause and device improvement remain unconfirmed.
+- `flutter test --no-pub`: **52 tests passed** after the rendering and layout changes. New light/dark theme coverage verifies standard InkRipple; held-key rendered-layer regression confirms an idle neighbor reuses its pictures while the pressed key updates. Centered amount geometry, fitted mode selection, 8px target gaps, direct preset behavior, real SQLite duplicate/failure recovery, Android target guideline, 200% text and reduced motion remain passing.
+- At 390×900 logical pixels, number targets are now 81.5×88.0 and confirm is 81.5×280.0, with 8px keypad/save/wallet/dot gaps. Rename/Hide remain 48×48 with a 12px gap. Removing the separate header/footer label frees entry space rather than shrinking controls.
+- `FLUTTER_ROOT=/tmp/button-flutter flutter test --no-pub tool/audit_preview_test.dart --update-goldens`: **3 cases passed**. Regenerated and inspected current 390 light/dark and 320 light previews. Historical D032 isolated-state images remain unchanged; their source/theme differs from the new ripple choice.
+- Final `flutter analyze --no-pub`: no issues. `dart format lib test tool`: 42 files, zero changes. `git diff --check`: clean.
+- No financial, schema, dependency or native-code changes. See PHONE_PERFORMANCE.md for rationale, test limits and a repeatable phone overlay/trace workflow. The profile-mode performance complaint remains open pending phone evidence; no lag-free claim.

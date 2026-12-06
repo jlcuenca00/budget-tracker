@@ -30,6 +30,8 @@ ThemeData buildTheme({bool dark = false}) {
   );
   return ThemeData(
     useMaterial3: true,
+    // Keep touch feedback without Android's shader-based sparkle effect.
+    splashFactory: InkRipple.splashFactory,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,

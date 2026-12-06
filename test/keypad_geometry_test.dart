@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -48,10 +49,47 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // A held key's animated ink/scale must not repaint its idle neighbor.
+    final idle = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(const ValueKey('paint-key-8')),
+    );
+    final active = tester.renderObject<RenderRepaintBoundary>(
+      find.byKey(const ValueKey('paint-key-7')),
+    );
+    List<Object?> pictures(Layer layer) => [
+      if (layer is PictureLayer) layer.picture,
+      if (layer is ContainerLayer)
+        for (
+          var child = layer.firstChild;
+          child != null;
+          child = child.nextSibling
+        )
+          ...pictures(child),
+    ];
+    final idlePictures = pictures(idle.debugLayer!);
+    final activePictures = pictures(active.debugLayer!);
+    final touch = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('key-7'))),
+    );
+    await tester.pump();
+    for (var frame = 0; frame < 8; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(idlePictures, isNotEmpty);
+    expect(pictures(idle.debugLayer!), orderedEquals(idlePictures));
+    expect(pictures(active.debugLayer!), isNot(orderedEquals(activePictures)));
+    await touch.cancel();
+    await tester.pumpAndSettle();
     final panel = tester.getRect(find.byKey(const ValueKey('entry-panel')));
+    final amount = tester.getRect(find.byKey(const ValueKey('keypad-amount')));
+    expect(amount.center.dx, closeTo(panel.center.dx, 0.1));
+    expect(find.text('money tracker'), findsNothing);
+    expect(find.text('Category +'), findsNothing);
+
     final track = tester.getRect(find.byKey(const ValueKey('mode-track')));
     expect(panel.contains(track.topLeft), isTrue);
-    expect(panel.contains(track.bottomRight), isTrue);
+    expect(track.right, lessThanOrEqualTo(panel.right));
+    expect(track.bottom, lessThanOrEqualTo(panel.bottom));
     for (final mode in ['expense', 'income']) {
       await tester.tap(find.byKey(ValueKey('mode-$mode')));
       await tester.pumpAndSettle();

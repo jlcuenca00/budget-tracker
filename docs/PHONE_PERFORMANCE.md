@@ -1,0 +1,34 @@
+# Phone stutter follow-up · 2026-12-06
+
+## What is known
+
+The user reported stutter in normal debug runs and then in profile mode. No phone trace, frame timings or current recording has been supplied. Profile mode stutter means debug overhead alone is not a sufficient explanation. No measured root cause or improvement in phone FPS is claimed.
+
+The last confirm patch added no global animation controller. The database already uses NativeDatabase.createInBackground; do not move financial work or change transaction ordering speculatively. Pixel effects already paint through a repaint-driven CustomPainter and remove themselves when completed.
+
+Source-confirmed costs addressed:
+
+- Android's default material_ui 1.12.0 theme selects InkSparkle, a shader-based ripple. Explicit InkRipple keeps ordinary touch feedback and avoids that particular effect. This is a mitigation and visual simplification, not proof that the shader was the bottleneck.
+- Key scaling and ink previously shared their surrounding repaint scope. Add a RepaintBoundary per key; a render-layer test holds one key through eight animation frames and verifies the neighbor's picture identities remain unchanged while the active key's pictures change. The added compositing layers are bounded by the fixed keypad size. Test success does not measure GPU time or frame rate.
+- Wallets and Settings were retained in an IndexedStack without explicit ticker suppression. Mute those subtrees while hidden, preserving state. PageView's existing child boundaries and per-page TickerMode remain.
+- The user separately requested less clutter and a centered amount. Removing the large tinted amount-panel background also removes its full-panel implicit color animation. Keep the small mode-selection transition, key scale, page swipes and original particle feedback.
+
+## Repeatable phone check
+
+Stop the previous run with q. In C:\Dev\budget-tracker:
+
+```powershell
+git pull --ff-only
+flutter pub get
+flutter run --profile -d 34007620e11e
+```
+
+Let the first launch settle, then separately repeat: type/backspace; switch Expense/Income; swipe Activity/Entry/Insights; save a small test amount and Undo it. Repeat each action several times to distinguish first-use work from persistent stutter. Avoid deleting app data or reinstalling as a diagnostic step.
+
+Press capital P in the running terminal to display the performance overlay. Top graph is raster/rendering, bottom is Dart/UI work. Report which graph shows red bars and which action causes them. If both are slow, investigate UI work first. Overlay bars are a coarse diagnostic, not an end-to-end input-latency measurement.
+
+For a useful trace: open the Flutter DevTools URL printed in the terminal, select Performance, start recording, reproduce one problematic action repeatedly, stop recording, and export the recording. Use the same phone/build and interaction sequence for before/after comparisons. Device-only candidates include raster cost, driver/backend behavior, native feedback, thermal/power state, and expensive Dart frames; do not assume one without trace evidence. Sound/vibration can be toggled independently for an A/B check without changing the ledger.
+
+References: [Flutter performance profiling](https://docs.flutter.dev/perf/ui-performance), [performance best practices](https://docs.flutter.dev/perf/best-practices), [RepaintBoundary](https://api.flutter.dev/flutter/rendering/RenderRepaintBoundary-class.html), [InkSparkle](https://api.flutter.dev/flutter/material/InkSparkle-class.html). Flutter recommends physical-device profile-mode measurement; rendering-boundary usefulness depends on repaint independence.
+
+Current fixture images are audit-preview-390-light.png, audit-preview-390-dark.png and audit-preview-320-light.png. They verify layout rather than phone performance. The confirm-states image folder records the previous D032 investigation; its legacy ripple images are historical and are not new Android captures.

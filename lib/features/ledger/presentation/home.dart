@@ -157,8 +157,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         ),
                                     ],
                                   ),
-                                  _buildPage(data, false, 2),
-                                  _buildPage(data, false, 4),
+                                  TickerMode(
+                                    enabled: _page == 2,
+                                    child: _buildPage(data, false, 2),
+                                  ),
+                                  TickerMode(
+                                    enabled: _page == 4,
+                                    child: _buildPage(data, false, 4),
+                                  ),
                                 ],
                               ),
                       ),
@@ -173,7 +179,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       child: SizedBox(
                         height:
                             56 +
-                            MediaQuery.textScalerOf(context).scale(16) +
                             (hintDismissed
                                 ? 0
                                 : 48 *
@@ -224,13 +229,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ],
                                 ),
                               ),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                _page == 0 ? 'Entry' : _destinations[_page],
-                                style: Theme.of(context).textTheme.labelSmall,
-                              ),
-                            ),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               spacing: 8,
@@ -296,12 +294,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildPage(LedgerSnapshot data, bool wide, int page) => page == 0
       ? Padding(
           padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
-          child: Column(
-            children: [
-              _header(wide, data, page: page),
-              Expanded(child: KeypadHome(data: data)),
-            ],
-          ),
+          child: KeypadHome(data: data, menu: _moreMenu(data)),
         )
       : Center(
           child: ConstrainedBox(
@@ -468,50 +461,52 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             icon: Icon(Icons.add),
             constraints: BoxConstraints(minWidth: 48, minHeight: 48),
           ),
-        PopupMenuButton<String>(
-          tooltip: 'More',
-          icon: Icon(Icons.more_horiz),
-          onSelected: (value) async {
-            if (value == 'sound') {
-              try {
-                final sound =
-                    ref.read(preferencesProvider).asData?.value.sound ?? true;
-                await ref.read(preferencesRepositoryProvider).setSound(!sound);
-              } catch (_) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Could not change sound. Try again.'),
-                    ),
-                  );
-                }
-              }
-            } else if (value == 'categories') {
-              showListManager(context, wallets: false);
-            } else if (value == 'presets') {
-              showPresetManager(context, data);
-            } else {
-              _goToPage(int.parse(value));
-            }
-          },
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              value: 'sound',
-              child: Text(
-                (ref.read(preferencesProvider).asData?.value.sound ?? true)
-                    ? 'Mute sounds'
-                    : 'Enable sounds',
-              ),
-            ),
-            PopupMenuItem(value: '2', child: Text('Wallets')),
-            PopupMenuItem(value: 'categories', child: Text('Categories')),
-            PopupMenuItem(value: 'presets', child: Text('Expense shortcuts')),
-            PopupMenuItem(value: '4', child: Text('Settings')),
-          ],
-        ),
+        _moreMenu(data),
       ],
     );
   }
+
+  Widget _moreMenu(LedgerSnapshot data) => PopupMenuButton<String>(
+    tooltip: 'More',
+    icon: Icon(Icons.more_horiz),
+    onSelected: (value) async {
+      if (value == 'sound') {
+        try {
+          final sound =
+              ref.read(preferencesProvider).asData?.value.sound ?? true;
+          await ref.read(preferencesRepositoryProvider).setSound(!sound);
+        } catch (_) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Could not change sound. Try again.'),
+              ),
+            );
+          }
+        }
+      } else if (value == 'categories') {
+        showListManager(context, wallets: false);
+      } else if (value == 'presets') {
+        showPresetManager(context, data);
+      } else {
+        _goToPage(int.parse(value));
+      }
+    },
+    itemBuilder: (_) => [
+      PopupMenuItem(
+        value: 'sound',
+        child: Text(
+          (ref.read(preferencesProvider).asData?.value.sound ?? true)
+              ? 'Mute sounds'
+              : 'Enable sounds',
+        ),
+      ),
+      PopupMenuItem(value: '2', child: Text('Wallets')),
+      PopupMenuItem(value: 'categories', child: Text('Categories')),
+      PopupMenuItem(value: 'presets', child: Text('Expense shortcuts')),
+      PopupMenuItem(value: '4', child: Text('Settings')),
+    ],
+  );
 
   Widget _monthPicker() => Align(
     alignment: Alignment.centerLeft,

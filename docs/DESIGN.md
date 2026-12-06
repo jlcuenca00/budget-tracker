@@ -57,3 +57,7 @@ Expense/Income is a fitted sliding track within the same rounded surface as the 
 ## Confirm and touch ergonomics · D032
 
 One stadium FilledButton owns the tall key surface and ink. Ready, pressed, focus, saving and disabled have explicit appearances. Keep 48px minimum icon/text targets, 8px gaps between entry targets and 12px between rename and hide. Grouped mode halves remain fitted together; short screens scroll. See CONFIRM_TOUCH_FIX.md for actual measurements, state renders and limits of verification.
+
+## Centered quiet Entry · D034
+
+The current Entry no longer has a separate branding/header row or tinted amount-panel background. More sits alongside the two totals. Expense/Income retains its fitted segmented track. The signed amount is centered horizontally; the optional category icon sits to its left, balanced by equal space on the right. A chosen category is shown below the amount. The footer uses only tappable dots plus the first-use dismissible hint; page names remain in tooltip/semantics. D034 supersedes earlier descriptions of Entry's colored panel and header. Keypad scale and success particles remain; touch ripples use InkRipple, and independently animated keys have isolated repaint boundaries (D033).
