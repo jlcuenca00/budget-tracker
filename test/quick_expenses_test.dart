@@ -46,11 +46,9 @@ void main() {
       // Allow the shortcuts' independent SQLite watch to deliver its first value.
       await tester.runAsync(() => db.select(db.quickExpensePresets).get());
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Quick presets'));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('quick-parking')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('quick-parking')));
-      await tester.tap(find.byKey(const ValueKey('quick-parking')));
+      expect(find.byKey(const ValueKey('direct-parking')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('direct-parking')));
+      await tester.tap(find.byKey(const ValueKey('direct-parking')));
       final saved = await tester.runAsync(
         () => ledger
             .watch()

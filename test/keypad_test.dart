@@ -63,14 +63,14 @@ void main() {
       expect(saved.entries.single.amount, 12550);
       expect(saved.entries.single.walletId, 'maya');
       expect(saved.items.single.categoryId, isNull);
-      expect(find.text('₱0'), findsOneWidget);
+      expect(find.text('−₱0'), findsOneWidget);
       expect(
         tester
             .widget<ChoiceChip>(find.byKey(const ValueKey('pay-maya')))
             .selected,
         isTrue,
       );
-      await tester.tap(find.byKey(const ValueKey('mode-income')));
+      await tester.tap(find.text('Income').first);
       for (final key in ['2', '0']) {
         await tester.tap(find.byKey(ValueKey('key-$key')));
       }
@@ -90,7 +90,7 @@ void main() {
       );
       expect(twice.balance('maya'), -10550);
       // Later editing comes from Activity; the keypad needs no title/category steps.
-      await tester.tap(find.text('Activity').last);
+      await tester.tap(find.byTooltip('Activity').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Expense').first);
       await tester.pumpAndSettle();
@@ -165,7 +165,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('keypad-save')));
     await tester.runAsync(() => db.select(db.entries).get());
     await tester.pumpAndSettle();
-    expect(find.text('₱5'), findsOneWidget);
+    expect(find.text('−₱5'), findsOneWidget);
     expect(find.textContaining('Not saved'), findsOneWidget);
     expect(find.byType(PixelBurst), findsNothing);
     expect(await tester.runAsync(() => db.select(db.entries).get()), isEmpty);

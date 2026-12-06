@@ -115,11 +115,11 @@ void main() {
             .selected,
         isTrue,
       );
-      await tester.tap(find.text('Activity').last);
+      await tester.tap(find.byTooltip('Activity').last);
       await tester.pumpAndSettle();
       expect(find.text('Move money'), findsOneWidget);
       expect(find.textContaining('Cash → GCash'), findsOneWidget);
-      await tester.tap(find.text('Insights').last);
+      await tester.tap(find.byTooltip('Insights').last);
       await tester.pumpAndSettle();
       expect(find.text('₱850.00'), findsOneWidget);
       await tester.tap(find.byTooltip('Previous month'));
@@ -130,6 +130,32 @@ void main() {
     },
   );
 
+  testWidgets('swiping preserves typed input and dots navigate without a navbar', (tester) async {
+    await showDashboard(tester);
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.text('Add expense'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('key-5')));
+    await tester.pumpAndSettle();
+    expect(find.text('−₱5'), findsOneWidget);
+    final pager = find.byType(PageView);
+    await tester.drag(pager, const Offset(330, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Move money'), findsOneWidget);
+    await tester.tap(find.byTooltip('Entry'));
+    await tester.pumpAndSettle();
+    expect(find.text('−₱5'), findsOneWidget);
+    await tester.tap(find.text('Income').first);
+    await tester.pumpAndSettle();
+    expect(find.text('+₱5'), findsOneWidget);
+    expect(find.byTooltip('Save income'), findsOneWidget);
+    await tester.tap(find.text('Category +'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No category'));
+    await tester.pumpAndSettle();
+    expect(find.text('+₱5'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   for (final width in [320.0, 390.0, 1440.0]) {
     testWidgets('dashboard handles 200% text and reduced motion at $width', (
       tester,
@@ -139,7 +165,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('keypad-save')),
         120,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,
       );
       expect(find.byKey(const ValueKey('keypad-save')), findsOneWidget);
       expect(tester.takeException(), isNull);

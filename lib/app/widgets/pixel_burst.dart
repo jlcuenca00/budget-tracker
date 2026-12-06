@@ -79,10 +79,10 @@ class _SavePixels extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final t = progress.value;
-    if (t >= 1) return;
+    if (t >= 1) { return; }
     final center = Offset(size.width / 2, size.height * 0.65);
     if (!reducedMotion) {
-      final travel = Curves.easeOutCubic.transform(t);
+      final travel = income ? 1 - Curves.easeInCubic.transform(t) : Curves.easeOutCubic.transform(t);
       final fade = (1 - t).clamp(0.0, 1.0);
       final radius = math.min(size.width * 0.38, 130.0);
       for (var i = 0; i < 16; i++) {

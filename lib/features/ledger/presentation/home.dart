@@ -47,6 +47,26 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _page = 0;
+  final _pager = PageController(initialPage: 1);
+
+  void _goToPage(int page) {
+    setState(() => _page = page);
+    final index = [1, 0, 3].indexOf(page);
+    if (index >= 0 && _pager.hasClients) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _pager.jumpToPage(index);
+      } else {
+        _pager.animateToPage(index, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pager.dispose();
+    super.dispose();
+  }
+
   DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   String _search = '';
   String? _filter;
@@ -62,7 +82,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         return CallbackShortcuts(
           bindings: {
             SingleActivator(LogicalKeyboardKey.keyN, control: true): () {
-              if (data != null) showEntryEditor(context, data);
+              if (data != null) { showEntryEditor(context, data); }
             },
           },
           child: Focus(
@@ -89,14 +109,82 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ],
                           ),
                         ),
-                        data: (data) => PageTransition(
-                          page: _page,
-                          child: _page == 0
+                        data: (data) => wide
+                            ? PageTransition(page: _page, child: _buildPage(data, true, _page))
+                            : IndexedStack(
+                                index: _page == 2 ? 1 : _page == 4 ? 2 : 0,
+                                children: [
+                                  PageView(
+                                    controller: _pager,
+                                    onPageChanged: (index) {
+                                      if (_page != 2 && _page != 4) {
+                                        setState(() => _page = [1, 0, 3][index]);
+                                      }
+                                    },
+                                    children: [
+                                      for (final page in [1, 0, 3])
+                                        _KeepPage(child: _buildPage(data, false, page)),
+                                    ],
+                                  ),
+                                  _buildPage(data, false, 2),
+                                  _buildPage(data, false, 4),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              bottomNavigationBar: wide
+                  ? null
+                  : SafeArea(
+                      top: false,
+                      child: SizedBox(
+                        height: 70,
+                        child: Column(children: [
+                          FittedBox(fit: BoxFit.scaleDown, child: Text(_page == 0 ? 'Entry' : _destinations[_page],
+                            style: Theme.of(context).textTheme.labelSmall)),
+                          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                            for (final page in [1, 0, 3])
+                              Tooltip(
+                                message: page == 0 ? 'Entry' : _destinations[page],
+                                child: Semantics(
+                                  button: true, selected: _page == page,
+                                  label: page == 0 ? 'Entry' : _destinations[page],
+                                  child: InkWell(
+                                    onTap: () => _goToPage(page),
+                                    child: SizedBox(width: 48, height: 36,
+                                      child: Center(child: AnimatedContainer(
+                                        duration: MediaQuery.disableAnimationsOf(context)
+                                          ? Duration.zero : const Duration(milliseconds: 180),
+                                        width: _page == page ? 22 : 6, height: 6,
+                                        decoration: BoxDecoration(
+                                          color: _page == page ? Theme.of(context).colorScheme.primary
+                                            : Theme.of(context).colorScheme.outlineVariant,
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                      )),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ]),
+                        ]),
+                      ),
+                    ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPage(LedgerSnapshot data, bool wide, int page) => page == 0
                             ? Padding(
                                 padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
                                 child: Column(
                                   children: [
-                                    _header(wide, data),
+                                    _header(wide, data, page: page),
                                     Expanded(child: KeypadHome(data: data)),
                                   ],
                                 ),
@@ -104,15 +192,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             : Center(
                                 child: ConstrainedBox(
                                   constraints: BoxConstraints(
-                                    maxWidth: _page == 0 ? 640 : 1280,
+                                    maxWidth: page == 0 ? 640 : 1280,
                                   ),
                                   child: ListView(
                                     padding: EdgeInsets.all(wide ? 40 : 20),
                                     children: [
-                                      _header(wide, data),
+                                      _header(wide, data, page: page),
                                       SizedBox(height: 16),
-                                      if (_page == 1) ..._history(data),
-                                      if (_page == 2) ...[
+                                      if (page == 1) ..._history(data),
+                                      if (page == 2) ...[
                                         Text(
                                           'Your money, in one place.',
                                           style: TextStyle(
@@ -139,52 +227,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                           ),
                                         ),
                                       ],
-                                      if (_page == 3) ...[
+                                      if (page == 3) ...[
                                         _monthPicker(),
                                         SizedBox(height: 24),
                                         _summary(data, wide),
                                         SizedBox(height: 24),
                                         _spending(data),
                                       ],
-                                      if (_page == 4) _settings(),
+                                      if (page == 4) _settings(),
                                       SizedBox(height: 32),
                                     ],
                                   ),
                                 ),
-                              ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              bottomNavigationBar: wide
-                  ? null
-                  : NavigationBar(
-                      animationDuration: MediaQuery.disableAnimationsOf(context)
-                          ? Duration.zero
-                          : Duration(milliseconds: 180),
-                      selectedIndex: _page == 1
-                          ? 1
-                          : _page == 3
-                          ? 2
-                          : 0,
-                      onDestinationSelected: (v) =>
-                          setState(() => _page = [0, 1, 3][v]),
-                      destinations: [
-                        for (final i in [0, 1, 3])
-                          NavigationDestination(
-                            icon: Icon(_icons[i]),
-                            label: _destinations[i],
-                          ),
-                      ],
-                    ),
-            ),
-          ),
-        );
-      },
-    );
-  }
+                              );
 
   Widget _sidebar() => Material(
     color: Theme.of(context).colorScheme.surfaceContainerLow,
@@ -248,7 +303,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   selectedColor: Theme.of(context).colorScheme.secondary,
                   leading: Icon(_icons[i], size: 21),
                   title: Text(_destinations[i], style: TextStyle(fontSize: 14)),
-                  onTap: () => setState(() => _page = i),
+                  onTap: () => _goToPage(i),
                 ),
               ),
             SizedBox(height: 24),
@@ -285,19 +340,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ),
   );
 
-  Widget _header(bool wide, LedgerSnapshot data) => Row(
+  Widget _header(bool wide, LedgerSnapshot data, {int? page}) {
+    final current = page ?? _page;
+    return Row(
     children: [
       Expanded(
         child: Text(
-          _page == 0 ? 'money tracker' : _destinations[_page],
+          current == 0 ? 'money tracker' : _destinations[current],
           style: TextStyle(
-            fontSize: _page == 0 ? 18 : 26,
+            fontSize: current == 0 ? 18 : 26,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.6,
           ),
         ),
       ),
-      if (_page != 0)
+      if (current != 0)
         IconButton.filled(
           tooltip: 'Add transaction',
           onPressed: () => showEntryEditor(context, data),
@@ -313,7 +370,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           } else if (value == 'presets') {
             showPresetManager(context, data);
           } else {
-            setState(() => _page = int.parse(value));
+            _goToPage(int.parse(value));
           }
         },
         itemBuilder: (_) => [
@@ -325,6 +382,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     ],
   );
+  }
 
   Widget _monthPicker() => Align(
     alignment: Alignment.centerLeft,
@@ -513,12 +571,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           borderRadius: BorderRadius.circular(22),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => setState(() {
-              _page = 1;
+            onTap: () {
+              _goToPage(1);
+              setState(() {
               _walletFilter = wallet.id;
               _filter = null;
               _search = '';
-            }),
+              });
+            },
             child: Padding(
               padding: EdgeInsets.all(14),
               child: Column(
@@ -599,9 +659,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   );
 
   IconData _entryIcon(Entry entry, LedgerSnapshot data) {
-    if (entry.kind == 'transfer') return Icons.swap_horiz_rounded;
+    if (entry.kind == 'transfer') { return Icons.swap_horiz_rounded; }
     final items = data.items.where((item) => item.entryId == entry.id).toList();
-    if (items.length > 1) return Icons.receipt_long_rounded;
+    if (items.length > 1) { return Icons.receipt_long_rounded; }
     final category = items.firstOrNull?.categoryId;
     return switch (category) {
       'food' => Icons.restaurant_rounded,
@@ -759,10 +819,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
             );
-            if (confirmed != true) return;
+            if (confirmed != true) { return; }
             try {
               await ref.read(ledgerRepositoryProvider).delete(e.id);
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
+              if (dialogContext.mounted) { Navigator.pop(dialogContext); }
             } catch (_) {
               if (dialogContext.mounted) {
                 ScaffoldMessenger.of(dialogContext).showSnackBar(
@@ -974,4 +1034,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     ),
   );
+}
+
+class _KeepPage extends StatefulWidget {
+  const _KeepPage({required this.child});
+  final Widget child;
+  @override
+  State<_KeepPage> createState() => _KeepPageState();
+}
+class _KeepPageState extends State<_KeepPage> with AutomaticKeepAliveClientMixin<_KeepPage> {
+  @override
+  bool get wantKeepAlive => true;
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }
