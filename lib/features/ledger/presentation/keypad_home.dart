@@ -439,15 +439,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: Row(
                           children: [
-                            IconButton(
-                              key: const ValueKey('entry-category'),
-                              tooltip: categoryName == null
-                                  ? 'Choose category (optional)'
-                                  : 'Category: $categoryName',
-                              onPressed: busy ? null : _pickCategory,
-                              icon: const Icon(Icons.sell_outlined, size: 20),
-                            ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 56),
                             Expanded(
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
@@ -485,7 +477,15 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                                 ],
                               ),
                             ),
-                            const SizedBox(width: 56),
+                            const SizedBox(width: 8),
+                            IconButton(
+                              key: const ValueKey('entry-category'),
+                              tooltip: categoryName == null
+                                  ? 'Choose category (optional)'
+                                  : 'Category: $categoryName',
+                              onPressed: busy ? null : _pickCategory,
+                              icon: const Icon(Icons.sell_outlined, size: 20),
+                            ),
                           ],
                         ),
                       ),
@@ -495,78 +495,98 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
               ),
             ),
             SizedBox(
-              height: 48 * math.min(scale, 1.8),
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final wallet in wallets)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: ChoiceChip(
-                        key: ValueKey('pay-${wallet.id}'),
-                        label: Text(wallet.name),
-                        selected: activeId == wallet.id,
-                        selectedColor: tint,
-                        onSelected: busy
-                            ? null
-                            : (_) {
-                                setState(() => _wallet = wallet.id);
-                                _remember(
-                                  ref
-                                      .read(preferencesRepositoryProvider)
-                                      .setWallet(wallet.id),
-                                );
-                              },
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: 48 * math.min(scale, 1.8),
+              height: 80 * math.min(scale, 1.8),
               child: Row(
                 children: [
+                  SizedBox(
+                    width: math.min(148, constraints.maxWidth * 0.4),
+                    height: 48 * math.min(scale, 1.8),
+                    child: PopupMenuButton<String>(
+                      key: const ValueKey('wallet-selector'),
+                      tooltip: 'Change wallet',
+                      initialValue: activeId,
+                      enabled: !busy && wallets.isNotEmpty,
+                      onSelected: (id) {
+                        if (_saving || _reversing) return;
+                        setState(() => _wallet = id);
+                        _remember(
+                          ref.read(preferencesRepositoryProvider).setWallet(id),
+                        );
+                      },
+                      itemBuilder: (_) => [
+                        for (final wallet in wallets)
+                          PopupMenuItem<String>(
+                            key: ValueKey('pay-${wallet.id}'),
+                            value: wallet.id,
+                            child: Row(
+                              children: [
+                                Expanded(child: Text(wallet.name)),
+                                if (wallet.id == activeId)
+                                  const Icon(Icons.check, size: 18),
+                              ],
+                            ),
+                          ),
+                      ],
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.account_balance_wallet_outlined,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                wallets
+                                        .where((w) => w.id == activeId)
+                                        .firstOrNull
+                                        ?.name ??
+                                    'No wallet',
+                                key: const ValueKey('current-wallet'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const Icon(Icons.expand_more, size: 18),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       children: [
                         if (presets.isEmpty)
-                          TextButton.icon(
-                            onPressed: busy ? null : _presets,
-                            icon: const Icon(Icons.bolt_rounded),
-                            label: const Text('Add shortcut'),
+                          SizedBox.square(
+                            dimension: 80 * math.min(scale, 1.8),
+                            child: IconButton.outlined(
+                              tooltip: 'Add expense shortcut',
+                              style: IconButton.styleFrom(
+                                shape: const CircleBorder(),
+                              ),
+                              onPressed: busy ? null : _presets,
+                              icon: const Icon(Icons.bolt_rounded),
+                            ),
                           ),
                         for (final preset in presets)
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
-                            child: SizedBox(
-                              width: math.min(280, constraints.maxWidth - 8),
-                              child: Tooltip(
-                                message:
-                                    '${preset.name} ${Money.format(preset.amount)} · ${data.wallets.where((w) => w.id == preset.walletId).firstOrNull?.name ?? 'Wallet unavailable'}',
-                                child: OutlinedButton.icon(
-                                  style: OutlinedButton.styleFrom(
-                                    side: BorderSide(
-                                      color: scheme.primary.withValues(
-                                        alpha: 0.45,
-                                      ),
-                                    ),
-                                    shape: const StadiumBorder(),
-                                  ),
-                                  key: ValueKey('direct-${preset.id}'),
-                                  onPressed: busy
-                                      ? null
-                                      : () => _usePreset(preset),
-                                  icon: const Icon(
-                                    Icons.bolt_rounded,
-                                    size: 18,
-                                  ),
-                                  label: Text(
-                                    '${preset.name} ${Money.format(preset.amount)} · ${data.wallets.where((w) => w.id == preset.walletId).firstOrNull?.name ?? 'Wallet unavailable'}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
+                            child: SizedBox.square(
+                              dimension: 80 * math.min(scale, 1.8),
+                              child: _PresetCircle(
+                                preset: preset,
+                                wallet:
+                                    data.wallets
+                                        .where((w) => w.id == preset.walletId)
+                                        .firstOrNull
+                                        ?.name ??
+                                    'Unavailable',
+                                onPressed: busy
+                                    ? null
+                                    : () => _usePreset(preset),
                               ),
                             ),
                           ),
@@ -778,10 +798,10 @@ class _KeyState extends State<_Key> {
     child: RepaintBoundary(
       key: ValueKey('paint-key-${widget.label}'),
       child: AnimatedScale(
-        scale: _pressed ? 0.88 : 1,
+        scale: _pressed ? 0.96 : 1,
         duration: MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
-            : const Duration(milliseconds: 110),
+            : const Duration(milliseconds: 75),
         curve: Curves.easeOutCubic,
         child: Material(
           color: Colors.transparent,
@@ -878,7 +898,7 @@ class _ModeSwitch extends StatelessWidget {
             alignment: income ? Alignment.centerRight : Alignment.centerLeft,
             duration: MediaQuery.disableAnimationsOf(context)
                 ? Duration.zero
-                : const Duration(milliseconds: 180),
+                : const Duration(milliseconds: 140),
             curve: Curves.easeOutCubic,
             child: FractionallySizedBox(
               widthFactor: 0.5,
@@ -948,6 +968,69 @@ class _ModeSwitch extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PresetCircle extends StatelessWidget {
+  const _PresetCircle({
+    required this.preset,
+    required this.wallet,
+    required this.onPressed,
+  });
+  final QuickExpensePreset preset;
+  final String wallet;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = '${preset.name} ${Money.format(preset.amount)} · $wallet';
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: OutlinedButton(
+        key: ValueKey('direct-${preset.id}'),
+        style: OutlinedButton.styleFrom(
+          shape: const CircleBorder(),
+          padding: const EdgeInsets.all(6),
+          side: BorderSide(
+            color: Theme.of(context).colorScheme.primary
+                .withValues(alpha: 0.45),
+          ),
+        ),
+        onPressed: onPressed,
+        child: Semantics(
+          label: 'Record expense: $label',
+          excludeSemantics: true,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                preset.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  Money.format(preset.amount),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                wallet,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

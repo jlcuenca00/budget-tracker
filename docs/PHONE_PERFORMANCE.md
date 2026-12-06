@@ -32,3 +32,9 @@ For a useful trace: open the Flutter DevTools URL printed in the terminal, selec
 References: [Flutter performance profiling](https://docs.flutter.dev/perf/ui-performance), [performance best practices](https://docs.flutter.dev/perf/best-practices), [RepaintBoundary](https://api.flutter.dev/flutter/rendering/RenderRepaintBoundary-class.html), [InkSparkle](https://api.flutter.dev/flutter/material/InkSparkle-class.html). Flutter recommends physical-device profile-mode measurement; rendering-boundary usefulness depends on repaint independence.
 
 Current fixture images are audit-preview-390-light.png, audit-preview-390-dark.png and audit-preview-320-light.png. They verify layout rather than phone performance. The confirm-states image folder records the previous D032 investigation; its legacy ripple images are historical and are not new Android captures.
+
+## Supplied motion reference · D036
+
+The later 21-second recording is a reference app, not a trace of this budget tracker's stutter. Observed motion character: immediate numbers, short local touch feedback and localized acknowledgment. Adopt short/shallow transitions rather than trying to infer a frame-rate target from the recording. Current timings: key 75ms/4% scale, mode/dot 140ms, page tap 220ms, success pixels 420ms with a smaller 10% ease-out text pop and 24px travel. The original effect remains repaint-driven and isolated; no delay is added to numeric input or saves. Reduced motion continues to bypass movement. The optional wallet is now a compact selector, category right, and presets circular; these layout choices are separate from native performance verification.
+
+These changes follow Flutter's guidance to keep animated work localized and avoid unnecessary opacity/compositing work. Shortening duration changes cadence; it is not evidence that expensive frames were fixed. The prior phone stutter remains a performance issue until profile timing confirms the result.

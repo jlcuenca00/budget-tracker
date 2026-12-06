@@ -61,3 +61,7 @@ One stadium FilledButton owns the tall key surface and ink. Ready, pressed, focu
 ## Centered quiet Entry · D034
 
 The current Entry no longer has a separate branding/header row or tinted amount-panel background. More sits alongside the two totals. Expense/Income retains its fitted segmented track. The signed amount is centered horizontally; the optional category icon sits to its left, balanced by equal space on the right. A chosen category is shown below the amount. The footer uses only tappable dots plus the first-use dismissible hint; page names remain in tooltip/semantics. D034 supersedes earlier descriptions of Entry's colored panel and header. Keypad scale and success particles remain; touch ripples use InkRipple, and independently animated keys have isolated repaint boundaries (D033).
+
+## Compact controls and reference motion · D035–D036
+
+Category is now on the right of the centered amount. Beneath it, the current wallet is a quiet name/icon/chevron selector; opening it reveals choices rather than leaving every wallet on the dashboard. Circular outlined presets beside it retain their name, amount and paying wallet, and remain one-tap expense actions. Additional circles scroll horizontally. This supersedes the earlier wallet-strip/preset-pill descriptions. Key feedback is short and shallow, page/mode movement brisk, and original success pixels smaller and shorter-lived; details and limits are in D036. The supplied reference video informs motion character, not a claim of matching measured FPS.

@@ -109,13 +109,13 @@ void main() {
       expect(find.text('₱850.00'), findsOneWidget);
       expect(find.text('Spending breakdown'), findsNothing);
       expect(find.byTooltip('Previous month'), findsNothing);
+      await tester.tap(find.byTooltip('Change wallet'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('pay-gcash')));
       await tester.pumpAndSettle();
       expect(
-        tester
-            .widget<ChoiceChip>(find.byKey(const ValueKey('pay-gcash')))
-            .selected,
-        isTrue,
+        tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
+        'GCash',
       );
       await tester.tap(find.byTooltip('Activity').last);
       await tester.pumpAndSettle();

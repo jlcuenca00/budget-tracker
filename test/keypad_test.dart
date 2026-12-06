@@ -45,7 +45,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Change wallet'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('pay-maya')));
+      await tester.pumpAndSettle();
       await tester.runAsync(() => db.select(db.appSettings).get());
       for (final key in ['1', '2', '5', '.', '5', '0']) {
         await tester.tap(find.byKey(ValueKey('key-$key')));
@@ -69,10 +72,8 @@ void main() {
       expect(find.text('Save'), findsNothing);
       expect(find.byTooltip('Save expense'), findsOneWidget);
       expect(
-        tester
-            .widget<ChoiceChip>(find.byKey(const ValueKey('pay-maya')))
-            .selected,
-        isTrue,
+        tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
+        'Maya',
       );
       await tester.tap(find.text('Income').first);
       for (final key in ['2', '0']) {

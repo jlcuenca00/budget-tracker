@@ -23,7 +23,7 @@ class _PixelBurstState extends State<PixelBurst>
   late final _controller =
       AnimationController(
           vsync: this,
-          duration: Duration(milliseconds: widget.reducedMotion ? 220 : 680),
+          duration: Duration(milliseconds: widget.reducedMotion ? 180 : 420),
         )
         ..addStatusListener((status) {
           if (status == AnimationStatus.completed && mounted) {
@@ -101,7 +101,7 @@ class _SavePixels extends CustomPainter {
            text: label,
            style: TextStyle(
              color: color,
-             fontSize: 30,
+             fontSize: 24,
              fontWeight: FontWeight.w800,
            ),
          ),
@@ -162,10 +162,10 @@ class _SavePixels extends CustomPainter {
     }
     final pop = reducedMotion
         ? 1.0
-        : Curves.easeOutBack.transform((t / 0.35).clamp(0.0, 1.0));
-    final scale = reducedMotion ? 1.0 : 0.7 + 0.3 * pop;
+        : Curves.easeOutCubic.transform((t / 0.35).clamp(0.0, 1.0));
+    final scale = reducedMotion ? 1.0 : 0.9 + 0.1 * pop;
     final y =
-        center.dy - (reducedMotion ? 0 : 65 * Curves.easeOutCubic.transform(t));
+        center.dy - (reducedMotion ? 0 : 24 * Curves.easeOutCubic.transform(t));
     canvas.save();
     canvas.translate(center.dx, y);
     canvas.scale(scale);

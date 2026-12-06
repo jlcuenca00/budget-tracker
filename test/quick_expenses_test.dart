@@ -46,6 +46,12 @@ void main() {
       // Allow the shortcuts' independent SQLite watch to deliver its first value.
       await tester.runAsync(() => db.select(db.quickExpensePresets).get());
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Change wallet'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pay-maya')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('key-7')));
+      await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('direct-parking')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('direct-parking')));
       await tester.tap(find.byKey(const ValueKey('direct-parking')));
@@ -58,6 +64,11 @@ void main() {
       updates.add(saved!);
       await tester.pumpAndSettle();
       expect(saved.balance('cash'), -500);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
+        'Maya',
+      );
+      expect(find.text('−₱7'), findsOneWidget);
       expect(saved.items.single.categoryId, 'transport');
       expect(find.text('₱5.00'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('direct-parking')));

@@ -59,7 +59,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       } else {
         _pager.animateToPage(
           index,
-          duration: const Duration(milliseconds: 280),
+          duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
         );
       }
@@ -257,7 +257,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                                   )
                                                   ? Duration.zero
                                                   : const Duration(
-                                                      milliseconds: 180,
+                                                      milliseconds: 140,
                                                     ),
                                               width: _page == page ? 22 : 6,
                                               height: 6,
@@ -1061,7 +1061,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       tween: Tween(begin: 0, end: item.value / total),
                       duration: MediaQuery.disableAnimationsOf(context)
                           ? Duration.zero
-                          : Duration(milliseconds: 280),
+                          : Duration(milliseconds: 220),
                       builder: (context, value, child) => LinearProgressIndicator(
                         value: value,
                         semanticsLabel:

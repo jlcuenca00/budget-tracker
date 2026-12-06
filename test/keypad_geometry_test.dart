@@ -102,10 +102,23 @@ void main() {
       expect(selection.width, closeTo(button.width, 0.1));
       expect(selection.height, closeTo(button.height, 0.1));
     }
+    final presetButton = find.byKey(const ValueKey('direct-parking'));
+    final presetRect = tester.getRect(presetButton);
+    expect(presetRect.width, closeTo(presetRect.height, 0.1));
     expect(
-      find.widgetWithText(OutlinedButton, 'Parking ₱5.00 · Cash'),
+      tester.widget<OutlinedButton>(presetButton).style!.shape!.resolve({}),
+      isA<CircleBorder>(),
+    );
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is Tooltip && w.message == 'Parking ₱5.00 · Cash',
+      ),
       findsOneWidget,
     );
+    final category = tester.getRect(
+      find.byKey(const ValueKey('entry-category')),
+    );
+    expect(category.center.dx, greaterThan(amount.center.dx));
     final keys = [
       '7',
       '8',
@@ -131,14 +144,17 @@ void main() {
     final confirm = tester.getRect(find.byKey(const ValueKey('keypad-save')));
     expect(eight.left - seven.right, greaterThanOrEqualTo(8));
     expect(confirm.top - back.bottom, greaterThanOrEqualTo(8));
-    final cash = tester.getRect(find.byKey(const ValueKey('pay-cash')));
-    final gcash = tester.getRect(find.byKey(const ValueKey('pay-gcash')));
-    expect(gcash.left - cash.right, greaterThanOrEqualTo(8));
+    final wallet = tester.getRect(
+      find.byKey(const ValueKey('wallet-selector')),
+    );
+    expect(wallet.height, greaterThanOrEqualTo(48));
+    expect(presetRect.left - wallet.right, greaterThanOrEqualTo(12));
+    expect(find.byKey(const ValueKey('pay-gcash')), findsNothing);
     final activity = tester.getRect(find.byTooltip('Activity'));
     final entry = tester.getRect(find.byTooltip('Entry'));
     expect(entry.left - activity.right, greaterThanOrEqualTo(8));
     debugPrint(
-      'Touch measurement 390: number=${seven.size}, confirm=${confirm.size}, keypad gap=${eight.left - seven.right}, save/backspace gap=${confirm.top - back.bottom}, wallet gap=${gcash.left - cash.right}, dot gap=${entry.left - activity.right}',
+      'Touch measurement 390: number=${seven.size}, confirm=${confirm.size}, keypad gap=${eight.left - seven.right}, save/backspace gap=${confirm.top - back.bottom}, wallet/preset gap=${presetRect.left - wallet.right}, dot gap=${entry.left - activity.right}',
     );
     expect(find.text('Save'), findsNothing);
     expect(find.byTooltip('Save income'), findsOneWidget);
