@@ -13,74 +13,92 @@ abstract final class AppColors {
   static const expense = Color(0xFF9B3F29);
 }
 
-ThemeData buildTheme() => ThemeData(
-  useMaterial3: true,
-  scaffoldBackgroundColor: AppColors.background,
-  colorScheme: ColorScheme.fromSeed(
+ThemeData buildTheme({bool dark = false}) {
+  final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.primary,
-    primary: AppColors.primary,
-    onPrimary: Colors.white,
-    secondaryContainer: AppColors.pale,
-    onSecondaryContainer: AppColors.ink,
-    surface: AppColors.background,
-    onSurface: AppColors.ink,
-    error: AppColors.expense,
-  ),
-  textTheme: ThemeData.light().textTheme.apply(
-    bodyColor: AppColors.ink,
-    displayColor: AppColors.ink,
-  ),
-  dividerColor: AppColors.border,
-  inputDecorationTheme: InputDecorationTheme(
-    filled: true,
-    fillColor: Colors.white,
-    border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18),
-      borderSide: BorderSide.none,
+    brightness: dark ? Brightness.dark : Brightness.light,
+    primary: dark ? const Color(0xFFFFAA79) : AppColors.primary,
+    onPrimary: dark ? const Color(0xFF3A1D0B) : Colors.white,
+    surface: dark ? const Color(0xFF171A24) : AppColors.background,
+    onSurface: dark ? const Color(0xFFF1EEE8) : AppColors.ink,
+    secondaryContainer: dark ? const Color(0xFF2E4238) : AppColors.pale,
+    onSecondaryContainer: dark ? const Color(0xFFDDECB3) : AppColors.ink,
+    tertiaryContainer: dark ? const Color(0xFF49332D) : AppColors.peach,
+    onTertiaryContainer: dark ? const Color(0xFFFFD9C5) : AppColors.ink,
+    primaryContainer: dark ? const Color(0xFF373448) : AppColors.lavender,
+    onPrimaryContainer: dark ? const Color(0xFFEAE1FA) : AppColors.ink,
+  );
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: scheme.surface,
+    textTheme: (dark ? ThemeData.dark() : ThemeData.light()).textTheme.apply(
+      bodyColor: scheme.onSurface,
+      displayColor: scheme.onSurface,
     ),
-  ),
-  filledButtonTheme: FilledButtonThemeData(
-    style: FilledButton.styleFrom(
-      minimumSize: const Size(48, 52),
-      shape: const StadiumBorder(),
-      textStyle: ThemeData.light().textTheme.labelLarge?.copyWith(
-        fontWeight: FontWeight.w700,
-        fontSize: 15,
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: scheme.surfaceContainerLow,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide.none,
       ),
     ),
-  ),
-  floatingActionButtonTheme: const FloatingActionButtonThemeData(
-    backgroundColor: AppColors.primary,
-    foregroundColor: Colors.white,
-    elevation: 0,
-    shape: StadiumBorder(),
-  ),
-  navigationBarTheme: NavigationBarThemeData(
-    backgroundColor: AppColors.background,
-    indicatorColor: AppColors.pale,
-    labelTextStyle: const WidgetStatePropertyAll(
-      TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(48, 52),
+        enableFeedback: false,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        textStyle: (dark ? ThemeData.dark() : ThemeData.light())
+            .textTheme
+            .labelLarge
+            ?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
+      ),
     ),
-    iconTheme: const WidgetStatePropertyAll(
-      IconThemeData(color: AppColors.ink, size: 23),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(enableFeedback: false),
     ),
-  ),
-  chipTheme: ChipThemeData(
-    backgroundColor: Colors.white,
-    selectedColor: AppColors.pale,
-    side: BorderSide.none,
-    shape: const StadiumBorder(),
-    labelStyle: const TextStyle(color: AppColors.ink),
-  ),
-  dialogTheme: DialogThemeData(
-    backgroundColor: AppColors.background,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-  ),
-  cardTheme: CardThemeData(
-    color: Colors.white,
-    surfaceTintColor: Colors.transparent,
-    elevation: 0,
-    margin: EdgeInsets.zero,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-  ),
-);
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(enableFeedback: false),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: scheme.primaryContainer,
+      foregroundColor: scheme.onPrimaryContainer,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: scheme.surface,
+      indicatorColor: scheme.secondaryContainer,
+      labelTextStyle: WidgetStatePropertyAll(
+        TextStyle(
+          color: scheme.onSurface,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+      selectedColor: scheme.secondaryContainer,
+      side: BorderSide.none,
+      shape: const StadiumBorder(),
+      labelStyle: (dark ? ThemeData.dark() : ThemeData.light())
+          .textTheme
+          .labelLarge
+          ?.copyWith(color: scheme.onSurface),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(backgroundColor: scheme.surface),
+    cardTheme: CardThemeData(
+      color: scheme.surfaceContainerLow,
+      elevation: 0,
+      surfaceTintColor: Colors.transparent,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+  );
+}

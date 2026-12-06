@@ -4,9 +4,11 @@ A local-first Flutter money tracker. Android is the current development target; 
 
 ## Home and quick expenses
 
-Home focuses on one balance, today’s spending/count, reusable expense shortcuts and three recent entries. Tap **Parking · ₱5.00 · Cash** to save one ordinary Transport expense. Use **Undo** to reverse that entry, or **Edit shortcuts** to create/edit/remove presets. No expense is created merely by setting up a shortcut. Monthly reports live in Insights, wallet balances open from the balance label, and management lives in More.
+Home opens directly to an expense/income numeric keypad. Wallet chips stay visible and retain your selection. Category is optional and defaults to no category. The floating shortcut button opens reusable one-tap expenses such as Parking ₱5. Edit saved entries from Activity, or use the post-save Edit/Undo actions.
 
-Schema v2 upgrades the existing local database by adding the presets table; do not uninstall the app to update it. Migration tests preserve existing transactions, items, transfers and deleted records. See [the design rationale](docs/MINIMAL_HOME.md).
+More contains wallet/category management and Settings. Appearance follows the phone by default, with Light/Dark overrides. Sound and vibration have independent switches. Original pixel particles and short tones acknowledge successful saves.
+
+Schema v3 upgrades existing data without uninstalling. Archived wallets/categories retain historical references. Do not uninstall to update.
 
 ## Included
 Adaptive Material UI; persistent income, expenses and transfers; named/category item splits; Cash, GCash and Maya balances; selected-month totals and spending by category; all-date title search, type/wallet filters; details and confirmed soft deletion. New installs start empty. Settings identifies future work explicitly.
@@ -54,7 +56,7 @@ The first APK can use Flutter's development signing defaults for personal testin
 Record architecture and workflow decisions in [DECISIONS.md](DECISIONS.md). Current scope is Android first; existing Windows scaffolding is retained for later work.
 
 ## Limits of this increment
-Transaction editing, wallet/category management, subcategory UI, tags, receipts, budgets, backup/restore, CSV and device synchronization are not implemented. The local change log is preparatory, not a sync engine. Keep another record of important finances until backup and restore are implemented and verified. Database encryption at rest is not included; device security applies. Same-Wi-Fi automatic sync will require explicit pairing and reachable local interfaces; it will not silently trust every device on the network.
+Subcategory UI, tags, receipts, budgets, backup/restore, CSV and device synchronization are not implemented. The local change log is preparatory, not a sync engine. Keep another record of important finances until backup and restore are implemented and verified. Database encryption at rest is not included; device security applies. Same-Wi-Fi automatic sync will require explicit pairing and reachable local interfaces; it will not silently trust every device on the network.
 
 Amounts are PHP centavos; negative wallet balances are allowed. Dates are stored as UTC instants and displayed/grouped in the device's local calendar. Changing timezone can move boundary entries between monthly totals; review a fixed reporting-timezone setting before cross-timezone use. No multi-currency conversion.
 

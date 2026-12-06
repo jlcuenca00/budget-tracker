@@ -38,8 +38,20 @@ class Wallets extends Table with TableInfo<Wallets, Wallet> {
     $customConstraints: 'NOT NULL DEFAULT \'PHP\' CHECK (currency = \'PHP\')',
     defaultValue: const CustomExpression('\'PHP\''),
   );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  late final GeneratedColumn<int> archived = GeneratedColumn<int>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (archived IN (0, 1))',
+    defaultValue: const CustomExpression('0'),
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, currency];
+  List<GeneratedColumn> get $columns => [id, name, currency, archived];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -71,6 +83,12 @@ class Wallets extends Table with TableInfo<Wallets, Wallet> {
         currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
       );
     }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
     return context;
   }
 
@@ -92,6 +110,10 @@ class Wallets extends Table with TableInfo<Wallets, Wallet> {
         DriftSqlType.string,
         data['${effectivePrefix}currency'],
       )!,
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}archived'],
+      )!,
     );
   }
 
@@ -108,13 +130,20 @@ class Wallet extends DataClass implements Insertable<Wallet> {
   final String id;
   final String name;
   final String currency;
-  const Wallet({required this.id, required this.name, required this.currency});
+  final int archived;
+  const Wallet({
+    required this.id,
+    required this.name,
+    required this.currency,
+    required this.archived,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['currency'] = Variable<String>(currency);
+    map['archived'] = Variable<int>(archived);
     return map;
   }
 
@@ -123,6 +152,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       id: Value(id),
       name: Value(name),
       currency: Value(currency),
+      archived: Value(archived),
     );
   }
 
@@ -135,6 +165,7 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       currency: serializer.fromJson<String>(json['currency']),
+      archived: serializer.fromJson<int>(json['archived']),
     );
   }
   @override
@@ -144,19 +175,27 @@ class Wallet extends DataClass implements Insertable<Wallet> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'currency': serializer.toJson<String>(currency),
+      'archived': serializer.toJson<int>(archived),
     };
   }
 
-  Wallet copyWith({String? id, String? name, String? currency}) => Wallet(
+  Wallet copyWith({
+    String? id,
+    String? name,
+    String? currency,
+    int? archived,
+  }) => Wallet(
     id: id ?? this.id,
     name: name ?? this.name,
     currency: currency ?? this.currency,
+    archived: archived ?? this.archived,
   );
   Wallet copyWithCompanion(WalletsCompanion data) {
     return Wallet(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       currency: data.currency.present ? data.currency.value : this.currency,
+      archived: data.archived.present ? data.archived.value : this.archived,
     );
   }
 
@@ -165,37 +204,42 @@ class Wallet extends DataClass implements Insertable<Wallet> {
     return (StringBuffer('Wallet(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('currency: $currency')
+          ..write('currency: $currency, ')
+          ..write('archived: $archived')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, currency);
+  int get hashCode => Object.hash(id, name, currency, archived);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Wallet &&
           other.id == this.id &&
           other.name == this.name &&
-          other.currency == this.currency);
+          other.currency == this.currency &&
+          other.archived == this.archived);
 }
 
 class WalletsCompanion extends UpdateCompanion<Wallet> {
   final Value<String> id;
   final Value<String> name;
   final Value<String> currency;
+  final Value<int> archived;
   final Value<int> rowid;
   const WalletsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.currency = const Value.absent(),
+    this.archived = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   WalletsCompanion.insert({
     required String id,
     required String name,
     this.currency = const Value.absent(),
+    this.archived = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -203,12 +247,14 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<String>? currency,
+    Expression<int>? archived,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (currency != null) 'currency': currency,
+      if (archived != null) 'archived': archived,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -217,12 +263,14 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     Value<String>? id,
     Value<String>? name,
     Value<String>? currency,
+    Value<int>? archived,
     Value<int>? rowid,
   }) {
     return WalletsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       currency: currency ?? this.currency,
+      archived: archived ?? this.archived,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -239,6 +287,9 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
     if (currency.present) {
       map['currency'] = Variable<String>(currency.value);
     }
+    if (archived.present) {
+      map['archived'] = Variable<int>(archived.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -251,6 +302,7 @@ class WalletsCompanion extends UpdateCompanion<Wallet> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('currency: $currency, ')
+          ..write('archived: $archived, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -300,8 +352,20 @@ class Categories extends Table with TableInfo<Categories, Category> {
     requiredDuringInsert: false,
     $customConstraints: 'REFERENCES categories(id)',
   );
+  static const VerificationMeta _archivedMeta = const VerificationMeta(
+    'archived',
+  );
+  late final GeneratedColumn<int> archived = GeneratedColumn<int>(
+    'archived',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (archived IN (0, 1))',
+    defaultValue: const CustomExpression('0'),
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, kind, parentId];
+  List<GeneratedColumn> get $columns => [id, name, kind, parentId, archived];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -341,6 +405,12 @@ class Categories extends Table with TableInfo<Categories, Category> {
         parentId.isAcceptableOrUnknown(data['parent_id']!, _parentIdMeta),
       );
     }
+    if (data.containsKey('archived')) {
+      context.handle(
+        _archivedMeta,
+        archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
+      );
+    }
     return context;
   }
 
@@ -366,6 +436,10 @@ class Categories extends Table with TableInfo<Categories, Category> {
         DriftSqlType.string,
         data['${effectivePrefix}parent_id'],
       ),
+      archived: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}archived'],
+      )!,
     );
   }
 
@@ -383,11 +457,13 @@ class Category extends DataClass implements Insertable<Category> {
   final String name;
   final String kind;
   final String? parentId;
+  final int archived;
   const Category({
     required this.id,
     required this.name,
     required this.kind,
     this.parentId,
+    required this.archived,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -398,6 +474,7 @@ class Category extends DataClass implements Insertable<Category> {
     if (!nullToAbsent || parentId != null) {
       map['parent_id'] = Variable<String>(parentId);
     }
+    map['archived'] = Variable<int>(archived);
     return map;
   }
 
@@ -409,6 +486,7 @@ class Category extends DataClass implements Insertable<Category> {
       parentId: parentId == null && nullToAbsent
           ? const Value.absent()
           : Value(parentId),
+      archived: Value(archived),
     );
   }
 
@@ -422,6 +500,7 @@ class Category extends DataClass implements Insertable<Category> {
       name: serializer.fromJson<String>(json['name']),
       kind: serializer.fromJson<String>(json['kind']),
       parentId: serializer.fromJson<String?>(json['parent_id']),
+      archived: serializer.fromJson<int>(json['archived']),
     );
   }
   @override
@@ -432,6 +511,7 @@ class Category extends DataClass implements Insertable<Category> {
       'name': serializer.toJson<String>(name),
       'kind': serializer.toJson<String>(kind),
       'parent_id': serializer.toJson<String?>(parentId),
+      'archived': serializer.toJson<int>(archived),
     };
   }
 
@@ -440,11 +520,13 @@ class Category extends DataClass implements Insertable<Category> {
     String? name,
     String? kind,
     Value<String?> parentId = const Value.absent(),
+    int? archived,
   }) => Category(
     id: id ?? this.id,
     name: name ?? this.name,
     kind: kind ?? this.kind,
     parentId: parentId.present ? parentId.value : this.parentId,
+    archived: archived ?? this.archived,
   );
   Category copyWithCompanion(CategoriesCompanion data) {
     return Category(
@@ -452,6 +534,7 @@ class Category extends DataClass implements Insertable<Category> {
       name: data.name.present ? data.name.value : this.name,
       kind: data.kind.present ? data.kind.value : this.kind,
       parentId: data.parentId.present ? data.parentId.value : this.parentId,
+      archived: data.archived.present ? data.archived.value : this.archived,
     );
   }
 
@@ -461,13 +544,14 @@ class Category extends DataClass implements Insertable<Category> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('kind: $kind, ')
-          ..write('parentId: $parentId')
+          ..write('parentId: $parentId, ')
+          ..write('archived: $archived')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, kind, parentId);
+  int get hashCode => Object.hash(id, name, kind, parentId, archived);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -475,7 +559,8 @@ class Category extends DataClass implements Insertable<Category> {
           other.id == this.id &&
           other.name == this.name &&
           other.kind == this.kind &&
-          other.parentId == this.parentId);
+          other.parentId == this.parentId &&
+          other.archived == this.archived);
 }
 
 class CategoriesCompanion extends UpdateCompanion<Category> {
@@ -483,12 +568,14 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
   final Value<String> name;
   final Value<String> kind;
   final Value<String?> parentId;
+  final Value<int> archived;
   final Value<int> rowid;
   const CategoriesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.kind = const Value.absent(),
     this.parentId = const Value.absent(),
+    this.archived = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CategoriesCompanion.insert({
@@ -496,6 +583,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     required String name,
     required String kind,
     this.parentId = const Value.absent(),
+    this.archived = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -505,6 +593,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     Expression<String>? name,
     Expression<String>? kind,
     Expression<String>? parentId,
+    Expression<int>? archived,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -512,6 +601,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
       if (name != null) 'name': name,
       if (kind != null) 'kind': kind,
       if (parentId != null) 'parent_id': parentId,
+      if (archived != null) 'archived': archived,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -521,6 +611,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     Value<String>? name,
     Value<String>? kind,
     Value<String?>? parentId,
+    Value<int>? archived,
     Value<int>? rowid,
   }) {
     return CategoriesCompanion(
@@ -528,6 +619,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
       name: name ?? this.name,
       kind: kind ?? this.kind,
       parentId: parentId ?? this.parentId,
+      archived: archived ?? this.archived,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -547,6 +639,9 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
     if (parentId.present) {
       map['parent_id'] = Variable<String>(parentId.value);
     }
+    if (archived.present) {
+      map['archived'] = Variable<int>(archived.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -560,6 +655,7 @@ class CategoriesCompanion extends UpdateCompanion<Category> {
           ..write('name: $name, ')
           ..write('kind: $kind, ')
           ..write('parentId: $parentId, ')
+          ..write('archived: $archived, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1188,10 +1284,10 @@ class EntryItems extends Table with TableInfo<EntryItems, EntryItem> {
   late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
     'category_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES categories(id)',
+    requiredDuringInsert: false,
+    $customConstraints: 'REFERENCES categories(id)',
   );
   @override
   List<GeneratedColumn> get $columns => [id, entryId, name, amount, categoryId];
@@ -1241,8 +1337,6 @@ class EntryItems extends Table with TableInfo<EntryItems, EntryItem> {
         _categoryIdMeta,
         categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_categoryIdMeta);
     }
     return context;
   }
@@ -1272,7 +1366,7 @@ class EntryItems extends Table with TableInfo<EntryItems, EntryItem> {
       categoryId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}category_id'],
-      )!,
+      ),
     );
   }
 
@@ -1290,13 +1384,13 @@ class EntryItem extends DataClass implements Insertable<EntryItem> {
   final String entryId;
   final String name;
   final int amount;
-  final String categoryId;
+  final String? categoryId;
   const EntryItem({
     required this.id,
     required this.entryId,
     required this.name,
     required this.amount,
-    required this.categoryId,
+    this.categoryId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1305,7 +1399,9 @@ class EntryItem extends DataClass implements Insertable<EntryItem> {
     map['entry_id'] = Variable<String>(entryId);
     map['name'] = Variable<String>(name);
     map['amount'] = Variable<int>(amount);
-    map['category_id'] = Variable<String>(categoryId);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
     return map;
   }
 
@@ -1315,7 +1411,9 @@ class EntryItem extends DataClass implements Insertable<EntryItem> {
       entryId: Value(entryId),
       name: Value(name),
       amount: Value(amount),
-      categoryId: Value(categoryId),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
     );
   }
 
@@ -1329,7 +1427,7 @@ class EntryItem extends DataClass implements Insertable<EntryItem> {
       entryId: serializer.fromJson<String>(json['entry_id']),
       name: serializer.fromJson<String>(json['name']),
       amount: serializer.fromJson<int>(json['amount']),
-      categoryId: serializer.fromJson<String>(json['category_id']),
+      categoryId: serializer.fromJson<String?>(json['category_id']),
     );
   }
   @override
@@ -1340,7 +1438,7 @@ class EntryItem extends DataClass implements Insertable<EntryItem> {
       'entry_id': serializer.toJson<String>(entryId),
       'name': serializer.toJson<String>(name),
       'amount': serializer.toJson<int>(amount),
-      'category_id': serializer.toJson<String>(categoryId),
+      'category_id': serializer.toJson<String?>(categoryId),
     };
   }
 
@@ -1349,13 +1447,13 @@ class EntryItem extends DataClass implements Insertable<EntryItem> {
     String? entryId,
     String? name,
     int? amount,
-    String? categoryId,
+    Value<String?> categoryId = const Value.absent(),
   }) => EntryItem(
     id: id ?? this.id,
     entryId: entryId ?? this.entryId,
     name: name ?? this.name,
     amount: amount ?? this.amount,
-    categoryId: categoryId ?? this.categoryId,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
   );
   EntryItem copyWithCompanion(EntryItemsCompanion data) {
     return EntryItem(
@@ -1399,7 +1497,7 @@ class EntryItemsCompanion extends UpdateCompanion<EntryItem> {
   final Value<String> entryId;
   final Value<String> name;
   final Value<int> amount;
-  final Value<String> categoryId;
+  final Value<String?> categoryId;
   final Value<int> rowid;
   const EntryItemsCompanion({
     this.id = const Value.absent(),
@@ -1414,13 +1512,12 @@ class EntryItemsCompanion extends UpdateCompanion<EntryItem> {
     required String entryId,
     required String name,
     required int amount,
-    required String categoryId,
+    this.categoryId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        entryId = Value(entryId),
        name = Value(name),
-       amount = Value(amount),
-       categoryId = Value(categoryId);
+       amount = Value(amount);
   static Insertable<EntryItem> custom({
     Expression<String>? id,
     Expression<String>? entryId,
@@ -1444,7 +1541,7 @@ class EntryItemsCompanion extends UpdateCompanion<EntryItem> {
     Value<String>? entryId,
     Value<String>? name,
     Value<int>? amount,
-    Value<String>? categoryId,
+    Value<String?>? categoryId,
     Value<int>? rowid,
   }) {
     return EntryItemsCompanion(
@@ -1544,7 +1641,7 @@ class LocalChanges extends Table with TableInfo<LocalChanges, LocalChange> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
     $customConstraints:
-        'NOT NULL CHECK (operation IN (\'create\', \'delete\'))',
+        'NOT NULL CHECK (operation IN (\'create\', \'update\', \'delete\'))',
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
@@ -1906,10 +2003,10 @@ class QuickExpensePresets extends Table
   late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
     'category_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL REFERENCES categories(id)',
+    requiredDuringInsert: false,
+    $customConstraints: 'REFERENCES categories(id)',
   );
   @override
   List<GeneratedColumn> get $columns => [
@@ -1965,8 +2062,6 @@ class QuickExpensePresets extends Table
         _categoryIdMeta,
         categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
       );
-    } else if (isInserting) {
-      context.missing(_categoryIdMeta);
     }
     return context;
   }
@@ -1996,7 +2091,7 @@ class QuickExpensePresets extends Table
       categoryId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}category_id'],
-      )!,
+      ),
     );
   }
 
@@ -2015,13 +2110,13 @@ class QuickExpensePreset extends DataClass
   final String name;
   final int amount;
   final String walletId;
-  final String categoryId;
+  final String? categoryId;
   const QuickExpensePreset({
     required this.id,
     required this.name,
     required this.amount,
     required this.walletId,
-    required this.categoryId,
+    this.categoryId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -2030,7 +2125,9 @@ class QuickExpensePreset extends DataClass
     map['name'] = Variable<String>(name);
     map['amount'] = Variable<int>(amount);
     map['wallet_id'] = Variable<String>(walletId);
-    map['category_id'] = Variable<String>(categoryId);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
     return map;
   }
 
@@ -2040,7 +2137,9 @@ class QuickExpensePreset extends DataClass
       name: Value(name),
       amount: Value(amount),
       walletId: Value(walletId),
-      categoryId: Value(categoryId),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
     );
   }
 
@@ -2054,7 +2153,7 @@ class QuickExpensePreset extends DataClass
       name: serializer.fromJson<String>(json['name']),
       amount: serializer.fromJson<int>(json['amount']),
       walletId: serializer.fromJson<String>(json['wallet_id']),
-      categoryId: serializer.fromJson<String>(json['category_id']),
+      categoryId: serializer.fromJson<String?>(json['category_id']),
     );
   }
   @override
@@ -2065,7 +2164,7 @@ class QuickExpensePreset extends DataClass
       'name': serializer.toJson<String>(name),
       'amount': serializer.toJson<int>(amount),
       'wallet_id': serializer.toJson<String>(walletId),
-      'category_id': serializer.toJson<String>(categoryId),
+      'category_id': serializer.toJson<String?>(categoryId),
     };
   }
 
@@ -2074,13 +2173,13 @@ class QuickExpensePreset extends DataClass
     String? name,
     int? amount,
     String? walletId,
-    String? categoryId,
+    Value<String?> categoryId = const Value.absent(),
   }) => QuickExpensePreset(
     id: id ?? this.id,
     name: name ?? this.name,
     amount: amount ?? this.amount,
     walletId: walletId ?? this.walletId,
-    categoryId: categoryId ?? this.categoryId,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
   );
   QuickExpensePreset copyWithCompanion(QuickExpensePresetsCompanion data) {
     return QuickExpensePreset(
@@ -2124,7 +2223,7 @@ class QuickExpensePresetsCompanion extends UpdateCompanion<QuickExpensePreset> {
   final Value<String> name;
   final Value<int> amount;
   final Value<String> walletId;
-  final Value<String> categoryId;
+  final Value<String?> categoryId;
   final Value<int> rowid;
   const QuickExpensePresetsCompanion({
     this.id = const Value.absent(),
@@ -2139,13 +2238,12 @@ class QuickExpensePresetsCompanion extends UpdateCompanion<QuickExpensePreset> {
     required String name,
     required int amount,
     required String walletId,
-    required String categoryId,
+    this.categoryId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
        amount = Value(amount),
-       walletId = Value(walletId),
-       categoryId = Value(categoryId);
+       walletId = Value(walletId);
   static Insertable<QuickExpensePreset> custom({
     Expression<String>? id,
     Expression<String>? name,
@@ -2169,7 +2267,7 @@ class QuickExpensePresetsCompanion extends UpdateCompanion<QuickExpensePreset> {
     Value<String>? name,
     Value<int>? amount,
     Value<String>? walletId,
-    Value<String>? categoryId,
+    Value<String?>? categoryId,
     Value<int>? rowid,
   }) {
     return QuickExpensePresetsCompanion(
@@ -2220,6 +2318,216 @@ class QuickExpensePresetsCompanion extends UpdateCompanion<QuickExpensePreset> {
   }
 }
 
+class AppSettings extends Table with TableInfo<AppSettings, AppSetting> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  AppSettings(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL PRIMARY KEY',
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL',
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'app_settings';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AppSetting> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  AppSetting map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AppSetting(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  AppSettings createAlias(String alias) {
+    return AppSettings(attachedDatabase, alias);
+  }
+
+  @override
+  bool get dontWriteConstraints => true;
+}
+
+class AppSetting extends DataClass implements Insertable<AppSetting> {
+  final String key;
+  final String value;
+  const AppSetting({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    return map;
+  }
+
+  AppSettingsCompanion toCompanion(bool nullToAbsent) {
+    return AppSettingsCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory AppSetting.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AppSetting(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+    };
+  }
+
+  AppSetting copyWith({String? key, String? value}) =>
+      AppSetting(key: key ?? this.key, value: value ?? this.value);
+  AppSetting copyWithCompanion(AppSettingsCompanion data) {
+    return AppSetting(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSetting(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AppSetting &&
+          other.key == this.key &&
+          other.value == this.value);
+}
+
+class AppSettingsCompanion extends UpdateCompanion<AppSetting> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<int> rowid;
+  const AppSettingsCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AppSettingsCompanion.insert({
+    required String key,
+    required String value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<AppSetting> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AppSettingsCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<int>? rowid,
+  }) {
+    return AppSettingsCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AppSettingsCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2239,6 +2547,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final QuickExpensePresets quickExpensePresets = QuickExpensePresets(
     this,
   );
+  late final AppSettings appSettings = AppSettings(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2252,6 +2561,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     itemsByEntry,
     localChanges,
     quickExpensePresets,
+    appSettings,
   ];
 }
 
@@ -2259,12 +2569,14 @@ typedef $WalletsCreateCompanionBuilder = WalletsCompanion Function({
   required String id,
   required String name,
   Value<String> currency,
+  Value<int> archived,
   Value<int> rowid,
 });
 typedef $WalletsUpdateCompanionBuilder = WalletsCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<String> currency,
+  Value<int> archived,
   Value<int> rowid,
 });
 
@@ -2317,6 +2629,11 @@ class $WalletsFilterComposer extends Composer<_$AppDatabase, Wallets> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<int> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> quickExpensePresetsRefs(
     Expression<bool> Function($QuickExpensePresetsFilterComposer f) f,
   ) {
@@ -2365,6 +2682,11 @@ class $WalletsOrderingComposer extends Composer<_$AppDatabase, Wallets> {
     column: $table.currency,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $WalletsAnnotationComposer extends Composer<_$AppDatabase, Wallets> {
@@ -2383,6 +2705,9 @@ class $WalletsAnnotationComposer extends Composer<_$AppDatabase, Wallets> {
 
   GeneratedColumn<String> get currency =>
       $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<int> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
 
   Expression<T> quickExpensePresetsRefs<T extends Object>(
     Expression<T> Function($QuickExpensePresetsAnnotationComposer a) f,
@@ -2441,11 +2766,13 @@ class $WalletsTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String> currency = const Value.absent(),
+                Value<int> archived = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WalletsCompanion(
                 id: id,
                 name: name,
                 currency: currency,
+                archived: archived,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2453,11 +2780,13 @@ class $WalletsTableManager
                 required String id,
                 required String name,
                 Value<String> currency = const Value.absent(),
+                Value<int> archived = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WalletsCompanion.insert(
                 id: id,
                 name: name,
                 currency: currency,
+                archived: archived,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -2523,6 +2852,7 @@ typedef $CategoriesCreateCompanionBuilder = CategoriesCompanion Function({
   required String name,
   required String kind,
   Value<String?> parentId,
+  Value<int> archived,
   Value<int> rowid,
 });
 typedef $CategoriesUpdateCompanionBuilder = CategoriesCompanion Function({
@@ -2530,6 +2860,7 @@ typedef $CategoriesUpdateCompanionBuilder = CategoriesCompanion Function({
   Value<String> name,
   Value<String> kind,
   Value<String?> parentId,
+  Value<int> archived,
   Value<int> rowid,
 });
 
@@ -2615,6 +2946,11 @@ class $CategoriesFilterComposer extends Composer<_$AppDatabase, Categories> {
 
   ColumnFilters<String> get kind => $composableBuilder(
     column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get archived => $composableBuilder(
+    column: $table.archived,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2715,6 +3051,11 @@ class $CategoriesOrderingComposer extends Composer<_$AppDatabase, Categories> {
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get archived => $composableBuilder(
+    column: $table.archived,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $CategoriesOrderingComposer get parentId {
     final $CategoriesOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2756,6 +3097,9 @@ class $CategoriesAnnotationComposer
 
   GeneratedColumn<String> get kind =>
       $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get archived =>
+      $composableBuilder(column: $table.archived, builder: (column) => column);
 
   $CategoriesAnnotationComposer get parentId {
     final $CategoriesAnnotationComposer composer = $composerBuilder(
@@ -2867,12 +3211,14 @@ class $CategoriesTableManager
                 Value<String> name = const Value.absent(),
                 Value<String> kind = const Value.absent(),
                 Value<String?> parentId = const Value.absent(),
+                Value<int> archived = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CategoriesCompanion(
                 id: id,
                 name: name,
                 kind: kind,
                 parentId: parentId,
+                archived: archived,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2881,12 +3227,14 @@ class $CategoriesTableManager
                 required String name,
                 required String kind,
                 Value<String?> parentId = const Value.absent(),
+                Value<int> archived = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CategoriesCompanion.insert(
                 id: id,
                 name: name,
                 kind: kind,
                 parentId: parentId,
+                archived: archived,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -3582,7 +3930,7 @@ typedef $EntryItemsCreateCompanionBuilder = EntryItemsCompanion Function({
   required String entryId,
   required String name,
   required int amount,
-  required String categoryId,
+  Value<String?> categoryId,
   Value<int> rowid,
 });
 typedef $EntryItemsUpdateCompanionBuilder = EntryItemsCompanion Function({
@@ -3590,7 +3938,7 @@ typedef $EntryItemsUpdateCompanionBuilder = EntryItemsCompanion Function({
   Value<String> entryId,
   Value<String> name,
   Value<int> amount,
-  Value<String> categoryId,
+  Value<String?> categoryId,
   Value<int> rowid,
 });
 
@@ -3618,9 +3966,9 @@ final class $EntryItemsReferences
   static Categories _categoryIdTable(_$AppDatabase db) =>
       db.categories.createAlias('entry_items__category_id__categories__id');
 
-  $CategoriesProcessedTableManager get categoryId {
-    final $_column = $_itemColumn<String>('category_id')!;
-
+  $CategoriesProcessedTableManager? get categoryId {
+    final $_column = $_itemColumn<String>('category_id');
+    if ($_column == null) return null;
     final manager = $CategoriesTableManager(
       $_db,
       $_db.categories,
@@ -3870,7 +4218,7 @@ class $EntryItemsTableManager
                 Value<String> entryId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> amount = const Value.absent(),
-                Value<String> categoryId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntryItemsCompanion(
                 id: id,
@@ -3886,7 +4234,7 @@ class $EntryItemsTableManager
                 required String entryId,
                 required String name,
                 required int amount,
-                required String categoryId,
+                Value<String?> categoryId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => EntryItemsCompanion.insert(
                 id: id,
@@ -4180,7 +4528,7 @@ typedef $QuickExpensePresetsCreateCompanionBuilder =
       required String name,
       required int amount,
       required String walletId,
-      required String categoryId,
+      Value<String?> categoryId,
       Value<int> rowid,
     });
 typedef $QuickExpensePresetsUpdateCompanionBuilder =
@@ -4189,7 +4537,7 @@ typedef $QuickExpensePresetsUpdateCompanionBuilder =
       Value<String> name,
       Value<int> amount,
       Value<String> walletId,
-      Value<String> categoryId,
+      Value<String?> categoryId,
       Value<int> rowid,
     });
 
@@ -4222,9 +4570,9 @@ final class $QuickExpensePresetsReferences
   static Categories _categoryIdTable(_$AppDatabase db) => db.categories
       .createAlias('quick_expense_presets__category_id__categories__id');
 
-  $CategoriesProcessedTableManager get categoryId {
-    final $_column = $_itemColumn<String>('category_id')!;
-
+  $CategoriesProcessedTableManager? get categoryId {
+    final $_column = $_itemColumn<String>('category_id');
+    if ($_column == null) return null;
     final manager = $CategoriesTableManager(
       $_db,
       $_db.categories,
@@ -4476,7 +4824,7 @@ class $QuickExpensePresetsTableManager
                 Value<String> name = const Value.absent(),
                 Value<int> amount = const Value.absent(),
                 Value<String> walletId = const Value.absent(),
-                Value<String> categoryId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QuickExpensePresetsCompanion(
                 id: id,
@@ -4492,7 +4840,7 @@ class $QuickExpensePresetsTableManager
                 required String name,
                 required int amount,
                 required String walletId,
-                required String categoryId,
+                Value<String?> categoryId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => QuickExpensePresetsCompanion.insert(
                 id: id,
@@ -4578,6 +4926,144 @@ typedef $QuickExpensePresetsProcessedTableManager =
       QuickExpensePreset,
       PrefetchHooks Function({bool walletId, bool categoryId})
     >;
+typedef $AppSettingsCreateCompanionBuilder = AppSettingsCompanion Function({
+  required String key,
+  required String value,
+  Value<int> rowid,
+});
+typedef $AppSettingsUpdateCompanionBuilder = AppSettingsCompanion Function({
+  Value<String> key,
+  Value<String> value,
+  Value<int> rowid,
+});
+
+class $AppSettingsFilterComposer extends Composer<_$AppDatabase, AppSettings> {
+  $AppSettingsFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $AppSettingsOrderingComposer
+    extends Composer<_$AppDatabase, AppSettings> {
+  $AppSettingsOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $AppSettingsAnnotationComposer
+    extends Composer<_$AppDatabase, AppSettings> {
+  $AppSettingsAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $AppSettingsTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          AppSettings,
+          AppSetting,
+          $AppSettingsFilterComposer,
+          $AppSettingsOrderingComposer,
+          $AppSettingsAnnotationComposer,
+          $AppSettingsCreateCompanionBuilder,
+          $AppSettingsUpdateCompanionBuilder,
+          (AppSetting, BaseReferences<_$AppDatabase, AppSettings, AppSetting>),
+          AppSetting,
+          PrefetchHooks Function()
+        > {
+  $AppSettingsTableManager(_$AppDatabase db, AppSettings table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $AppSettingsFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $AppSettingsOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $AppSettingsAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<String> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => AppSettingsCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                Value<int> rowid = const Value.absent(),
+              }) => AppSettingsCompanion.insert(
+                key: key,
+                value: value,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<AppSettings, AppSetting>(table),
+                  BaseReferences<_$AppDatabase, AppSettings, AppSetting>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $AppSettingsProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      AppSettings,
+      AppSetting,
+      $AppSettingsFilterComposer,
+      $AppSettingsOrderingComposer,
+      $AppSettingsAnnotationComposer,
+      $AppSettingsCreateCompanionBuilder,
+      $AppSettingsUpdateCompanionBuilder,
+      (AppSetting, BaseReferences<_$AppDatabase, AppSettings, AppSetting>),
+      AppSetting,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4592,4 +5078,6 @@ class $AppDatabaseManager {
       $LocalChangesTableManager(_db, _db.localChanges);
   $QuickExpensePresetsTableManager get quickExpensePresets =>
       $QuickExpensePresetsTableManager(_db, _db.quickExpensePresets);
+  $AppSettingsTableManager get appSettings =>
+      $AppSettingsTableManager(_db, _db.appSettings);
 }

@@ -21,7 +21,7 @@ class PresetRepository {
     required String name,
     required int amount,
     required String walletId,
-    required String categoryId,
+    String? categoryId,
   }) async {
     if (name.trim().isEmpty ||
         name.trim().length > 60 ||
@@ -30,15 +30,20 @@ class PresetRepository {
       throw ArgumentError('Enter a name and a positive amount.');
     }
     await db.transaction(() async {
-      final wallet = await (db.select(
-        db.wallets,
-      )..where((w) => w.id.equals(walletId))).getSingleOrNull();
-      final category =
-          await (db.select(db.categories)..where(
-                (c) => c.id.equals(categoryId) & c.kind.equals('expense'),
-              ))
+      final wallet =
+          await (db.select(db.wallets)
+                ..where((w) => w.id.equals(walletId) & w.archived.equals(0)))
               .getSingleOrNull();
-      if (wallet == null || category == null) {
+      final category = categoryId == null
+          ? null
+          : await (db.select(db.categories)..where(
+                  (c) =>
+                      c.id.equals(categoryId) &
+                      c.kind.equals('expense') &
+                      c.archived.equals(0),
+                ))
+                .getSingleOrNull();
+      if (wallet == null || (categoryId != null && category == null)) {
         throw ArgumentError('Choose an existing wallet and expense category.');
       }
       final row = QuickExpensePresetsCompanion.insert(
@@ -46,7 +51,7 @@ class PresetRepository {
         name: name.trim(),
         amount: amount,
         walletId: walletId,
-        categoryId: categoryId,
+        categoryId: Value(categoryId),
       );
       if (id == null) {
         await db.into(db.quickExpensePresets).insert(row);

@@ -8,6 +8,7 @@ import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
 import 'package:money_tracker/features/ledger/domain/ledger.dart';
 import 'package:money_tracker/main.dart';
+import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 
 void main() {
   late AppDatabase db;
@@ -65,6 +66,11 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          preferencesProvider.overrideWith(
+            (ref) => Stream.value(
+              const AppPreferences(sound: false, haptics: false),
+            ),
+          ),
           presetsProvider.overrideWith(
             (ref) => Stream.value([
               const QuickExpensePreset(
@@ -94,21 +100,25 @@ void main() {
   }
 
   testWidgets(
-    'Home is focused; wallet details and month summaries remain accessible',
+    'Home opens on amount entry with directly swappable wallets; reports remain in Insights',
     (tester) async {
       await showDashboard(tester);
+      expect(find.byKey(const ValueKey('keypad-amount')), findsOneWidget);
       expect(find.text('₱850.00'), findsOneWidget);
       expect(find.text('Spending breakdown'), findsNothing);
       expect(find.byTooltip('Previous month'), findsNothing);
-      expect(find.text('₱150.00 today · 1 expense'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('wallet-balances')));
+      await tester.tap(find.byKey(const ValueKey('pay-gcash')));
       await tester.pumpAndSettle();
-      expect(find.text('₱650.00'), findsOneWidget);
-      expect(find.text('₱200.00'), findsWidgets);
-      await tester.tap(find.text('GCash').first);
+      expect(
+        tester
+            .widget<ChoiceChip>(find.byKey(const ValueKey('pay-gcash')))
+            .selected,
+        isTrue,
+      );
+      await tester.tap(find.text('Activity').last);
       await tester.pumpAndSettle();
       expect(find.text('Move money'), findsOneWidget);
-      expect(find.text('Lunch'), findsNothing);
+      expect(find.textContaining('Cash → GCash'), findsOneWidget);
       await tester.tap(find.text('Insights').last);
       await tester.pumpAndSettle();
       expect(find.text('₱850.00'), findsOneWidget);
@@ -127,19 +137,17 @@ void main() {
       await showDashboard(tester, width: width, scale: 2, reduceMotion: true);
       expect(find.text('₱850.00'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.byTooltip('Add transaction'),
+        find.byKey(const ValueKey('keypad-save')),
         120,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView).first,
-              matching: find.byType(Scrollable),
-            )
-            .first,
+        scrollable: find.byType(Scrollable).first,
       );
-      expect(find.byTooltip('Add transaction'), findsOneWidget);
+      expect(find.byKey(const ValueKey('keypad-save')), findsOneWidget);
       expect(tester.takeException(), isNull);
       // Scrolling exposes the rest of the layout at the larger text size.
-      await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(0, -100),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });

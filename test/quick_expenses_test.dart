@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:money_tracker/app/providers.dart';
 import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
 import 'package:money_tracker/main.dart';
+import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 
 void main() {
   testWidgets(
@@ -14,14 +17,27 @@ void main() {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       final ledger = LedgerRepository(db);
       addTearDown(db.close);
-      await tester.runAsync(() => ledger.watch().first);
+      final initial = await tester.runAsync(() => ledger.watch().first);
+      final updates = StreamController<LedgerSnapshot>.broadcast();
+      addTearDown(updates.close);
       tester.view.physicalSize = const Size(390, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [databaseProvider.overrideWithValue(db)],
+          overrides: [
+            ledgerProvider.overrideWith((ref) async* {
+              yield initial!;
+              yield* updates.stream;
+            }),
+            databaseProvider.overrideWithValue(db),
+            preferencesProvider.overrideWith(
+              (ref) => Stream.value(
+                const AppPreferences(sound: false, haptics: false),
+              ),
+            ),
+          ],
           child: const MoneyTrackerApp(),
         ),
       );
@@ -29,6 +45,8 @@ void main() {
       await tester.pumpAndSettle();
       // Allow the shortcuts' independent SQLite watch to deliver its first value.
       await tester.runAsync(() => db.select(db.quickExpensePresets).get());
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Quick presets'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('quick-parking')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('quick-parking')));
@@ -39,19 +57,24 @@ void main() {
             .firstWhere((s) => s.entries.length == 1)
             .timeout(const Duration(seconds: 5)),
       );
+      updates.add(saved!);
       await tester.pumpAndSettle();
-      expect(saved!.balance('cash'), -500);
+      expect(saved.balance('cash'), -500);
       expect(saved.items.single.categoryId, 'transport');
-      expect(find.text('₱5.00 today · 1 expense'), findsOneWidget);
+      expect(find.text('₱5.00'), findsWidgets);
+      await tester.tap(find.byTooltip('Quick presets'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('quick-parking')));
-      await tester.runAsync(
+      final twice = await tester.runAsync(
         () => ledger
             .watch()
             .firstWhere((s) => s.entries.length == 2)
             .timeout(const Duration(seconds: 5)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('₱10.00 today · 2 expenses'), findsOneWidget);
+      updates.add(twice!);
+      await tester.pumpAndSettle();
+      expect(find.text('₱10.00'), findsWidgets);
       await tester.tap(find.text('Undo'));
       final undone = await tester.runAsync(
         () => ledger
@@ -60,8 +83,10 @@ void main() {
             .timeout(const Duration(seconds: 5)),
       );
       await tester.pumpAndSettle();
-      expect(undone!.entries.single.id, saved.entries.single.id);
-      expect(find.text('₱5.00 today · 1 expense'), findsOneWidget);
+      updates.add(undone!);
+      await tester.pumpAndSettle();
+      expect(undone.entries.single.id, saved.entries.single.id);
+      expect(find.text('₱5.00'), findsWidgets);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -87,6 +112,11 @@ void main() {
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
+            preferencesProvider.overrideWith(
+              (ref) => Stream.value(
+                const AppPreferences(sound: false, haptics: false),
+              ),
+            ),
             presetsProvider.overrideWith(
               (ref) => Stream.value(initialPresets!),
             ),
@@ -95,6 +125,8 @@ void main() {
           child: const MoneyTrackerApp(),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Quick presets'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Edit shortcuts'));
       await tester.pumpAndSettle();

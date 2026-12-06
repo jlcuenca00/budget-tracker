@@ -10,6 +10,7 @@ import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
 import 'package:money_tracker/features/ledger/domain/ledger.dart';
 import 'package:money_tracker/main.dart';
+import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -130,6 +131,7 @@ void main() {
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
+            preferencesProvider.overrideWith((ref) => Stream.value(const AppPreferences(sound: false, haptics: false))),
             presetsProvider.overrideWith(
               (ref) => Stream.value([
                 const QuickExpensePreset(

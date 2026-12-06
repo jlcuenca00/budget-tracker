@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../app/theme.dart';
 import '../../../core/money.dart';
 import '../data/database.dart';
 import '../data/ledger_repository.dart';
+import 'saved_actions.dart';
 
 Future<void> showPresetManager(BuildContext context, LedgerSnapshot data) =>
     showModalBottomSheet<void>(
@@ -19,7 +19,8 @@ Future<void> showPresetManager(BuildContext context, LedgerSnapshot data) =>
     );
 
 class QuickExpenses extends ConsumerStatefulWidget {
-  const QuickExpenses({super.key, required this.data});
+  const QuickExpenses({super.key, required this.data, this.onSaved});
+  final void Function(String id, int amount)? onSaved;
   final LedgerSnapshot data;
   @override
   ConsumerState<QuickExpenses> createState() => _QuickExpensesState();
@@ -28,49 +29,43 @@ class QuickExpenses extends ConsumerStatefulWidget {
 class _QuickExpensesState extends ConsumerState<QuickExpenses> {
   bool _busy = false;
 
-  Future<void> _undo(String entryId) async {
-    try {
-      await ref.read(ledgerRepositoryProvider).delete(entryId);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Expense undone')));
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Could not undo. Try again.'),
-          action: SnackBarAction(
-            label: 'Retry',
-            onPressed: () => _undo(entryId),
-          ),
-        ),
-      );
-    }
-  }
-
   Future<void> _use(QuickExpensePreset preset) async {
     if (_busy) return;
     setState(() => _busy = true);
+    final repository = ref.read(ledgerRepositoryProvider);
+    final routeContext = Navigator.of(context).context;
+    final messenger = ScaffoldMessenger.of(context);
     try {
       final id = await ref.read(presetRepositoryProvider).use(preset.id);
+      widget.onSaved?.call(id, preset.amount);
       if (!mounted) return;
-      final messenger = ScaffoldMessenger.of(context);
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(
         SnackBar(
-          content: Text(
-            '${preset.name} · ${Money.format(preset.amount)} saved',
+          content: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${preset.name} · ${Money.format(preset.amount)} saved',
+                ),
+              ),
+              TextButton(
+                onPressed: () => editSavedEntry(routeContext, repository, id),
+                child: const Text('Edit'),
+              ),
+            ],
           ),
-          duration: const Duration(seconds: 6),
-          action: SnackBarAction(label: 'Undo', onPressed: () => _undo(id)),
+          duration: Duration(seconds: 6),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () => undoSavedEntry(messenger, repository, id),
+          ),
         ),
       );
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Expense was not saved. Please try again.'),
-          ),
+          SnackBar(content: Text('Expense was not saved. Please try again.')),
         );
       }
     } finally {
@@ -91,28 +86,28 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 12,
             children: [
-              const Text(
+              Text(
                 'Quick expense',
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
               TextButton(
                 onPressed: () => showPresetManager(context, widget.data),
-                child: const Text('Edit shortcuts'),
+                child: Text('Edit shortcuts'),
               ),
             ],
           ),
         ),
         presets.when(
-          loading: () => const Text('Loading shortcuts…'),
+          loading: () => Text('Loading shortcuts…'),
           error: (_, _) => TextButton(
             onPressed: () => ref.invalidate(presetsProvider),
-            child: const Text('Retry shortcuts'),
+            child: Text('Retry shortcuts'),
           ),
           data: (items) => items.isEmpty
               ? OutlinedButton.icon(
                   onPressed: () => showPresetManager(context, widget.data),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Create a shortcut'),
+                  icon: Icon(Icons.add),
+                  label: Text('Create a shortcut'),
                 )
               : SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
@@ -120,7 +115,7 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
                     children: [
                       for (final preset in items)
                         Padding(
-                          padding: const EdgeInsets.only(right: 10),
+                          padding: EdgeInsets.only(right: 10),
                           child: Semantics(
                             button: true,
                             enabled: !_busy,
@@ -132,9 +127,13 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
                               key: ValueKey('quick-${preset.id}'),
                               onPressed: _busy ? null : () => _use(preset),
                               style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.peach,
-                                foregroundColor: AppColors.ink,
-                                padding: const EdgeInsets.symmetric(
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .tertiaryContainer,
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .onSurface,
+                                padding: EdgeInsets.symmetric(
                                   horizontal: 18,
                                   vertical: 12,
                                 ),
@@ -145,7 +144,7 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
                                 children: [
                                   Text(
                                     '${preset.name} · ${Money.format(preset.amount)}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -155,7 +154,7 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
                                           (w) => w.id == preset.walletId,
                                         )
                                         .name,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w400,
                                     ),
@@ -187,15 +186,15 @@ class _PresetManager extends ConsumerWidget {
       context: context,
       builder: (c) => AlertDialog(
         title: Text('Remove ${preset.name}?'),
-        content: const Text('Existing expenses stay in your history.'),
+        content: Text('Existing expenses stay in your history.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(c, true),
-            child: const Text('Remove'),
+            child: Text('Remove'),
           ),
         ],
       ),
@@ -205,9 +204,9 @@ class _PresetManager extends ConsumerWidget {
       await ref.read(presetRepositoryProvider).remove(preset.id);
     } catch (_) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not remove shortcut.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Could not remove shortcut.')));
       }
     }
   }
@@ -216,10 +215,10 @@ class _PresetManager extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Column(
     children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 8, 0),
+        padding: EdgeInsets.fromLTRB(20, 12, 8, 0),
         child: Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Text(
                 'Expense shortcuts',
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
@@ -228,12 +227,12 @@ class _PresetManager extends ConsumerWidget {
             IconButton(
               tooltip: 'Close shortcuts',
               onPressed: () => Navigator.pop(context),
-              icon: const Icon(Icons.close),
+              icon: Icon(Icons.close),
             ),
           ],
         ),
       ),
-      const Padding(
+      Padding(
         padding: EdgeInsets.symmetric(horizontal: 20),
         child: Text('Set it up once. Tap it on Home to record an expense.'),
       ),
@@ -241,18 +240,18 @@ class _PresetManager extends ConsumerWidget {
         child: ref
             .watch(presetsProvider)
             .when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => Center(child: CircularProgressIndicator()),
               error: (_, _) => Center(
                 child: TextButton(
                   onPressed: () => ref.invalidate(presetsProvider),
-                  child: const Text('Retry'),
+                  child: Text('Retry'),
                 ),
               ),
               data: (items) => ListView(
-                padding: const EdgeInsets.all(12),
+                padding: EdgeInsets.all(12),
                 children: [
                   if (items.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.all(20),
                       child: Text('No shortcuts yet.'),
                     ),
@@ -262,13 +261,13 @@ class _PresetManager extends ConsumerWidget {
                         '${preset.name} · ${Money.format(preset.amount)}',
                       ),
                       subtitle: Text(
-                        '${data.wallets.firstWhere((w) => w.id == preset.walletId).name} · ${data.categories.firstWhere((c) => c.id == preset.categoryId).name}',
+                        '${data.wallets.firstWhere((w) => w.id == preset.walletId).name} · ${data.categories.where((c) => c.id == preset.categoryId).firstOrNull?.name ?? 'No category'}',
                       ),
                       onTap: () => _editPreset(context, data, preset: preset),
                       trailing: IconButton(
                         tooltip: 'Remove ${preset.name}',
                         onPressed: () => _remove(context, ref, preset),
-                        icon: const Icon(Icons.delete_outline),
+                        icon: Icon(Icons.delete_outline),
                       ),
                     ),
                 ],
@@ -278,11 +277,11 @@ class _PresetManager extends ConsumerWidget {
       SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: EdgeInsets.all(20),
           child: FilledButton.icon(
             onPressed: () => _editPreset(context, data),
-            icon: const Icon(Icons.add),
-            label: const Text('New shortcut'),
+            icon: Icon(Icons.add),
+            label: Text('New shortcut'),
           ),
         ),
       ),
@@ -314,8 +313,11 @@ class _PresetEditorState extends ConsumerState<_PresetEditor> {
         ? ''
         : '${widget.preset!.amount ~/ 100}.${(widget.preset!.amount % 100).toString().padLeft(2, '0')}',
   );
-  late String _wallet = widget.preset?.walletId ?? 'cash';
-  late String _category = widget.preset?.categoryId ?? 'transport';
+  late String _wallet =
+      widget.preset?.walletId ??
+      widget.data.activeWallets.firstOrNull?.id ??
+      '';
+  late String _category = widget.preset?.categoryId ?? '';
   bool _saving = false;
   String? _error;
   @override
@@ -339,7 +341,7 @@ class _PresetEditorState extends ConsumerState<_PresetEditor> {
             name: _name.text,
             amount: Money.parse(_amount.text),
             walletId: _wallet,
-            categoryId: _category,
+            categoryId: _category.isEmpty ? null : _category,
           );
       if (mounted) Navigator.pop(context);
     } catch (_) {
@@ -365,61 +367,64 @@ class _PresetEditorState extends ConsumerState<_PresetEditor> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
-                key: const ValueKey('preset-name'),
+                key: ValueKey('preset-name'),
                 controller: _name,
                 maxLength: 60,
                 enabled: !_saving,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Name',
                   hintText: 'Parking',
                 ),
               ),
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               TextField(
-                key: const ValueKey('preset-amount'),
+                key: ValueKey('preset-amount'),
                 controller: _amount,
                 enabled: !_saving,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: const InputDecoration(
+                keyboardType: TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
                   labelText: 'Amount',
                   prefixText: '₱ ',
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: _wallet,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Pay from'),
-                items: widget.data.wallets
+                decoration: InputDecoration(labelText: 'Pay from'),
+                items: widget.data.activeWallets
                     .map(
                       (w) => DropdownMenuItem(value: w.id, child: Text(w.name)),
                     )
                     .toList(),
                 onChanged: _saving ? null : (v) => setState(() => _wallet = v!),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               DropdownButtonFormField<String>(
                 initialValue: _category,
                 isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Category'),
-                items: widget.data.categories
-                    .where((c) => c.kind == 'expense')
-                    .map(
-                      (c) => DropdownMenuItem(value: c.id, child: Text(c.name)),
-                    )
-                    .toList(),
+                decoration: InputDecoration(labelText: 'Category'),
+                items: [
+                  DropdownMenuItem(value: '', child: Text('No category')),
+                  ...widget.data.activeCategories
+                      .where((c) => c.kind == 'expense')
+                      .map(
+                        (c) =>
+                            DropdownMenuItem(value: c.id, child: Text(c.name)),
+                      ),
+                ],
                 onChanged: _saving
                     ? null
                     : (v) => setState(() => _category = v!),
               ),
               if (_error != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 12),
+                  padding: EdgeInsets.only(top: 12),
                   child: Text(
                     _error!,
-                    style: const TextStyle(color: AppColors.expense),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ),
             ],
@@ -429,7 +434,7 @@ class _PresetEditorState extends ConsumerState<_PresetEditor> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text('Cancel'),
         ),
         FilledButton(
           onPressed: _saving ? null : _save,

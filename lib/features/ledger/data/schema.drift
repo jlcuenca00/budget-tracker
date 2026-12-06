@@ -1,14 +1,16 @@
 CREATE TABLE wallets (
   id TEXT NOT NULL PRIMARY KEY,
   name TEXT NOT NULL,
-  currency TEXT NOT NULL DEFAULT 'PHP' CHECK (currency = 'PHP')
+  currency TEXT NOT NULL DEFAULT 'PHP' CHECK (currency = 'PHP'),
+  archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0,1))
 );
 
 CREATE TABLE categories (
   id TEXT NOT NULL PRIMARY KEY,
   name TEXT NOT NULL,
   kind TEXT NOT NULL CHECK (kind IN ('expense', 'income')),
-  parent_id TEXT REFERENCES categories(id)
+  parent_id TEXT REFERENCES categories(id),
+  archived INTEGER NOT NULL DEFAULT 0 CHECK (archived IN (0,1))
 );
 
 CREATE TABLE entries (
@@ -30,7 +32,7 @@ CREATE TABLE entry_items (
   entry_id TEXT NOT NULL REFERENCES entries(id),
   name TEXT NOT NULL,
   amount INTEGER NOT NULL CHECK (amount > 0),
-  category_id TEXT NOT NULL REFERENCES categories(id)
+  category_id TEXT REFERENCES categories(id)
 );
 
 CREATE INDEX entries_by_date ON entries(occurred_at);
@@ -41,7 +43,7 @@ CREATE TABLE local_changes (
   sequence INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
   mutation_id TEXT NOT NULL UNIQUE,
   entity_id TEXT NOT NULL,
-  operation TEXT NOT NULL CHECK (operation IN ('create', 'delete')),
+  operation TEXT NOT NULL CHECK (operation IN ('create', 'update', 'delete')),
   created_at INTEGER NOT NULL
 );
 
@@ -51,5 +53,10 @@ CREATE TABLE quick_expense_presets (
   name TEXT NOT NULL CHECK (length(trim(name)) BETWEEN 1 AND 60),
   amount INTEGER NOT NULL CHECK (amount > 0 AND amount <= 900000000000000),
   wallet_id TEXT NOT NULL REFERENCES wallets(id),
-  category_id TEXT NOT NULL REFERENCES categories(id)
+  category_id TEXT REFERENCES categories(id)
+);
+
+CREATE TABLE app_settings (
+  "key" TEXT NOT NULL PRIMARY KEY,
+  "value" TEXT NOT NULL
 );

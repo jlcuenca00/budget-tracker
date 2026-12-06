@@ -6,6 +6,7 @@ import 'package:money_tracker/app/providers.dart';
 import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
 import 'package:money_tracker/main.dart';
+import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 
 void main() {
   late AppDatabase db;
@@ -28,6 +29,11 @@ void main() {
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
+            preferencesProvider.overrideWith(
+              (ref) => Stream.value(
+                const AppPreferences(sound: false, haptics: false),
+              ),
+            ),
             presetsProvider.overrideWith(
               (ref) => Stream.value([
                 const QuickExpensePreset(
@@ -47,6 +53,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('₱0.00'), findsWidgets);
       expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Activity').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Add transaction'));
       await tester.pumpAndSettle();
       expect(find.text('Save transaction'), findsOneWidget);
@@ -73,6 +81,11 @@ void main() {
       ProviderScope(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          preferencesProvider.overrideWith(
+            (ref) => Stream.value(
+              const AppPreferences(sound: false, haptics: false),
+            ),
+          ),
           presetsProvider.overrideWith(
             (ref) => Stream.value([
               const QuickExpensePreset(
@@ -89,6 +102,8 @@ void main() {
         child: const MoneyTrackerApp(),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Activity').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add transaction'));
     await tester.pumpAndSettle();
@@ -107,7 +122,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(result!.entries.single.amount, 12550);
-    expect(result.items.single.categoryId, 'food');
+    expect(result.items.single.categoryId, isNull);
     expect(result.balance('cash'), -12550);
     expect(find.text('Save transaction'), findsNothing);
     expect(tester.takeException(), isNull);

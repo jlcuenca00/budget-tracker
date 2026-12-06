@@ -3,14 +3,10 @@ import '../../../core/money.dart';
 enum EntryKind { expense, income, transfer }
 
 class SplitItem {
-  const SplitItem({
-    required this.name,
-    required this.amount,
-    required this.categoryId,
-  });
+  const SplitItem({required this.name, required this.amount, this.categoryId});
   final String name;
   final int amount;
-  final String categoryId;
+  final String? categoryId;
 }
 
 class EntryDraft {

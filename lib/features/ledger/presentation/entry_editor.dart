@@ -4,16 +4,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/money.dart';
 import '../data/ledger_repository.dart';
+import '../data/database.dart';
 import '../domain/ledger.dart';
 
-Future<void> showEntryEditor(BuildContext context, LedgerSnapshot data) =>
-    showDialog<void>(
-      context: context,
-      builder: (_) => EntryEditor(data: data),
-    );
+Future<void> showEntryEditor(
+  BuildContext context,
+  LedgerSnapshot data, {
+  Entry? entry,
+}) => showDialog<void>(
+  context: context,
+  barrierDismissible: false,
+  builder: (_) => EntryEditor(data: data, entry: entry),
+);
 
 class EntryEditor extends ConsumerStatefulWidget {
-  const EntryEditor({super.key, required this.data});
+  const EntryEditor({super.key, required this.data, this.entry});
+  final Entry? entry;
   final LedgerSnapshot data;
   @override
   ConsumerState<EntryEditor> createState() => _EntryEditorState();
@@ -22,7 +28,7 @@ class EntryEditor extends ConsumerStatefulWidget {
 class _ItemInput {
   final name = TextEditingController();
   final amount = TextEditingController();
-  String category = 'food';
+  String category = '';
   void dispose() {
     name.dispose();
     amount.dispose();
@@ -36,11 +42,49 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   EntryKind _kind = EntryKind.expense;
   String _wallet = 'cash';
   String _destination = 'gcash';
-  String _category = 'food';
+  String _category = '';
   DateTime _date = DateTime.now();
   bool _itemized = false;
   bool _saving = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    final entry = widget.entry;
+    _wallet =
+        entry?.walletId ?? widget.data.activeWallets.firstOrNull?.id ?? '';
+    _destination =
+        entry?.destinationId ??
+        widget.data.activeWallets
+            .where((w) => w.id != _wallet)
+            .firstOrNull
+            ?.id ??
+        '';
+    if (entry != null) {
+      _kind = EntryKind.values.firstWhere((k) => k.name == entry.kind);
+      _title.text = entry.title;
+      _amount.text =
+          '${entry.amount ~/ 100}.${(entry.amount % 100).toString().padLeft(2, '0')}';
+      _date = DateTime.fromMillisecondsSinceEpoch(entry.occurredAt);
+      final items = widget.data.items
+          .where((i) => i.entryId == entry.id)
+          .toList();
+      _category = items.firstOrNull?.categoryId ?? '';
+      _itemized =
+          items.length > 1 ||
+          (items.isNotEmpty && items.first.name != entry.title);
+      for (final item in items) {
+        _items.add(
+          _ItemInput()
+            ..name.text = item.name
+            ..amount.text =
+                '${item.amount ~/ 100}.${(item.amount % 100).toString().padLeft(2, '0')}'
+            ..category = item.categoryId ?? '',
+        );
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -53,6 +97,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     setState(() {
       _error = null;
       _saving = true;
@@ -66,33 +111,35 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                   (i) => SplitItem(
                     name: i.name.text,
                     amount: Money.parse(i.amount.text),
-                    categoryId: i.category,
+                    categoryId: i.category.isEmpty ? null : i.category,
                   ),
                 )
                 .toList()
           : [
               SplitItem(
-                name: _title.text,
+                name: _title.text.trim().isEmpty ? _kind.name : _title.text,
                 amount: Money.parse(_amount.text),
-                categoryId: _category,
+                categoryId: _category.isEmpty ? null : _category,
               ),
             ];
       final amount = _itemized && _kind != EntryKind.transfer
           ? split.fold<int>(0, (sum, i) => sum + i.amount)
           : Money.parse(_amount.text);
-      await ref
-          .read(ledgerRepositoryProvider)
-          .create(
-            EntryDraft(
-              kind: _kind,
-              walletId: _wallet,
-              destinationId: _kind == EntryKind.transfer ? _destination : null,
-              amount: amount,
-              title: _title.text,
-              occurredAt: _date,
-              items: split,
-            ),
-          );
+      final draft = EntryDraft(
+        kind: _kind,
+        walletId: _wallet,
+        destinationId: _kind == EntryKind.transfer ? _destination : null,
+        amount: amount,
+        title: _title.text.trim().isEmpty ? _kind.name : _title.text,
+        occurredAt: _date,
+        items: split,
+      );
+      final repository = ref.read(ledgerRepositoryProvider);
+      if (widget.entry == null) {
+        await repository.create(draft);
+      } else {
+        await repository.update(widget.entry!.id, draft);
+      }
       if (mounted) Navigator.pop(context);
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -115,11 +162,16 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         key: ValueKey('category-${_kind.name}-$value'),
         initialValue: value,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Category'),
-        items: widget.data.categories
-            .where((c) => c.kind == _kind.name)
-            .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name)))
-            .toList(),
+        decoration: const InputDecoration(labelText: 'Category (optional)'),
+        items: [
+          const DropdownMenuItem(value: '', child: Text('No category')),
+          ...widget.data.categories
+              .where(
+                (c) =>
+                    c.kind == _kind.name && (c.archived == 0 || c.id == value),
+              )
+              .map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))),
+        ],
         onChanged: onChanged,
       );
 
@@ -136,9 +188,11 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Add transaction',
+                    widget.entry == null
+                        ? 'Add transaction'
+                        : 'Edit transaction',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.w600),
                   ),
                 ),
@@ -169,9 +223,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                   : (value) => setState(() {
                       _kind = value.first;
                       _itemized = false;
-                      _category = _kind == EntryKind.income
-                          ? 'allowance'
-                          : 'food';
+                      _category = '';
                     }),
             ),
             const SizedBox(height: 20),
@@ -181,7 +233,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
               maxLength: 120,
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
-                labelText: 'Title',
+                labelText: 'Title (optional)',
                 hintText: 'What was it for?',
               ),
             ),
@@ -208,6 +260,12 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                     : 'Wallet',
               ),
               items: widget.data.wallets
+                  .where(
+                    (w) =>
+                        w.archived == 0 ||
+                        w.id == _wallet ||
+                        w.id == _destination,
+                  )
                   .map(
                     (w) => DropdownMenuItem(value: w.id, child: Text(w.name)),
                   )
@@ -220,6 +278,12 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                 initialValue: _destination,
                 decoration: const InputDecoration(labelText: 'To wallet'),
                 items: widget.data.wallets
+                    .where(
+                      (w) =>
+                          w.archived == 0 ||
+                          w.id == _wallet ||
+                          w.id == _destination,
+                    )
                     .map(
                       (w) => DropdownMenuItem(value: w.id, child: Text(w.name)),
                     )

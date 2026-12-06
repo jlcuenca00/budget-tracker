@@ -5,6 +5,7 @@ plugins {
 }
 
 android {
+    androidResources { noCompress += "wav" }
     namespace = "dev.jcuenca.money_tracker"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion

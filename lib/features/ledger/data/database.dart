@@ -23,13 +23,28 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
-      if (from < 2) await m.createTable(quickExpensePresets);
+      await customStatement('PRAGMA foreign_keys = OFF');
+      await transaction(() async {
+        if (from < 2) await m.createTable(quickExpensePresets);
+        if (from < 3) {
+          await m.addColumn(wallets, wallets.archived);
+          await m.addColumn(categories, categories.archived);
+          await m.alterTable(TableMigration(entryItems));
+          await m.alterTable(TableMigration(quickExpensePresets));
+          await m.alterTable(TableMigration(localChanges));
+          await m.createTable(appSettings);
+        }
+        final errors = await customSelect('PRAGMA foreign_key_check').get();
+        if (errors.isNotEmpty) {
+          throw StateError('Database upgrade has invalid references.');
+        }
+      });
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -71,7 +86,7 @@ class AppDatabase extends _$AppDatabase {
               name: 'Parking',
               amount: 500,
               walletId: 'cash',
-              categoryId: 'transport',
+              categoryId: const Value('transport'),
             ),
             mode: InsertMode.insertOrIgnore,
           );
