@@ -125,6 +125,21 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
     }
   }
 
+  final _keyWidgets = <String, ({bool enabled, Widget widget})>{};
+
+  Widget _digitKey(String label, bool enabled) {
+    final cached = _keyWidgets[label];
+    if (cached != null && cached.enabled == enabled) return cached.widget;
+    final key = _Key(
+      label: label,
+      enabled: enabled,
+      press: () => _press(label),
+      clear: label == 'backspace' ? () => _press('C') : null,
+    );
+    _keyWidgets[label] = (enabled: enabled, widget: key);
+    return key;
+  }
+
   void _press(String key) {
     if (_saving) {
       return;
@@ -495,7 +510,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
               ),
             ),
             SizedBox(
-              height: 80 * math.min(scale, 1.8),
+              height: 96 * math.min(scale, 1.8),
               child: Row(
                 children: [
                   SizedBox(
@@ -556,41 +571,45 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        if (presets.isEmpty)
-                          SizedBox.square(
-                            dimension: 80 * math.min(scale, 1.8),
-                            child: IconButton.outlined(
-                              tooltip: 'Add expense shortcut',
-                              style: IconButton.styleFrom(
-                                shape: const CircleBorder(),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: 8,
+                          children: [
+                            if (presets.isEmpty)
+                              SizedBox.square(
+                                dimension: 80 * math.min(scale, 1.8),
+                                child: IconButton.outlined(
+                                  tooltip: 'Add expense shortcut',
+                                  style: IconButton.styleFrom(
+                                    shape: const CircleBorder(),
+                                  ),
+                                  onPressed: busy ? null : _presets,
+                                  icon: const Icon(Icons.bolt_rounded),
+                                ),
                               ),
-                              onPressed: busy ? null : _presets,
-                              icon: const Icon(Icons.bolt_rounded),
-                            ),
-                          ),
-                        for (final preset in presets)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: SizedBox.square(
-                              dimension: 80 * math.min(scale, 1.8),
-                              child: _PresetCircle(
-                                preset: preset,
-                                wallet:
-                                    data.wallets
-                                        .where((w) => w.id == preset.walletId)
-                                        .firstOrNull
-                                        ?.name ??
-                                    'Unavailable',
-                                onPressed: busy
-                                    ? null
-                                    : () => _usePreset(preset),
+                            for (final preset in presets)
+                              SizedBox.square(
+                                dimension: 80 * math.min(scale, 1.8),
+                                child: _PresetCircle(
+                                  preset: preset,
+                                  wallet:
+                                      data.wallets
+                                          .where((w) => w.id == preset.walletId)
+                                          .firstOrNull
+                                          ?.name ??
+                                      'Unavailable',
+                                  onPressed: busy
+                                      ? null
+                                      : () => _usePreset(preset),
+                                ),
                               ),
-                            ),
-                          ),
-                      ],
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -665,37 +684,15 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                             child: Row(
                               children: [
                                 for (final key in row)
-                                  Expanded(
-                                    child: _Key(
-                                      label: key,
-                                      enabled: !busy,
-                                      scale: scale,
-                                      press: () => _press(key),
-                                    ),
-                                  ),
+                                  Expanded(child: _digitKey(key, !busy)),
                               ],
                             ),
                           ),
                         Expanded(
                           child: Row(
                             children: [
-                              Expanded(
-                                flex: 2,
-                                child: _Key(
-                                  label: '0',
-                                  enabled: !busy,
-                                  scale: scale,
-                                  press: () => _press('0'),
-                                ),
-                              ),
-                              Expanded(
-                                child: _Key(
-                                  label: '.',
-                                  enabled: !busy,
-                                  scale: scale,
-                                  press: () => _press('.'),
-                                ),
-                              ),
+                              Expanded(flex: 2, child: _digitKey('0', !busy)),
+                              Expanded(child: _digitKey('.', !busy)),
                             ],
                           ),
                         ),
@@ -706,15 +703,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: _Key(
-                            label: 'backspace',
-                            enabled: !busy,
-                            scale: scale,
-                            press: () => _press('backspace'),
-                            clear: () => _press('C'),
-                          ),
-                        ),
+                        Expanded(child: _digitKey('backspace', !busy)),
                         Expanded(
                           flex: 3,
                           child: Padding(
@@ -771,64 +760,45 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
   }
 }
 
-class _Key extends StatefulWidget {
+class _Key extends StatelessWidget {
   const _Key({
     required this.label,
     required this.enabled,
-    required this.scale,
     required this.press,
     this.clear,
   });
   final String label;
   final bool enabled;
-  final double scale;
   final VoidCallback press;
   final VoidCallback? clear;
-
-  @override
-  State<_Key> createState() => _KeyState();
-}
-
-class _KeyState extends State<_Key> {
-  bool _pressed = false;
 
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(4),
     child: RepaintBoundary(
-      key: ValueKey('paint-key-${widget.label}'),
-      child: AnimatedScale(
-        scale: _pressed ? 0.96 : 1,
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 75),
-        curve: Curves.easeOutCubic,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: ValueKey('key-${widget.label}'),
-            borderRadius: BorderRadius.circular(32),
-            enableFeedback: false,
-            onTap: widget.enabled ? widget.press : null,
-            onLongPress: widget.enabled ? widget.clear : null,
-            onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
-            child: Semantics(
-              label: widget.label == 'backspace'
-                  ? 'Backspace; hold to clear'
-                  : widget.label,
-              button: true,
-              excludeSemantics: true,
-              child: Center(
-                child: widget.label == 'backspace'
-                    ? const Icon(Icons.backspace_outlined, size: 26)
-                    : Text(
-                        widget.label,
-                        style: const TextStyle(
-                          fontSize: 36,
-                          fontWeight: FontWeight.w500,
-                        ),
+      key: ValueKey('paint-key-$label'),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('key-$label'),
+          borderRadius: BorderRadius.circular(32),
+          enableFeedback: false,
+          onTap: enabled ? press : null,
+          onLongPress: enabled ? clear : null,
+          child: Semantics(
+            label: label == 'backspace' ? 'Backspace; hold to clear' : label,
+            button: true,
+            excludeSemantics: true,
+            child: Center(
+              child: label == 'backspace'
+                  ? const Icon(Icons.backspace_outlined, size: 26)
+                  : Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.w500,
                       ),
-              ),
+                    ),
             ),
           ),
         ),

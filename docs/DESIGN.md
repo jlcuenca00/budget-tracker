@@ -65,3 +65,7 @@ The current Entry no longer has a separate branding/header row or tinted amount-
 ## Compact controls and reference motion · D035–D036
 
 Category is now on the right of the centered amount. Beneath it, the current wallet is a quiet name/icon/chevron selector; opening it reveals choices rather than leaving every wallet on the dashboard. Circular outlined presets beside it retain their name, amount and paying wallet, and remain one-tap expense actions. Additional circles scroll horizontally. This supersedes the earlier wallet-strip/preset-pill descriptions. Key feedback is short and shallow, page/mode movement brisk, and original success pixels smaller and shorter-lived; details and limits are in D036. The supplied reference video informs motion character, not a claim of matching measured FPS.
+
+## Spacing correction · D037–D038
+
+Entry now starts 24px below the safe area. The compact wallet anchors left; the circular shortcut group anchors right, with 8px between circles and no trailing inset beyond the screen padding. An 80px circle occupies a 96px row at default scale. Standard animated ink replaces scaling keypad text. Reuse mobile page children during navigation, invalidating when their displayed data/theme/filters change. See PHONE_PERFORMANCE.md for the unresolved device stutter and optional profiling controls.

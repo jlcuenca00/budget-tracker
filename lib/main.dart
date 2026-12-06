@@ -17,6 +17,7 @@ class MoneyTrackerApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
     title: 'Money Tracker',
     debugShowCheckedModeBanner: false,
+    showPerformanceOverlay: const bool.fromEnvironment('PERF_OVERLAY'),
     theme: buildTheme(),
     darkTheme: buildTheme(dark: true),
     themeMode: switch (ref.watch(

@@ -38,3 +38,25 @@ Current fixture images are audit-preview-390-light.png, audit-preview-390-dark.p
 The later 21-second recording is a reference app, not a trace of this budget tracker's stutter. Observed motion character: immediate numbers, short local touch feedback and localized acknowledgment. Adopt short/shallow transitions rather than trying to infer a frame-rate target from the recording. Current timings: key 75ms/4% scale, mode/dot 140ms, page tap 220ms, success pixels 420ms with a smaller 10% ease-out text pop and 24px travel. The original effect remains repaint-driven and isolated; no delay is added to numeric input or saves. Reduced motion continues to bypass movement. The optional wallet is now a compact selector, category right, and presets circular; these layout choices are separate from native performance verification.
 
 These changes follow Flutter's guidance to keep animated work localized and avoid unnecessary opacity/compositing work. Shortening duration changes cadence; it is not evidence that expensive frames were fixed. The prior phone stutter remains a performance issue until profile timing confirms the result.
+
+## Repeated-stutter retry · D037–D038
+
+The user still reports lag after the reference-motion patch. Treat that as unresolved; shorter transitions were not evidence of a fix. This patch restores the missing 24px top inset and corrects circle alignment separately from performance work. It removes per-key scaling and its extra highlight state, retaining standard ripple feedback. It also reuses the mobile page widget trees across navigation until their ledger/theme/month/search/filter inputs change. The navigation regression checks actual widget identity reuse rather than only a cache's existence.
+
+To show timing graphs immediately, without another dashboard setting:
+
+```powershell
+flutter run --profile -d 34007620e11e --dart-define=PERF_OVERLAY=true
+```
+
+The overlay flag defaults to false. Top graph is raster/rendering; bottom is Dart/UI work. Repeat key taps, saving and page switches separately. A phone trace is still required to identify expensive frames; widget tests do not measure native performance.
+
+The earlier phone startup output selected Impeller/OpenGLES. If the current build still stutters, stop with q and compare the same actions on the same build using the supported alternate-renderer flag:
+
+```powershell
+flutter run --profile -d 34007620e11e --no-enable-impeller --dart-define=PERF_OVERLAY=true
+```
+
+This is an A/B diagnostic, not a confirmed driver issue or permanent project setting. Do not change AndroidManifest renderer defaults without evidence. See [Flutter Impeller guidance](https://docs.flutter.dev/perf/impeller) for the supported switch. Record whether stutter changes and which graph spikes, or export the DevTools performance recording using the earlier steps. Keep financial data intact.
+
+The user subsequently narrowed the lag to key presses before saving. Prioritize that path: key scaling is removed, and digit widget subtrees are retained between amount changes instead of rebuilding every key. Enabled-state changes still update the keys, and live amount/confirm state remain current. Regression coverage checks an untouched key's widget identity during real digit entry, as well as correct amount updates, hold-clear, failed saves and duplicate protection. If the alternate renderer does not help, compare Sound effects and Vibration off versus on during typing to isolate native feedback from UI/raster work; preserve the user's settings afterward. Do not attribute the delay to SQLite or particles when it occurs before saving.

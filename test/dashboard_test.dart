@@ -8,6 +8,7 @@ import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
 import 'package:money_tracker/features/ledger/domain/ledger.dart';
 import 'package:money_tracker/main.dart';
+import 'package:money_tracker/features/ledger/presentation/keypad_home.dart';
 import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 
 void main() {
@@ -141,12 +142,17 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('key-5')));
       await tester.pumpAndSettle();
       expect(find.text('−₱5'), findsOneWidget);
+      final entryWidget = tester.widget(find.byType(KeypadHome));
       final pager = find.byType(PageView);
       await tester.drag(pager, const Offset(330, 0));
       await tester.pumpAndSettle();
       expect(find.text('Move money'), findsOneWidget);
       await tester.tap(find.byTooltip('Entry'));
       await tester.pumpAndSettle();
+      expect(
+        identical(tester.widget(find.byType(KeypadHome)), entryWidget),
+        isTrue,
+      );
       expect(find.text('−₱5'), findsOneWidget);
       await tester.tap(find.text('Income').first);
       await tester.pumpAndSettle();

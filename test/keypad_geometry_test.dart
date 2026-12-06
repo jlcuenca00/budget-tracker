@@ -49,7 +49,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // A held key's animated ink/scale must not repaint its idle neighbor.
+    // A held key's ink must not repaint its idle neighbor.
     final idle = tester.renderObject<RenderRepaintBoundary>(
       find.byKey(const ValueKey('paint-key-8')),
     );
@@ -80,7 +80,22 @@ void main() {
     expect(pictures(active.debugLayer!), isNot(orderedEquals(activePictures)));
     await touch.cancel();
     await tester.pumpAndSettle();
+    final idleKeyWidget = tester.widget(find.byKey(const ValueKey('key-8')));
+    await tester.tap(find.byKey(const ValueKey('key-7')));
+    await tester.pumpAndSettle();
+    expect(find.text('−₱7'), findsOneWidget);
+    expect(
+      identical(
+        tester.widget(find.byKey(const ValueKey('key-8'))),
+        idleKeyWidget,
+      ),
+      isTrue,
+    );
+    await tester.longPress(find.byKey(const ValueKey('key-backspace')));
+    await tester.pumpAndSettle();
     final panel = tester.getRect(find.byKey(const ValueKey('entry-panel')));
+    final topTotal = tester.getRect(find.text('Spent today'));
+    expect(topTotal.top, greaterThanOrEqualTo(24));
     final amount = tester.getRect(find.byKey(const ValueKey('keypad-amount')));
     expect(amount.center.dx, closeTo(panel.center.dx, 0.1));
     expect(find.text('money tracker'), findsNothing);
@@ -105,6 +120,7 @@ void main() {
     final presetButton = find.byKey(const ValueKey('direct-parking'));
     final presetRect = tester.getRect(presetButton);
     expect(presetRect.width, closeTo(presetRect.height, 0.1));
+    expect(presetRect.right, closeTo(panel.right, 0.1));
     expect(
       tester.widget<OutlinedButton>(presetButton).style!.shape!.resolve({}),
       isA<CircleBorder>(),

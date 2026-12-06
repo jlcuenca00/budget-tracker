@@ -148,22 +148,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                         TickerMode(
                                           enabled: _page == page,
                                           child: _KeepPage(
-                                            child: _buildPage(
-                                              data,
-                                              false,
-                                              page,
-                                            ),
+                                            child: _mobilePage(data, page),
                                           ),
                                         ),
                                     ],
                                   ),
                                   TickerMode(
                                     enabled: _page == 2,
-                                    child: _buildPage(data, false, 2),
+                                    child: _mobilePage(data, 2),
                                   ),
                                   TickerMode(
                                     enabled: _page == 4,
-                                    child: _buildPage(data, false, 4),
+                                    child: _mobilePage(data, 4),
                                   ),
                                 ],
                               ),
@@ -291,9 +287,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
+  Object? _mobilePageKey;
+  List<Widget>? _mobilePageWidgets;
+
+  Widget _mobilePage(LedgerSnapshot data, int page) {
+    // Navigation changes ticker/viewport state, not the ledger or filter content.
+    // Retain identical children so switching pages does not rebuild every page.
+    final key = (
+      data,
+      Theme.of(context),
+      _month,
+      _search,
+      _filter,
+      _walletFilter,
+    );
+    if (_mobilePageKey != key) {
+      _mobilePageKey = key;
+      _mobilePageWidgets = [
+        for (var page = 0; page < 5; page++) _buildPage(data, false, page),
+      ];
+    }
+    return _mobilePageWidgets![page];
+  }
+
   Widget _buildPage(LedgerSnapshot data, bool wide, int page) => page == 0
       ? Padding(
-          padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
+          padding: EdgeInsets.fromLTRB(16, 24, 16, 12),
           child: KeypadHome(data: data, menu: _moreMenu(data)),
         )
       : Center(
