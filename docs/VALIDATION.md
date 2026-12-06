@@ -58,3 +58,5 @@ Schema v3, optional categories, atomic transaction editing, wallet/category arch
 Windows user validation: all 35 tests passed at commit 8c5eeb4. Analysis reported four brace-style infos in saved_actions.dart; these are corrected in the follow-up. No fresh analysis run of the brace-only correction is claimed. Native launch remains pending.
 
 Borderless keypad follow-up: added repository coverage for idempotent redo preserving entry ID, creation time, splits and balance. Flutter SDK is absent in the current workspace; tests and analysis for this follow-up have not run. Physical-device review remains required. Previous 35-test result describes the earlier revision only.
+
+Expressive motion follow-up: added page-transition coverage for navigation-only triggering, same-page data rebuilds and reduced motion. Whitespace checks passed. Flutter SDK remains unavailable in this workspace, so the new test and full analysis/suite have not been run. Physical Android frame timing is not verified.

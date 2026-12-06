@@ -520,7 +520,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
             Positioned.fill(child: content),
             if (_burst > 0)
               Positioned(
-                left: 0, right: 0, bottom: 32, height: 140,
+                left: 0, right: 0, bottom: 40, height: 220,
                 child: RepaintBoundary(
                   child: PixelBurst(
                   key: ValueKey(_burst),
@@ -537,7 +537,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
   }
 }
 
-class _Key extends StatelessWidget {
+class _Key extends StatefulWidget {
   const _Key({required this.label, required this.enabled,
     required this.scale, required this.press, this.clear});
   final String label;
@@ -547,21 +547,35 @@ class _Key extends StatelessWidget {
   final VoidCallback? clear;
 
   @override
-  Widget build(BuildContext context) => Material(
+  State<_Key> createState() => _KeyState();
+}
+
+class _KeyState extends State<_Key> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) => AnimatedScale(
+    scale: _pressed ? 0.88 : 1,
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero : const Duration(milliseconds: 110),
+    curve: Curves.easeOutCubic,
+    child: Material(
     color: Colors.transparent,
     child: InkWell(
-      key: ValueKey('key-$label'),
+      key: ValueKey('key-${widget.label}'),
       borderRadius: BorderRadius.circular(32),
       enableFeedback: false,
-      onTap: enabled ? press : null,
-      onLongPress: enabled ? clear : null,
+      onTap: widget.enabled ? widget.press : null,
+      onLongPress: widget.enabled ? widget.clear : null,
+      onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
       child: Semantics(
-        label: label == 'backspace' ? 'Backspace; hold to clear' : label,
+        label: widget.label == 'backspace' ? 'Backspace; hold to clear' : widget.label,
         button: true, excludeSemantics: true,
-        child: Center(child: label == 'backspace'
+        child: Center(child: widget.label == 'backspace'
           ? const Icon(Icons.backspace_outlined, size: 26)
-          : Text(label, style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w500))),
+          : Text(widget.label, style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w500))),
       ),
+    ),
     ),
   );
 }

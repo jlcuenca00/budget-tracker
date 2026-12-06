@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../app/widgets/page_transition.dart';
 import '../../../app/widgets/animated_money.dart';
 import '../../../app/widgets/balance_motif.dart';
 import '../../../core/money.dart';
@@ -88,7 +89,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ],
                           ),
                         ),
-                        data: (data) => _page == 0
+                        data: (data) => PageTransition(
+                          page: _page,
+                          child: _page == 0
                             ? Padding(
                                 padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
                                 child: Column(
@@ -149,6 +152,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   ),
                                 ),
                               ),
+                        ),
                       ),
                     ),
                   ),
