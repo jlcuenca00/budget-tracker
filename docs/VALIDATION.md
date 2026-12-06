@@ -94,3 +94,12 @@ Flutter 3.50.2 / Dart 3.14.2 restored in the new execution environment. Dependen
 - Summary calculations now reuse the same snapshot/day, inactive page tickers pause, and expired effect text resources are disposed. Particle vectors and per-frame paints are reused. These are source/test-verified work reductions, not measured FPS or a guarantee of lag-free device behavior.
 - Actual phone frame timing, native audio/haptics and cold startup remain unverified. Use profile mode on the phone to assess them.
 - Final flutter analyze --no-pub: no issues (13.2s). Dart format checks 39 files with no changes; whitespace checks pass. pubspec.lock SHA-256 remains 6f010e38cc1ee9add1486015a182a6fcc3e458d1863b89555bc76864020101e9.
+
+## Confirm and touchscreen interaction · D032 · 2026-12-06
+
+- SDK: Flutter 3.50.2 / Dart 3.14.2; locked dependencies restored with SHA-256 verification and `flutter pub get --offline --enforce-lockfile`. No dependency/schema/native-code changes.
+- `flutter test --no-pub`: **51 tests passed**. New confirm state tests cover light/dark, shared shape/bounds, release/drag/cancel, edge taps, busy/disabled/re-enable, keyboard focus and Enter. Existing SQLite regression now attempts an immediate double save and verifies one entry; failed save restores the action without clearing input. Expanded geometry regression measures target sizes/gaps, preset drag without saving, page swipe without saving, preserved input, tap-backspace and hold-clear, and management action separation.
+- `FLUTTER_ROOT=/tmp/button-flutter flutter test --no-pub tool/confirm_states_test.dart tool/audit_preview_test.dart --update-goldens`: **5 rendering cases passed**, generating 20 isolated state frames plus three whole-screen previews. Legacy 88×252 fixture confirms Material is full height and pressed clears after release. New full-surface pressed tint, disabled, focus, busy and representative light/dark/narrow renders were visually inspected. Images are widget fixtures, not physical-device captures.
+- `dart format lib test tool`: 42 files, zero changes. Final `flutter analyze --no-pub`: no issues. `git diff --check`: passed.
+- Android entry target guideline and 200% text/reduced-motion checks at 320/390/1440 widths pass in the full suite. Measurements and their viewport are in CONFIRM_TOUCH_FIX.md; no comprehensive accessibility certification or measured reduction in mispresses is claimed.
+- Physical Android profiling, TalkBack, sound/haptics, actual thumb reach and OS-edge interactions remain device checks. No APK was built here. No lag-free claim.

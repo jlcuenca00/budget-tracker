@@ -30,6 +30,7 @@ ThemeData buildTheme({bool dark = false}) {
   );
   return ThemeData(
     useMaterial3: true,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
     textTheme: (dark ? ThemeData.dark() : ThemeData.light()).textTheme.apply(
@@ -56,10 +57,18 @@ ThemeData buildTheme({bool dark = false}) {
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(enableFeedback: false),
+      style: IconButton.styleFrom(
+        enableFeedback: false,
+        minimumSize: const Size(48, 48),
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(enableFeedback: false),
+      style: TextButton.styleFrom(
+        enableFeedback: false,
+        minimumSize: const Size(48, 48),
+        tapTargetSize: MaterialTapTargetSize.padded,
+      ),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: scheme.primaryContainer,

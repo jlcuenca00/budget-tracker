@@ -10,73 +10,144 @@ import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 import 'package:money_tracker/main.dart';
 
 void main() {
-  testWidgets(
-    'mode selection fills its button inside the shared amount panel',
-    (tester) async {
-      final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
-      final data = await tester.runAsync(
-        () => LedgerRepository(db).watch().first,
-      );
-      tester.view.physicalSize = const Size(390, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            databaseProvider.overrideWithValue(db),
-            ledgerProvider.overrideWith((ref) => Stream.value(data!)),
-            presetsProvider.overrideWith(
-              (ref) => Stream.value(const [
-                QuickExpensePreset(
-                  id: 'parking',
-                  name: 'Parking',
-                  amount: 500,
-                  walletId: 'cash',
-                  categoryId: 'transport',
-                ),
-              ]),
-            ),
-            preferencesProvider.overrideWith(
-              (ref) => Stream.value(
-                const AppPreferences(sound: false, haptics: false),
+  testWidgets('mode selection fills its button inside the shared amount panel', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final data = await tester.runAsync(
+      () => LedgerRepository(db).watch().first,
+    );
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          ledgerProvider.overrideWith((ref) => Stream.value(data!)),
+          presetsProvider.overrideWith(
+            (ref) => Stream.value(const [
+              QuickExpensePreset(
+                id: 'parking',
+                name: 'Parking',
+                amount: 500,
+                walletId: 'cash',
+                categoryId: 'transport',
               ),
+            ]),
+          ),
+          preferencesProvider.overrideWith(
+            (ref) => Stream.value(
+              const AppPreferences(sound: false, haptics: false),
             ),
-          ],
-          child: const MoneyTrackerApp(),
-        ),
-      );
+          ),
+        ],
+        child: const MoneyTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final panel = tester.getRect(find.byKey(const ValueKey('entry-panel')));
+    final track = tester.getRect(find.byKey(const ValueKey('mode-track')));
+    expect(panel.contains(track.topLeft), isTrue);
+    expect(panel.contains(track.bottomRight), isTrue);
+    for (final mode in ['expense', 'income']) {
+      await tester.tap(find.byKey(ValueKey('mode-$mode')));
       await tester.pumpAndSettle();
-      final panel = tester.getRect(find.byKey(const ValueKey('entry-panel')));
-      final track = tester.getRect(find.byKey(const ValueKey('mode-track')));
-      expect(panel.contains(track.topLeft), isTrue);
-      expect(panel.contains(track.bottomRight), isTrue);
-      for (final mode in ['expense', 'income']) {
-        await tester.tap(find.byKey(ValueKey('mode-$mode')));
-        await tester.pumpAndSettle();
-        final button = tester.getRect(find.byKey(ValueKey('mode-$mode')));
-        final selection = tester.getRect(
-          find.byKey(const ValueKey('mode-selection')),
-        );
-        expect(selection.left, closeTo(button.left, 0.1));
-        expect(selection.top, closeTo(button.top, 0.1));
-        expect(selection.width, closeTo(button.width, 0.1));
-        expect(selection.height, closeTo(button.height, 0.1));
-      }
-      expect(
-        find.widgetWithText(OutlinedButton, 'Parking ₱5.00 · Cash'),
-        findsOneWidget,
+      final button = tester.getRect(find.byKey(ValueKey('mode-$mode')));
+      final selection = tester.getRect(
+        find.byKey(const ValueKey('mode-selection')),
       );
-      expect(find.text('Save'), findsNothing);
-      expect(find.byTooltip('Save income'), findsOneWidget);
-      expect(find.byTooltip('Edit wallets'), findsNothing);
-      expect(find.byTooltip('Quick presets'), findsNothing);
-      expect(find.byTooltip('Mute sound effects'), findsNothing);
-      expect(find.byTooltip('More'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
+      expect(selection.left, closeTo(button.left, 0.1));
+      expect(selection.top, closeTo(button.top, 0.1));
+      expect(selection.width, closeTo(button.width, 0.1));
+      expect(selection.height, closeTo(button.height, 0.1));
+    }
+    expect(
+      find.widgetWithText(OutlinedButton, 'Parking ₱5.00 · Cash'),
+      findsOneWidget,
+    );
+    final keys = [
+      '7',
+      '8',
+      '9',
+      '4',
+      '5',
+      '6',
+      '1',
+      '2',
+      '3',
+      '0',
+      '.',
+      'backspace',
+    ];
+    for (final key in keys) {
+      final rect = tester.getRect(find.byKey(ValueKey('key-$key')));
+      expect(rect.width, greaterThanOrEqualTo(48));
+      expect(rect.height, greaterThanOrEqualTo(48));
+    }
+    final seven = tester.getRect(find.byKey(const ValueKey('key-7')));
+    final eight = tester.getRect(find.byKey(const ValueKey('key-8')));
+    final back = tester.getRect(find.byKey(const ValueKey('key-backspace')));
+    final confirm = tester.getRect(find.byKey(const ValueKey('keypad-save')));
+    expect(eight.left - seven.right, greaterThanOrEqualTo(8));
+    expect(confirm.top - back.bottom, greaterThanOrEqualTo(8));
+    final cash = tester.getRect(find.byKey(const ValueKey('pay-cash')));
+    final gcash = tester.getRect(find.byKey(const ValueKey('pay-gcash')));
+    expect(gcash.left - cash.right, greaterThanOrEqualTo(8));
+    final activity = tester.getRect(find.byTooltip('Activity'));
+    final entry = tester.getRect(find.byTooltip('Entry'));
+    expect(entry.left - activity.right, greaterThanOrEqualTo(8));
+    debugPrint(
+      'Touch measurement 390: number=${seven.size}, confirm=${confirm.size}, keypad gap=${eight.left - seven.right}, save/backspace gap=${confirm.top - back.bottom}, wallet gap=${gcash.left - cash.right}, dot gap=${entry.left - activity.right}',
+    );
+    expect(find.text('Save'), findsNothing);
+    expect(find.byTooltip('Save income'), findsOneWidget);
+    expect(find.byTooltip('Edit wallets'), findsNothing);
+    expect(find.byTooltip('Quick presets'), findsNothing);
+    expect(find.byTooltip('Mute sound effects'), findsNothing);
+    expect(find.byTooltip('More'), findsOneWidget);
+    await tester.drag(
+      find.byKey(const ValueKey('direct-parking')),
+      const Offset(-100, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(await tester.runAsync(() => db.select(db.entries).get()), isEmpty);
+    for (final digit in ['1', '2', '3']) {
+      await tester.tap(find.byKey(ValueKey('key-$digit')));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.byKey(const ValueKey('key-backspace')));
+    await tester.pumpAndSettle();
+    expect(find.text('+₱12'), findsOneWidget);
+    await tester.drag(find.byType(PageView), const Offset(330, 0));
+    await tester.pumpAndSettle();
+    expect(await tester.runAsync(() => db.select(db.entries).get()), isEmpty);
+    await tester.tap(find.byTooltip('Entry'));
+    await tester.pumpAndSettle();
+    expect(find.text('+₱12'), findsOneWidget);
+    await tester.longPress(find.byKey(const ValueKey('key-backspace')));
+    await tester.pumpAndSettle();
+    expect(find.text('+₱0'), findsOneWidget);
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Wallets').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit wallet list'));
+    await tester.pumpAndSettle();
+    final rename = tester.getRect(find.byTooltip('Rename Cash'));
+    final hide = tester.getRect(find.byTooltip('Hide Cash'));
+    expect(rename.width, greaterThanOrEqualTo(48));
+    expect(hide.width, greaterThanOrEqualTo(48));
+    expect(hide.left - rename.right, greaterThanOrEqualTo(12));
+    debugPrint(
+      'Wallet management measurement: rename=${rename.size}, hide=${hide.size}, gap=${hide.left - rename.right}',
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+  });
 
   testWidgets(
     'completed feedback releases its paint subtree and does not restart on typing rebuilds',

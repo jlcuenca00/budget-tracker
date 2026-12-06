@@ -149,6 +149,7 @@ class _ListManagerState extends ConsumerState<_ListManager> {
                               onPressed: () =>
                                   _rename(id: row.$1, name: row.$2),
                             ),
+                            const SizedBox(width: 12),
                             IconButton(
                               tooltip:
                                   '${_removed ? 'Restore' : 'Hide'} ${row.$2}',
@@ -237,6 +238,8 @@ class _NameEditorState extends State<_NameEditor> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_saving,
     child: AlertDialog(
+      actionsOverflowButtonSpacing: 8,
+      buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
       title: Text(widget.title),
       content: SingleChildScrollView(
         child: Column(

@@ -348,6 +348,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                                     ),
                                   ),
                                 ),
+                                const SizedBox(width: 8),
                                 IconButton(
                                   tooltip: 'Remove item',
                                   onPressed: _items.length == 1

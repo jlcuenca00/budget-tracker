@@ -188,6 +188,8 @@ class _PresetManager extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
+        actionsOverflowButtonSpacing: 8,
+        buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
         title: Text('Remove ${preset.name}?'),
         content: Text('Existing expenses stay in your history.'),
         actions: [
@@ -260,6 +262,8 @@ class _PresetManager extends ConsumerWidget {
                     ),
                   for (final preset in items)
                     ListTile(
+                      horizontalTitleGap: 20,
+                      minTileHeight: 72,
                       title: Text(
                         '${preset.name} · ${Money.format(preset.amount)}',
                       ),
@@ -362,6 +366,8 @@ class _PresetEditorState extends ConsumerState<_PresetEditor> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_saving,
     child: AlertDialog(
+      actionsOverflowButtonSpacing: 8,
+      buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
       title: Text(widget.preset == null ? 'New shortcut' : 'Edit shortcut'),
       content: SizedBox(
         width: 400,

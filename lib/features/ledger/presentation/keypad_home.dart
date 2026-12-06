@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../app/feedback.dart';
 import '../../../app/widgets/pixel_burst.dart';
+import '../../../app/widgets/confirm_key.dart';
 import '../../../core/amount_input.dart';
 import '../../../core/money.dart';
 import '../data/preferences_repository.dart';
@@ -504,7 +505,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                 children: [
                   for (final wallet in wallets)
                     Padding(
-                      padding: const EdgeInsets.only(right: 6),
+                      padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
                         key: ValueKey('pay-${wallet.id}'),
                         label: Text(wallet.name),
@@ -540,29 +541,35 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                             label: const Text('Add shortcut'),
                           ),
                         for (final preset in presets)
-                          SizedBox(
-                            width: math.min(280, constraints.maxWidth),
-                            child: Tooltip(
-                              message:
-                                  '${preset.name} ${Money.format(preset.amount)} · ${data.wallets.where((w) => w.id == preset.walletId).firstOrNull?.name ?? 'Wallet unavailable'}',
-                              child: OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(
-                                  side: BorderSide(
-                                    color: scheme.primary.withValues(
-                                      alpha: 0.45,
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: SizedBox(
+                              width: math.min(280, constraints.maxWidth - 8),
+                              child: Tooltip(
+                                message:
+                                    '${preset.name} ${Money.format(preset.amount)} · ${data.wallets.where((w) => w.id == preset.walletId).firstOrNull?.name ?? 'Wallet unavailable'}',
+                                child: OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    side: BorderSide(
+                                      color: scheme.primary.withValues(
+                                        alpha: 0.45,
+                                      ),
                                     ),
+                                    shape: const StadiumBorder(),
                                   ),
-                                  shape: const StadiumBorder(),
-                                ),
-                                key: ValueKey('direct-${preset.id}'),
-                                onPressed: busy
-                                    ? null
-                                    : () => _usePreset(preset),
-                                icon: const Icon(Icons.bolt_rounded, size: 18),
-                                label: Text(
-                                  '${preset.name} ${Money.format(preset.amount)} · ${data.wallets.where((w) => w.id == preset.walletId).firstOrNull?.name ?? 'Wallet unavailable'}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  key: ValueKey('direct-${preset.id}'),
+                                  onPressed: busy
+                                      ? null
+                                      : () => _usePreset(preset),
+                                  icon: const Icon(
+                                    Icons.bolt_rounded,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    '${preset.name} ${Money.format(preset.amount)} · ${data.wallets.where((w) => w.id == preset.walletId).firstOrNull?.name ?? 'Wallet unavailable'}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ),
                             ),
@@ -579,7 +586,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                 child: Text(_error!, style: TextStyle(color: scheme.error)),
               ),
             SizedBox(
-              height: 48,
+              height: math.max(48, 32 * scale),
               child: Row(
                 children: [
                   Expanded(
@@ -614,6 +621,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                             ),
                       icon: const Icon(Icons.edit_outlined, size: 20),
                     ),
+                    const SizedBox(width: 8),
                     TextButton.icon(
                       onPressed: _saving || _reversing ? null : _reverse,
                       icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
@@ -695,45 +703,17 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
                           flex: 3,
                           child: Padding(
                             padding: const EdgeInsets.all(4),
-                            child: AnimatedContainer(
-                              duration: MediaQuery.disableAnimationsOf(context)
-                                  ? Duration.zero
-                                  : const Duration(milliseconds: 220),
-                              decoration: BoxDecoration(
-                                color: tint,
-                                borderRadius: BorderRadius.circular(40),
-                              ),
-                              child: Tooltip(
-                                message: 'Save ${_kind.name}',
-                                child: FilledButton(
-                                  key: const ValueKey('keypad-save'),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: tint,
-                                    foregroundColor: onTint,
-                                    padding: EdgeInsets.zero,
-                                    shape: const StadiumBorder(),
-                                  ),
-                                  onPressed:
-                                      busy ||
-                                          _input.minor == null ||
-                                          activeId == null
-                                      ? null
-                                      : _save,
-                                  child: _saving
-                                      ? const SizedBox(
-                                          width: 22,
-                                          height: 22,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : Icon(
-                                          Icons.check_rounded,
-                                          size: 32,
-                                          semanticLabel: 'Save ${_kind.name}',
-                                        ),
-                                ),
-                              ),
+                            child: ConfirmKey(
+                              label: 'Save ${_kind.name}',
+                              background: tint,
+                              foreground: onTint,
+                              saving: _saving,
+                              onPressed:
+                                  busy ||
+                                      _input.minor == null ||
+                                      activeId == null
+                                  ? null
+                                  : _save,
                             ),
                           ),
                         ),
@@ -797,37 +777,40 @@ class _KeyState extends State<_Key> {
   bool _pressed = false;
 
   @override
-  Widget build(BuildContext context) => AnimatedScale(
-    scale: _pressed ? 0.88 : 1,
-    duration: MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : const Duration(milliseconds: 110),
-    curve: Curves.easeOutCubic,
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: ValueKey('key-${widget.label}'),
-        borderRadius: BorderRadius.circular(32),
-        enableFeedback: false,
-        onTap: widget.enabled ? widget.press : null,
-        onLongPress: widget.enabled ? widget.clear : null,
-        onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
-        child: Semantics(
-          label: widget.label == 'backspace'
-              ? 'Backspace; hold to clear'
-              : widget.label,
-          button: true,
-          excludeSemantics: true,
-          child: Center(
-            child: widget.label == 'backspace'
-                ? const Icon(Icons.backspace_outlined, size: 26)
-                : Text(
-                    widget.label,
-                    style: const TextStyle(
-                      fontSize: 36,
-                      fontWeight: FontWeight.w500,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(4),
+    child: AnimatedScale(
+      scale: _pressed ? 0.88 : 1,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 110),
+      curve: Curves.easeOutCubic,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('key-${widget.label}'),
+          borderRadius: BorderRadius.circular(32),
+          enableFeedback: false,
+          onTap: widget.enabled ? widget.press : null,
+          onLongPress: widget.enabled ? widget.clear : null,
+          onHighlightChanged: (pressed) => setState(() => _pressed = pressed),
+          child: Semantics(
+            label: widget.label == 'backspace'
+                ? 'Backspace; hold to clear'
+                : widget.label,
+            button: true,
+            excludeSemantics: true,
+            child: Center(
+              child: widget.label == 'backspace'
+                  ? const Icon(Icons.backspace_outlined, size: 26)
+                  : Text(
+                      widget.label,
+                      style: const TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
-                  ),
+            ),
           ),
         ),
       ),

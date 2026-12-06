@@ -1,17 +1,17 @@
 # Current Android interface specification
 
-Current decisions: D020–D028. Earlier dashboard documents and preview PNGs are historical; the `audit-preview-*` images render the current audited Flutter widgets with fixture data.
+Current decisions: D020–D032. Earlier dashboard documents and preview PNGs are historical; the `audit-preview-*` images render the current audited Flutter widgets with fixture data.
 
 ## Structure
 
 Open to Entry, centered between Activity and Insights in a horizontal PageView. Dot/pill controls are also tappable, with a subtle page label. Their touch targets are 48×48 logical pixels and the footer grows with text scale. Keep unfinished entry state alive across page changes and auxiliary Wallets/Settings screens. More opens management; retain the wide sidebar for future Windows work.
 
 Entry order:
-1. Readable Spent today and all-wallet balance, plus sound toggle.
+1. Readable Spent today and all-wallet balance, with settings consolidated in More.
 2. Expense/income mode control with explicit labels and directional icons.
 3. Signed amount panel with optional Category + selection in its lower edge.
-4. Direct wallet chips, followed by wallet management.
-5. Named expense presets with exact amount and paying wallet; the manager remains fixed alongside their scrolling strip.
+4. Direct wallet chips; management is in More.
+5. Named expense presets with exact amount and paying wallet; management is in More, outside the rapid-entry path.
 6. Last-entry confirmation with Edit and single-level Undo/Redo.
 7. Borderless keypad, descending 7–8–9 rows. Zero spans two columns. Backspace occupies the upper-right key; a tall confirm key fills the remaining right column.
 
@@ -53,3 +53,7 @@ The confirm key visibly names Save and the active transaction type. The persiste
 ## Unified panel follow-up · D031
 
 Expense/Income is a fitted sliding track within the same rounded surface as the amount. Its selected pill fills exactly one button slot; Category occupies the quiet left side of the amount row. Presets use outlined pills. Confirm is a checkmark only, with an accessible Save expense/income tooltip. More is the single dashboard gateway for settings/management; sound, wallet/category editors and shortcut management remain available there. Direct wallet choices stay visible. Idle status wording is removed; contextual saved/undo information remains. Expired particle paint resources are released rather than recreated on later amount entry, and hidden-page tickers pause.
+
+## Confirm and touch ergonomics · D032
+
+One stadium FilledButton owns the tall key surface and ink. Ready, pressed, focus, saving and disabled have explicit appearances. Keep 48px minimum icon/text targets, 8px gaps between entry targets and 12px between rename and hide. Grouped mode halves remain fitted together; short screens scroll. See CONFIRM_TOUCH_FIX.md for actual measurements, state renders and limits of verification.

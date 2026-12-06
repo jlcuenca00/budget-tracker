@@ -233,6 +233,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ),
                             Row(
                               mainAxisAlignment: MainAxisAlignment.center,
+                              spacing: 8,
                               children: [
                                 for (final page in [1, 0, 3])
                                   Tooltip(
@@ -845,6 +846,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         );
         return ListTile(
+          minTileHeight: 64,
           key: ValueKey(e.id),
           contentPadding: EdgeInsets.symmetric(vertical: 4),
           leading: Container(
@@ -890,6 +892,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<void> _entryDetails(Entry e, LedgerSnapshot data) => showDialog<void>(
     context: context,
     builder: (dialogContext) => AlertDialog(
+      actionsOverflowButtonSpacing: 8,
+      buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
       title: Text(e.title),
       content: SizedBox(
         width: 380,
@@ -936,6 +940,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             final confirmed = await showDialog<bool>(
               context: dialogContext,
               builder: (c) => AlertDialog(
+                actionsOverflowButtonSpacing: 8,
+                buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
                 title: Text('Delete transaction?'),
                 content: Text(
                   'This removes it from your balances and spending totals.',

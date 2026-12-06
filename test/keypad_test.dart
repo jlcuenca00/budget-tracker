@@ -52,6 +52,7 @@ void main() {
       }
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('keypad-save')));
+      await tester.tap(find.byKey(const ValueKey('keypad-save')));
       final saved = await tester.runAsync(
         () => repo
             .watch()
@@ -171,6 +172,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('−₱5'), findsOneWidget);
     expect(find.textContaining('Not saved'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('keypad-save')))
+          .onPressed,
+      isNotNull,
+    );
     expect(find.byType(PixelBurst), findsNothing);
     expect(await tester.runAsync(() => db.select(db.entries).get()), isEmpty);
     await tester.pumpWidget(const SizedBox.shrink());
