@@ -20,7 +20,7 @@ import '../data/database.dart' show QuickExpensePreset;
 import '../data/ledger_repository.dart';
 import '../domain/ledger.dart';
 import 'saved_actions.dart';
-import 'list_manager.dart';
+import 'entry_details_overlay.dart';
 import 'quick_expenses.dart';
 
 class KeypadHome extends ConsumerStatefulWidget {
@@ -39,6 +39,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     duration: AppMotion.open,
   );
   bool _historyOpen = false;
+  bool _detailsOpen = false;
+  final _tagAnchor = GlobalKey();
   String? _wallet;
   String? _category;
   EntryKind _kind = EntryKind.expense;
@@ -300,102 +302,34 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _pickDetails() async {
-    if (_saving || _reversing) return;
-    var wallet = _wallet ?? widget.data.activeWallets.firstOrNull?.id;
-    var category = _category;
-    final chosen = await showModalBottomSheet<(String?, String?)>(
-      context: context,
-      sheetAnimationStyle: AppMotion.overlay(context, sheet: true),
-      useSafeArea: true,
-      isScrollControlled: true,
-      builder: (sheet) => StatefulBuilder(
-        builder: (sheet, update) => SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Wallet & category',
-                  style: Theme.of(sheet).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 16),
-                const Text('Wallet'),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final item in widget.data.activeWallets)
-                      ChoiceChip(
-                        key: ValueKey('pay-${item.id}'),
-                        label: Text(item.name),
-                        selected: wallet == item.id,
-                        onSelected: (_) => update(() => wallet = item.id),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                const Text('Category (optional)'),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('No category'),
-                      selected: category == null,
-                      onSelected: (_) => update(() => category = null),
-                    ),
-                    for (final item in widget.data.activeCategories.where(
-                      (c) => c.kind == _kind.name,
-                    ))
-                      ChoiceChip(
-                        key: ValueKey('pick-${item.id}'),
-                        label: Text(item.name),
-                        selected: category == item.id,
-                        onSelected: (_) => update(() => category = item.id),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(sheet);
-                        showListManager(context, wallets: true);
-                      },
-                      child: const Text('Edit wallets'),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Navigator.pop(sheet);
-                        showListManager(context, wallets: false);
-                      },
-                      child: const Text('Edit categories'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () => Navigator.pop(sheet, (wallet, category)),
-                  child: const Text('Done'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    if (!mounted || chosen == null) return;
-    setState(() {
-      _wallet = chosen.$1;
-      _category = chosen.$2;
-    });
-    if (chosen.$1 != null) {
-      _remember(ref.read(preferencesRepositoryProvider).setWallet(chosen.$1!));
+    if (_saving || _reversing || _detailsOpen) return;
+    final box = _tagAnchor.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final anchor = box.localToGlobal(Offset.zero) & box.size;
+    setState(() => _detailsOpen = true);
+    final scheme = Theme.of(context).colorScheme;
+    try {
+      await showEntryDetailsOverlay(
+        context: context,
+        anchor: anchor,
+        data: widget.data,
+        kind: _kind.name,
+        wallet: _wallet ?? widget.data.activeWallets.firstOrNull?.id,
+        category: _category,
+        accent: scheme.brightness == Brightness.dark
+            ? scheme.tertiaryContainer
+            : const Color(0xFFFF777C),
+        onWallet: (id) {
+          if (!mounted) return;
+          setState(() => _wallet = id);
+          _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
+        },
+        onCategory: (id) {
+          if (mounted) setState(() => _category = id);
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _detailsOpen = false);
     }
   }
 
@@ -543,6 +477,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           ),
         );
         final tagControl = SizedBox.square(
+          key: _tagAnchor,
           dimension: 64 * math.min(scale, 1.8),
           child: IconButton.filled(
             key: const ValueKey('entry-category'),
@@ -645,7 +580,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             revision:
                                                 '${_kind.name}:${_input.text}',
                                             color: scheme.onSurface,
-                                            active: !busy && !_historyOpen,
+                                            active:
+                                                !busy &&
+                                                !_historyOpen &&
+                                                !_detailsOpen,
                                           ),
                                         ],
                                       ),

@@ -184,12 +184,24 @@ void main() {
         await tester.tap(find.byTooltip('Close transactions'));
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Wallet & category'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 70));
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/tag-opening-390-light.png'),
+        );
         await tester.pumpAndSettle();
         await expectLater(
           find.byType(MoneyTrackerApp),
           matchesGoldenFile('../docs/sketch-details-390-light.png'),
         );
-        await tester.tap(find.text('Done'));
+        await tester.tap(find.byKey(const ValueKey('close-entry-details')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 70));
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/tag-closing-390-light.png'),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
         await tester.pumpAndSettle();

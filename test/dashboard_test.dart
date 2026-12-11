@@ -129,7 +129,7 @@ void main() {
       await tester.tap(find.byTooltip('Wallet & category'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('No category'));
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byKey(const ValueKey('close-entry-details')));
       await tester.pumpAndSettle();
       expect(find.text('+₱5'), findsOneWidget);
     },
@@ -178,33 +178,35 @@ void main() {
   );
 
   testWidgets(
-    'details dismissal keeps the draft and Done applies wallet/category',
+    'details immediately apply, outside tap and X close while preserving draft',
     (tester) async {
       await showDashboard(tester);
       await tester.tap(find.byKey(const ValueKey('key-5')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Wallet & category'));
+      await tester.tap(find.byKey(const ValueKey('entry-category')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('pay-maya')));
+      await tester.ensureVisible(find.byKey(const ValueKey('pick-food')));
       await tester.tap(find.byKey(const ValueKey('pick-food')));
-      await tester.tapAt(const Offset(5, 5));
+      await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('key-9'))));
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
-        'Cash',
+        'Maya',
       );
       expect(find.text('−₱5'), findsOneWidget);
-      await tester.tap(find.byTooltip('Wallet & category'));
+      await tester.tap(find.byKey(const ValueKey('entry-category')));
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<ChoiceChip>(find.byKey(const ValueKey('pay-cash')))
+            .widget<ChoiceChip>(find.byKey(const ValueKey('pay-maya')))
             .selected,
         isTrue,
       );
       await tester.tap(find.byKey(const ValueKey('pay-maya')));
+      await tester.ensureVisible(find.byKey(const ValueKey('pick-food')));
       await tester.tap(find.byKey(const ValueKey('pick-food')));
-      await tester.tap(find.text('Done'));
+      await tester.tap(find.byKey(const ValueKey('close-entry-details')));
       await tester.pumpAndSettle();
       await tester.runAsync(() => db.select(db.appSettings).get());
       expect(
@@ -221,6 +223,69 @@ void main() {
       expect(find.byTooltip('Wallet & category'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'details expand from right, keep close anchored and reverse on Back',
+    (tester) async {
+      await showDashboard(tester);
+      final anchor = tester.getRect(
+        find.byKey(const ValueKey('entry-category')),
+      );
+      await tester.tap(find.byKey(const ValueKey('entry-category')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final scale = find
+          .ancestor(
+            of: find.byKey(const ValueKey('entry-details-panel')),
+            matching: find.byType(ScaleTransition),
+          )
+          .first;
+      expect(
+        tester.widget<ScaleTransition>(scale).scale.value,
+        inExclusiveRange(0.08, 1),
+      );
+      await tester.pumpAndSettle();
+      final panel = tester.getRect(
+        find.byKey(const ValueKey('entry-details-panel')),
+      );
+      expect(panel.right, closeTo(anchor.right, 0.1));
+      expect(panel.bottom, lessThan(anchor.top));
+      expect(
+        tester.getRect(find.byKey(const ValueKey('close-entry-details'))),
+        anchor,
+      );
+      expect(find.text('Done'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(find.byKey(const ValueKey('entry-details-panel')), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('entry-details-panel')), findsNothing);
+      expect(find.byKey(const ValueKey('entry-category')), findsOneWidget);
+    },
+  );
+
+  testWidgets('details scroll at large text with reduced motion', (
+    tester,
+  ) async {
+    await showDashboard(tester, width: 320, scale: 2, reduceMotion: true);
+    await tester.ensureVisible(find.byKey(const ValueKey('entry-category')));
+    await tester.tap(find.byKey(const ValueKey('entry-category')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(const ValueKey('pick-food')));
+    await tester.tap(find.byKey(const ValueKey('pick-food')));
+    await tester.pump();
+    expect(
+      tester
+          .widget<ChoiceChip>(find.byKey(const ValueKey('pick-food')))
+          .selected,
+      isTrue,
+    );
+    await tester.tap(find.byKey(const ValueKey('close-entry-details')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('entry controls meet Android tap target guidance', (
     tester,

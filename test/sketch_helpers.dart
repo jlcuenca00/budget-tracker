@@ -18,6 +18,6 @@ Future<void> chooseWallet(WidgetTester tester, String id) async {
   await tester.tap(find.byKey(const ValueKey('wallet-selector')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(ValueKey('pay-$id')));
-  await tester.tap(find.text('Done'));
+  await tester.tap(find.byKey(const ValueKey('close-entry-details')));
   await tester.pumpAndSettle();
 }
