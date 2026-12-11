@@ -83,3 +83,6 @@ Guidance applied: Flutter [AnimationStyle](https://api.flutter.dev/flutter/anima
 
 ### Right-side details panel · 2026-12-11
 Tapping the tag circle or remembered wallet opens a rounded, scrollable Wallet/Category panel above the tag circle, expanding left from the right edge. The anchored tag turns into × and reverses on dismissal. Choices apply immediately; there is no Done. ×, outside tap or Android Back closes while preserving selections and typed amount. A modal barrier consumes outside taps, including taps over the visible keypad. Management remains in More. This supersedes the earlier staged bottom-sheet description (D043).
+
+### Separate pickers and stronger preset typography · 2026-12-11
+The tag panel contains categories only. Tap the neighboring wallet name to open its wallet menu; selection applies immediately and remains remembered. Parking uses an 80px circle with a stronger name/amount hierarchy and compact whole-peso display (−₱5); cents remain exact when present, and the tooltip/accessible name still includes the configured paying wallet. D044 supersedes the combined panel.

@@ -11,10 +11,8 @@ Future<void> showEntryDetailsOverlay({
   required Rect anchor,
   required LedgerSnapshot data,
   required String kind,
-  required String? wallet,
   required String? category,
   required Color accent,
-  required void Function(String) onWallet,
   required void Function(String?) onCategory,
 }) async {
   final reduced = AppMotion.reduced(context);
@@ -22,7 +20,7 @@ Future<void> showEntryDetailsOverlay({
   await showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Close wallet and category',
+    barrierLabel: 'Close category',
     barrierColor: Colors.black.withValues(alpha: 0.12),
     transitionDuration: reduced ? Duration.zero : AppMotion.open,
     pageBuilder: (routeContext, animation, secondary) {
@@ -68,34 +66,11 @@ Future<void> showEntryDetailsOverlay({
                       Semantics(
                         namesRoute: true,
                         child: Text(
-                          'Wallet & category',
+                          'Category (optional)',
                           style: theme.textTheme.titleMedium,
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text('Wallet'),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          for (final item in data.activeWallets)
-                            ChoiceChip(
-                              key: ValueKey('pay-${item.id}'),
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              label: Text(item.name),
-                              selected: wallet == item.id,
-                              onSelected: (_) {
-                                update(() => wallet = item.id);
-                                onWallet(item.id);
-                              },
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      const Text('Category (optional)'),
-                      const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
@@ -157,7 +132,7 @@ Future<void> showEntryDetailsOverlay({
                   height: anchor.height,
                   child: IconButton.filled(
                     key: const ValueKey('close-entry-details'),
-                    tooltip: 'Close wallet & category',
+                    tooltip: 'Close category',
                     autofocus: true,
                     style: IconButton.styleFrom(
                       backgroundColor: accent,

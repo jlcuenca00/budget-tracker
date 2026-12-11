@@ -314,16 +314,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         anchor: anchor,
         data: widget.data,
         kind: _kind.name,
-        wallet: _wallet ?? widget.data.activeWallets.firstOrNull?.id,
         category: _category,
         accent: scheme.brightness == Brightness.dark
             ? scheme.tertiaryContainer
             : const Color(0xFFFF777C),
-        onWallet: (id) {
-          if (!mounted) return;
-          setState(() => _wallet = id);
-          _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
-        },
         onCategory: (id) {
           if (mounted) setState(() => _category = id);
         },
@@ -463,16 +457,55 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             ? math.max(constraints.maxHeight, 740 * scale)
             : constraints.maxHeight;
         final lowerHeight = height * 0.54;
-        final walletControl = ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 100),
-          child: TextButton(
-            key: const ValueKey('wallet-selector'),
-            onPressed: busy ? null : _pickDetails,
-            child: Text(
-              walletName,
-              key: const ValueKey('current-wallet'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+        final walletControl = PopupMenuButton<String>(
+          key: const ValueKey('wallet-selector'),
+          tooltip: 'Choose wallet',
+          enabled: !busy,
+          popUpAnimationStyle: AppMotion.overlay(context),
+          initialValue: activeId,
+          onSelected: (id) {
+            setState(() => _wallet = id);
+            _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
+          },
+          itemBuilder: (_) => [
+            for (final wallet in wallets)
+              PopupMenuItem<String>(
+                key: ValueKey('pay-${wallet.id}'),
+                value: wallet.id,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      wallet.id == activeId
+                          ? Icons.check
+                          : Icons.account_balance_wallet_outlined,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(child: Text(wallet.name)),
+                  ],
+                ),
+              ),
+          ],
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minWidth: 48,
+              minHeight: 48,
+              maxWidth: 100,
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  walletName,
+                  key: const ValueKey('current-wallet'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.primary),
+                ),
+              ),
             ),
           ),
         );
@@ -482,8 +515,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           child: IconButton.filled(
             key: const ValueKey('entry-category'),
             tooltip: categoryName == null
-                ? 'Wallet & category'
-                : 'Wallet & category: $categoryName',
+                ? 'Category'
+                : 'Category: $categoryName',
             style: IconButton.styleFrom(
               backgroundColor: accent,
               foregroundColor: scheme.onSurface,
@@ -609,7 +642,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                               padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
                               child: SizedBox(
                                 height:
-                                    (scale > 1.2 ? 112 : 64) *
+                                    (scale > 1.2 ? 112 : 88) *
                                     math.min(scale, 1.8),
                                 child: Row(
                                   children: [
@@ -638,7 +671,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             for (final preset in presets)
                                               SizedBox.square(
                                                 dimension:
-                                                    64 * math.min(scale, 1.8),
+                                                    80 * math.min(scale, 1.8),
                                                 child: _PresetCircle(
                                                   preset: preset,
                                                   wallet:
@@ -1022,15 +1055,19 @@ class _PresetCircle extends StatelessWidget {
                 preset.name,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12),
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              const SizedBox(height: 2),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  '−${Money.format(preset.amount)}',
+                  '−${preset.amount % 100 == 0 ? Money.format(preset.amount).replaceFirst(RegExp(r'\.00$'), '') : Money.format(preset.amount)}',
                   style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),

@@ -183,7 +183,7 @@ void main() {
         );
         await tester.tap(find.byTooltip('Close transactions'));
         await tester.pumpAndSettle();
-        await tester.tap(find.byTooltip('Wallet & category'));
+        await tester.tap(find.byTooltip('Category'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 70));
         await expectLater(

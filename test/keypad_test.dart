@@ -197,7 +197,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('keypad-save')));
     await tester.runAsync(() => db.select(db.entries).get());
     await tester.pumpAndSettle();
-    expect(find.text('−₱5'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+      '−₱5',
+    );
     expect(find.textContaining('Not saved'), findsOneWidget);
     expect(
       tester

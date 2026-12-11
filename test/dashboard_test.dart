@@ -119,14 +119,17 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('key-5')));
       await tester.pumpAndSettle();
-      expect(find.text('−₱5'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '−₱5',
+      );
       await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       await tester.pumpAndSettle();
       expect(find.text('Overall balance'), findsOneWidget);
       expect(find.text('₱850.00'), findsOneWidget);
       expect(find.text('+₱5'), findsOneWidget);
       expect(find.byTooltip('Save income'), findsOneWidget);
-      await tester.tap(find.byTooltip('Wallet & category'));
+      await tester.tap(find.byTooltip('Category'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('No category'));
       await tester.tap(find.byKey(const ValueKey('close-entry-details')));
@@ -161,7 +164,10 @@ void main() {
       await tester.drag(handle, const Offset(0, -340));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('history-panel')), findsNothing);
-      expect(find.text('−₱5'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '−₱5',
+      );
       await openHistory(tester);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -181,11 +187,11 @@ void main() {
     'details immediately apply, outside tap and X close while preserving draft',
     (tester) async {
       await showDashboard(tester);
+      await chooseWallet(tester, 'maya');
       await tester.tap(find.byKey(const ValueKey('key-5')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('entry-category')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('pay-maya')));
       await tester.ensureVisible(find.byKey(const ValueKey('pick-food')));
       await tester.tap(find.byKey(const ValueKey('pick-food')));
       await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('key-9'))));
@@ -194,16 +200,13 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
         'Maya',
       );
-      expect(find.text('−₱5'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '−₱5',
+      );
       await tester.tap(find.byKey(const ValueKey('entry-category')));
       await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<ChoiceChip>(find.byKey(const ValueKey('pay-maya')))
-            .selected,
-        isTrue,
-      );
-      await tester.tap(find.byKey(const ValueKey('pay-maya')));
+      expect(find.byKey(const ValueKey('pay-maya')), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('pick-food')));
       await tester.tap(find.byKey(const ValueKey('pick-food')));
       await tester.tap(find.byKey(const ValueKey('close-entry-details')));
@@ -213,14 +216,14 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
         'Maya',
       );
+      expect(find.byTooltip('Category: Food & drinks'), findsOneWidget);
       expect(
-        find.byTooltip('Wallet & category: Food & drinks'),
-        findsOneWidget,
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '−₱5',
       );
-      expect(find.text('−₱5'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Wallet & category'), findsOneWidget);
+      expect(find.byTooltip('Category'), findsOneWidget);
     },
   );
 
