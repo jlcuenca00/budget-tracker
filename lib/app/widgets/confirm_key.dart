@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../motion.dart';
+
 /// One Material surface owns the key's fill, shape, ink and interaction states.
 class ConfirmKey extends StatelessWidget {
   const ConfirmKey({
@@ -39,9 +41,7 @@ class ConfirmKey extends StatelessWidget {
           visualDensity: VisualDensity.standard,
           tapTargetSize: MaterialTapTargetSize.padded,
           enableFeedback: false,
-          animationDuration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : const Duration(milliseconds: 120),
+          animationDuration: AppMotion.duration(context, AppMotion.touch),
           backgroundColor: WidgetStateProperty.resolveWith((states) {
             if (saving) return background;
             if (states.contains(WidgetState.pressed)) {

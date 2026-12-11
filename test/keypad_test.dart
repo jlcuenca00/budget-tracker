@@ -63,6 +63,19 @@ void main() {
       );
       updates.add(saved!);
       await tester.pumpAndSettle();
+      final effect = tester.getRect(
+        find.byKey(const ValueKey('top-save-effect')),
+      );
+      final panel = tester.getRect(find.byKey(const ValueKey('entry-panel')));
+      expect(effect.top, panel.top);
+      expect(effect.bottom, lessThanOrEqualTo(panel.bottom));
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('entry-panel')),
+          matching: find.byType(PixelBurst),
+        ),
+        findsOneWidget,
+      );
       expect(saved.entries.single.amount, 12550);
       expect(saved.entries.single.walletId, 'maya');
       expect(saved.items.single.categoryId, isNull);
@@ -96,6 +109,13 @@ void main() {
         2000,
       );
       expect(twice.balance('maya'), -10550);
+      expect(tester.widget<PixelBurst>(find.byType(PixelBurst)).income, isTrue);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('top-save-effect'))).bottom,
+        lessThanOrEqualTo(
+          tester.getRect(find.byKey(const ValueKey('entry-panel'))).bottom,
+        ),
+      );
       await openHistory(tester);
       expect(find.textContaining('Income ₱20.00 · Maya'), findsOneWidget);
       await tester.tap(find.byTooltip('Close transactions'));

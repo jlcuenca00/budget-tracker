@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'motion.dart';
+
 abstract final class AppColors {
   static const background = Color(0xFFFFF8F1);
   static const ink = Color(0xFF29241F);
@@ -51,6 +53,7 @@ ThemeData buildTheme({bool dark = false}) {
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 52),
         enableFeedback: false,
+        animationDuration: AppMotion.touch,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         textStyle: (dark ? ThemeData.dark() : ThemeData.light())
             .textTheme
@@ -61,6 +64,7 @@ ThemeData buildTheme({bool dark = false}) {
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
         enableFeedback: false,
+        animationDuration: AppMotion.touch,
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
       ),
@@ -68,6 +72,7 @@ ThemeData buildTheme({bool dark = false}) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         enableFeedback: false,
+        animationDuration: AppMotion.touch,
         minimumSize: const Size(48, 48),
         tapTargetSize: MaterialTapTargetSize.padded,
       ),

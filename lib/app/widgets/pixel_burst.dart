@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-/// Original pixel feedback, confined to the save area and repainted in isolation.
+/// Original pixel feedback, confined to the upper panel and repainted in isolation.
 class PixelBurst extends StatefulWidget {
   const PixelBurst({
     super.key,
@@ -64,6 +64,7 @@ class _PixelBurstState extends State<PixelBurst>
       color: Theme.of(context).colorScheme.primary,
       accent: Theme.of(context).colorScheme.secondary,
       direction: Directionality.of(context),
+      fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
     );
   }
 
@@ -96,12 +97,14 @@ class _SavePixels extends CustomPainter {
     required this.color,
     required this.accent,
     required TextDirection direction,
+    required String? fontFamily,
   }) : text = TextPainter(
          text: TextSpan(
            text: label,
            style: TextStyle(
              color: color,
              fontSize: 24,
+             fontFamily: fontFamily,
              fontWeight: FontWeight.w800,
            ),
          ),

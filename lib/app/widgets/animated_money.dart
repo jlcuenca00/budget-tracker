@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
+import '../motion.dart';
 
 /// Shows exact settled money. Movement never changes the underlying amount.
 class AnimatedMoney extends StatelessWidget {
@@ -19,9 +20,10 @@ class AnimatedMoney extends StatelessWidget {
       child: MediaQuery.disableAnimationsOf(context)
           ? text
           : AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
+              duration: AppMotion.change,
+              reverseDuration: AppMotion.close,
+              switchInCurve: AppMotion.enter,
+              switchOutCurve: AppMotion.reverseExit,
               layoutBuilder: (current, previous) => Stack(
                 alignment: Alignment.centerLeft,
                 children: [...previous, ?current],

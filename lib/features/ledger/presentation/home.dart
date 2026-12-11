@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/motion.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -114,15 +117,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   page: _page,
                                   child: _buildPage(data, true, _page),
                                 )
-                              : IndexedStack(
-                                  index: _page,
-                                  children: [
-                                    for (var page = 0; page < 5; page++)
-                                      TickerMode(
-                                        enabled: _page == page,
-                                        child: _mobilePage(data, page),
-                                      ),
-                                  ],
+                              : PageTransition(
+                                  page: _page,
+                                  fade: false,
+                                  child: IndexedStack(
+                                    index: _page,
+                                    children: [
+                                      for (var page = 0; page < 5; page++)
+                                        TickerMode(
+                                          enabled: _page == page,
+                                          child: _mobilePage(data, page),
+                                        ),
+                                    ],
+                                  ),
                                 ),
                         ),
                       ),
@@ -371,6 +378,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _moreMenu(LedgerSnapshot data) => PopupMenuButton<String>(
     tooltip: 'More',
+    popUpAnimationStyle: AppMotion.overlay(context),
     icon: Icon(Icons.settings_outlined),
     onSelected: (value) async {
       if (value == 'sound') {
@@ -791,6 +799,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _entryDetails(Entry e, LedgerSnapshot data) => showDialog<void>(
     context: context,
+    animationStyle: AppMotion.overlay(context),
     builder: (dialogContext) => AlertDialog(
       actionsOverflowButtonSpacing: 8,
       buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -839,6 +848,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onPressed: () async {
             final confirmed = await showDialog<bool>(
               context: dialogContext,
+              animationStyle: AppMotion.overlay(dialogContext),
               builder: (c) => AlertDialog(
                 actionsOverflowButtonSpacing: 8,
                 buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -966,7 +976,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       tween: Tween(begin: 0, end: item.value / total),
                       duration: MediaQuery.disableAnimationsOf(context)
                           ? Duration.zero
-                          : Duration(milliseconds: 220),
+                          : AppMotion.open,
+                      curve: AppMotion.enter,
                       builder: (context, value, child) => LinearProgressIndicator(
                         value: value,
                         semanticsLabel:

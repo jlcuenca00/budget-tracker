@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/motion.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -13,6 +16,7 @@ Future<void> showEntryEditor(
   Entry? entry,
 }) => showDialog<void>(
   context: context,
+  animationStyle: AppMotion.overlay(context),
   barrierDismissible: false,
   builder: (_) => EntryEditor(data: data, entry: entry),
 );

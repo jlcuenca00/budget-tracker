@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/theme.dart';
+import 'app/motion.dart';
 import 'app/providers.dart';
 import 'features/ledger/data/preferences_repository.dart';
 import 'features/ledger/presentation/home.dart';
@@ -11,15 +12,44 @@ void main() {
   runApp(const ProviderScope(child: MoneyTrackerApp()));
 }
 
-class MoneyTrackerApp extends ConsumerWidget {
+class MoneyTrackerApp extends ConsumerStatefulWidget {
   const MoneyTrackerApp({super.key});
   @override
-  Widget build(BuildContext context, WidgetRef ref) => MaterialApp(
+  ConsumerState<MoneyTrackerApp> createState() => _MoneyTrackerAppState();
+}
+
+class _MoneyTrackerAppState extends ConsumerState<MoneyTrackerApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAccessibilityFeatures() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
     title: 'Money Tracker',
     debugShowCheckedModeBanner: false,
     showPerformanceOverlay: const bool.fromEnvironment('PERF_OVERLAY'),
     theme: buildTheme(),
     darkTheme: buildTheme(dark: true),
+    themeAnimationStyle: AppMotion.reduced(context)
+        ? AnimationStyle.noAnimation
+        : const AnimationStyle(
+            duration: AppMotion.change,
+            curve: AppMotion.settle,
+          ),
     themeMode: switch (ref.watch(
       preferencesProvider.select(
         (state) => state.asData?.value.theme ?? PreferredTheme.system,

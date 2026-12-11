@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/motion.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -10,6 +13,7 @@ import 'saved_actions.dart';
 Future<void> showPresetManager(BuildContext context, LedgerSnapshot data) =>
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.overlay(context, sheet: true),
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => FractionallySizedBox(
@@ -187,6 +191,7 @@ class _PresetManager extends ConsumerWidget {
   ) async {
     final confirmed = await showDialog<bool>(
       context: context,
+      animationStyle: AppMotion.overlay(context),
       builder: (c) => AlertDialog(
         actionsOverflowButtonSpacing: 8,
         buttonPadding: const EdgeInsets.symmetric(horizontal: 4),
@@ -302,6 +307,7 @@ Future<void> _editPreset(
   QuickExpensePreset? preset,
 }) => showDialog<void>(
   context: context,
+  animationStyle: AppMotion.overlay(context),
   builder: (_) => _PresetEditor(data: data, preset: preset),
 );
 

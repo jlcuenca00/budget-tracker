@@ -197,6 +197,19 @@ void main() {
           find.byType(MoneyTrackerApp),
           matchesGoldenFile('../docs/sketch-income-390-light.png'),
         );
+        await tester.tap(find.byKey(const ValueKey('keypad-save')));
+        await tester.runAsync(
+          () => LedgerRepository(db).watch().firstWhere(
+            (value) => value.entries.length == snapshot.entries.length + 1,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/top-save-feedback-390-light.png'),
+        );
+        await tester.pumpAndSettle();
       }
       expect(tester.takeException(), isNull);
     });

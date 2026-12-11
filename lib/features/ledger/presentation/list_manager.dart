@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
+import '../../../app/motion.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -7,6 +10,7 @@ import '../../../core/money.dart';
 Future<void> showListManager(BuildContext context, {required bool wallets}) =>
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: AppMotion.overlay(context, sheet: true),
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => FractionallySizedBox(
@@ -47,6 +51,7 @@ class _ListManagerState extends ConsumerState<_ListManager> {
 
   Future<void> _rename({String? id, String name = ''}) => showDialog<void>(
     context: context,
+    animationStyle: AppMotion.overlay(context),
     barrierDismissible: false,
     builder: (_) => _NameEditor(
       title:
