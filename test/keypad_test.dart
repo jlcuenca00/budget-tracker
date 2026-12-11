@@ -1,3 +1,5 @@
+import 'sketch_helpers.dart';
+
 import 'dart:async';
 
 import 'package:drift/native.dart';
@@ -45,10 +47,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Change wallet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('pay-maya')));
-      await tester.pumpAndSettle();
+      await chooseWallet(tester, 'maya');
       await tester.runAsync(() => db.select(db.appSettings).get());
       for (final key in ['1', '2', '5', '.', '5', '0']) {
         await tester.tap(find.byKey(ValueKey('key-$key')));
@@ -68,14 +67,17 @@ void main() {
       expect(saved.entries.single.walletId, 'maya');
       expect(saved.items.single.categoryId, isNull);
       expect(find.text('−₱0'), findsOneWidget);
+      await openHistory(tester);
       expect(find.textContaining('Expense ₱125.50 · Maya'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close transactions'));
+      await tester.pumpAndSettle();
       expect(find.text('Save'), findsNothing);
       expect(find.byTooltip('Save expense'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
         'Maya',
       );
-      await tester.tap(find.text('Income').first);
+      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       for (final key in ['2', '0']) {
         await tester.tap(find.byKey(ValueKey('key-$key')));
       }
@@ -94,9 +96,13 @@ void main() {
         2000,
       );
       expect(twice.balance('maya'), -10550);
+      await openHistory(tester);
       expect(find.textContaining('Income ₱20.00 · Maya'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close transactions'));
+      await tester.pumpAndSettle();
       // Later editing comes from Activity; the keypad needs no title/category steps.
-      await tester.tap(find.byTooltip('Activity').last);
+      await openSetup(tester);
+      await tester.tap(find.text('Search transactions').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Expense').first);
       await tester.pumpAndSettle();

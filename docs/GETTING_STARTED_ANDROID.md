@@ -61,3 +61,26 @@ Official references:
 - https://docs.flutter.dev/platform-integration/android/setup
 - https://docs.flutter.dev/tools/android-studio
 - https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository
+
+## Returning after a Windows reset
+
+Reinstall Android Studio, Git for Windows and a compatible Flutter SDK separately; installing the Android Studio Flutter plugin does not install Flutter itself. This project is validated with Flutter 3.50.2 / Dart 3.14.2. Put Flutter in C:\Dev\flutter, add C:\Dev\flutter\bin to your user PATH, then reopen PowerShell. Install the Flutter plugin in Android Studio and enable Windows Developer Mode for plugin symlinks. In Android Studio's SDK Manager, install the Android SDK platform/tools, Command-line Tools and required NDK/CMake components; use flutter doctor and build output to identify missing components.
+
+If the repository wasn't restored:
+
+```powershell
+New-Item -ItemType Directory -Force C:\Dev
+Set-Location C:\Dev
+git clone https://github.com/jlcuenca00/budget-tracker.git
+Set-Location budget-tracker
+flutter doctor -v
+flutter doctor --android-licenses
+flutter pub get
+flutter devices
+```
+
+Open C:\Dev\budget-tracker in Android Studio, not only its android directory. Re-authorize USB debugging on your phone for the reset laptop. Keep the existing installed app and its private local data; do not uninstall or clear app storage as a setup step. A laptop reset does not restore a lost app database from GitHub: transaction data is not committed to this repository. Once Android doctor checks pass, use `flutter run --profile -d DEVICE_ID`, replacing DEVICE_ID with flutter devices output. No performance overlay is enabled by default.
+
+Official setup reference: https://docs.flutter.dev/platform-integration/android/setup
+
+If the first update after a reset reports `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, stop rather than uninstalling: the reset may have replaced the Android debug signing key. Preserve the existing phone app/data and check for a backup of the old debug keystore before choosing a recovery path.

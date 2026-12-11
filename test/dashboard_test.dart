@@ -1,3 +1,5 @@
+import 'sketch_helpers.dart';
+
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -103,67 +105,120 @@ void main() {
   }
 
   testWidgets(
-    'Home opens on amount entry with directly swappable wallets; reports remain in Insights',
+    'summary arrows control expense/income and retain draft and wallet',
     (tester) async {
       await showDashboard(tester);
-      expect(find.byKey(const ValueKey('keypad-amount')), findsOneWidget);
-      expect(find.text('₱850.00'), findsOneWidget);
-      expect(find.text('Spending breakdown'), findsNothing);
-      expect(find.byTooltip('Previous month'), findsNothing);
-      await tester.tap(find.byTooltip('Change wallet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('pay-gcash')));
-      await tester.pumpAndSettle();
+      expect(find.text('Spent today'), findsOneWidget);
+      expect(find.text('₱150.00'), findsOneWidget);
+      expect(find.byType(PageView), findsNothing);
+      expect(find.byType(NavigationBar), findsNothing);
+      await chooseWallet(tester, 'gcash');
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
         'GCash',
       );
-      await tester.tap(find.byTooltip('Activity').last);
+      await tester.tap(find.byKey(const ValueKey('key-5')));
       await tester.pumpAndSettle();
-      expect(find.text('Move money'), findsOneWidget);
-      expect(find.textContaining('Cash → GCash'), findsOneWidget);
-      await tester.tap(find.byTooltip('Insights').last);
+      expect(find.text('−₱5'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       await tester.pumpAndSettle();
+      expect(find.text('Overall balance'), findsOneWidget);
       expect(find.text('₱850.00'), findsOneWidget);
-      await tester.tap(find.byTooltip('Previous month'));
+      expect(find.text('+₱5'), findsOneWidget);
+      expect(find.byTooltip('Save income'), findsOneWidget);
+      await tester.tap(find.byTooltip('Wallet & category'));
       await tester.pumpAndSettle();
-      expect(find.text('₱850.00'), findsOneWidget);
-      expect(find.text('₱0.00'), findsWidgets);
-      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('No category'));
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.text('+₱5'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'swiping preserves typed input and dots navigate without a navbar',
+    'history is drag-only, preserves draft, and cancelled drags recover',
     (tester) async {
       await showDashboard(tester);
-      expect(find.byType(NavigationBar), findsNothing);
-      expect(find.text('Add expense'), findsNothing);
+      final handle = find.byKey(const ValueKey('history-handle'));
+      await tester.tap(handle);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('history-panel')), findsNothing);
+      final partial = await tester.startGesture(tester.getCenter(handle));
+      await partial.moveBy(const Offset(0, 70));
+      await tester.pump();
+      await partial.cancel();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('history-panel')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('key-5')));
       await tester.pumpAndSettle();
-      expect(find.text('−₱5'), findsOneWidget);
       final entryWidget = tester.widget(find.byType(KeypadHome));
-      final pager = find.byType(PageView);
-      await tester.drag(pager, const Offset(330, 0));
-      await tester.pumpAndSettle();
+      await openHistory(tester);
+      expect(find.text('Recent transactions'), findsOneWidget);
       expect(find.text('Move money'), findsOneWidget);
-      await tester.tap(find.byTooltip('Entry'));
+      final panel = tester.getRect(find.byKey(const ValueKey('history-panel')));
+      final top = tester.getRect(find.byKey(const ValueKey('entry-panel')));
+      expect(panel.top, closeTo(top.bottom, 0.1));
+      await tester.drag(handle, const Offset(0, -340));
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('history-panel')), findsNothing);
+      expect(find.text('−₱5'), findsOneWidget);
+      await openHistory(tester);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('history-panel')), findsNothing);
       expect(
         identical(tester.widget(find.byType(KeypadHome)), entryWidget),
         isTrue,
       );
+      expect(
+        await tester.runAsync(() => db.select(db.entries).get()),
+        hasLength(3),
+      );
+    },
+  );
+
+  testWidgets(
+    'details dismissal keeps the draft and Done applies wallet/category',
+    (tester) async {
+      await showDashboard(tester);
+      await tester.tap(find.byKey(const ValueKey('key-5')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Wallet & category'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('pay-maya')));
+      await tester.tap(find.byKey(const ValueKey('pick-food')));
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
+        'Cash',
+      );
       expect(find.text('−₱5'), findsOneWidget);
-      await tester.tap(find.text('Income').first);
+      await tester.tap(find.byTooltip('Wallet & category'));
       await tester.pumpAndSettle();
-      expect(find.text('+₱5'), findsOneWidget);
-      expect(find.byTooltip('Save income'), findsOneWidget);
-      await tester.tap(find.byTooltip('Choose category (optional)'));
+      expect(
+        tester
+            .widget<ChoiceChip>(find.byKey(const ValueKey('pay-cash')))
+            .selected,
+        isTrue,
+      );
+      await tester.tap(find.byKey(const ValueKey('pay-maya')));
+      await tester.tap(find.byKey(const ValueKey('pick-food')));
+      await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('No category'));
+      await tester.runAsync(() => db.select(db.appSettings).get());
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
+        'Maya',
+      );
+      expect(
+        find.byTooltip('Wallet & category: Food & drinks'),
+        findsOneWidget,
+      );
+      expect(find.text('−₱5'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       await tester.pumpAndSettle();
-      expect(find.text('+₱5'), findsOneWidget);
-      expect(tester.takeException(), isNull);
+      expect(find.byTooltip('Wallet & category'), findsOneWidget);
     },
   );
 
@@ -179,33 +234,28 @@ void main() {
     }
   });
 
-  testWidgets('navigation teaching can be dismissed and is persisted', (
+  testWidgets('history setup provides Insights without dashboard settings', (
     tester,
   ) async {
-    await showDashboard(tester, livePreferences: true);
-    await tester.runAsync(() => PreferencesRepository(db).watch().first);
+    await showDashboard(tester);
+    expect(find.byTooltip('More'), findsNothing);
+    await openSetup(tester);
+    await tester.tap(find.text('Insights').last);
     await tester.pumpAndSettle();
-    expect(find.text('Swipe pages: Activity, Entry, Insights'), findsOneWidget);
-    await tester.tap(find.byTooltip('Dismiss navigation hint'));
-    final prefs = await tester.runAsync(
-      () =>
-          PreferencesRepository(db)
-              .watch()
-              .firstWhere((p) => p.navigationHintDismissed)
-              .timeout(const Duration(seconds: 5)),
-    );
+    expect(find.text('Spending breakdown'), findsOneWidget);
+    await tester.tap(find.byTooltip('Previous month'));
     await tester.pumpAndSettle();
-    expect(prefs!.navigationHintDismissed, isTrue);
-    expect(find.text('Swipe pages: Activity, Entry, Insights'), findsNothing);
-    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.tap(find.byTooltip('Back to entry'));
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('keypad-amount')), findsOneWidget);
   });
 
   testWidgets(
     'history supports amount wallet date search and clears all filters',
     (tester) async {
       await showDashboard(tester);
-      await tester.tap(find.byTooltip('Activity'));
+      await openSetup(tester);
+      await tester.tap(find.text('Search transactions').last);
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('history-search'));
       await tester.enterText(field, '150.00 cash');
@@ -234,6 +284,8 @@ void main() {
       tester,
     ) async {
       await showDashboard(tester, width: width, scale: 2, reduceMotion: true);
+      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+      await tester.pumpAndSettle();
       expect(find.text('₱850.00'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('keypad-save')),
@@ -248,7 +300,11 @@ void main() {
       expect(tester.takeException(), isNull);
       // Scrolling exposes the rest of the layout at the larger text size.
       await tester.drag(
-        find.byType(SingleChildScrollView).last,
+        find
+            .byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            )
+            .first,
         const Offset(0, -100),
       );
       await tester.pumpAndSettle();

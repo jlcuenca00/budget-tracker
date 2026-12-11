@@ -1,3 +1,5 @@
+import 'sketch_helpers.dart';
+
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -45,8 +47,7 @@ void main() {
             .brightness,
         Brightness.dark,
       );
-      await tester.tap(find.byTooltip('More'));
-      await tester.pumpAndSettle();
+      await openSetup(tester);
       await tester.tap(find.text('Settings').last);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('theme-picker')));

@@ -1,3 +1,5 @@
+import 'sketch_helpers.dart';
+
 import 'dart:async';
 
 import 'package:drift/native.dart';
@@ -46,10 +48,7 @@ void main() {
       // Allow the shortcuts' independent SQLite watch to deliver its first value.
       await tester.runAsync(() => db.select(db.quickExpensePresets).get());
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Change wallet'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('pay-maya')));
-      await tester.pumpAndSettle();
+      await chooseWallet(tester, 'maya');
       await tester.tap(find.byKey(const ValueKey('key-7')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('direct-parking')), findsOneWidget);
@@ -82,6 +81,7 @@ void main() {
       updates.add(twice!);
       await tester.pumpAndSettle();
       expect(find.text('₱10.00'), findsWidgets);
+      await openHistory(tester);
       await tester.tap(find.text('Undo'));
       final undone = await tester.runAsync(
         () => ledger
@@ -133,8 +133,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('More'));
-      await tester.pumpAndSettle();
+      await openSetup(tester);
       await tester.tap(find.text('Expense shortcuts'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New shortcut'));

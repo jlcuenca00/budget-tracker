@@ -19,15 +19,21 @@ import 'list_manager.dart';
 import 'quick_expenses.dart';
 
 class KeypadHome extends ConsumerStatefulWidget {
-  const KeypadHome({super.key, required this.data, this.menu});
+  const KeypadHome({super.key, required this.data, this.history});
   final LedgerSnapshot data;
-  final Widget? menu;
+  final Widget? history;
   @override
   ConsumerState<KeypadHome> createState() => _KeypadHomeState();
 }
 
-class _KeypadHomeState extends ConsumerState<KeypadHome> {
+class _KeypadHomeState extends ConsumerState<KeypadHome>
+    with SingleTickerProviderStateMixin {
   final _input = AmountInput();
+  late final _history = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  );
+  bool _historyOpen = false;
   String? _wallet;
   String? _category;
   EntryKind _kind = EntryKind.expense;
@@ -287,95 +293,199 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
     }
   }
 
-  Future<void> _pickCategory() async {
-    final categories = widget.data.activeCategories
-        .where((c) => c.kind == _kind.name)
-        .toList();
-    final selected = await showModalBottomSheet<String>(
+  Future<void> _pickDetails() async {
+    if (_saving || _reversing) return;
+    var wallet = _wallet ?? widget.data.activeWallets.firstOrNull?.id;
+    var category = _category;
+    final chosen = await showModalBottomSheet<(String?, String?)>(
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      builder: (sheet) => SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Optional category',
-                style: Theme.of(sheet).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ActionChip(
-                    label: const Text('No category'),
-                    onPressed: () => Navigator.pop(sheet, ''),
-                  ),
-                  for (final category in categories)
-                    ActionChip(
-                      key: ValueKey('pick-${category.id}'),
-                      label: Text(category.name),
-                      onPressed: () => Navigator.pop(sheet, category.id),
+      builder: (sheet) => StatefulBuilder(
+        builder: (sheet, update) => SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Wallet & category',
+                  style: Theme.of(sheet).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 16),
+                const Text('Wallet'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final item in widget.data.activeWallets)
+                      ChoiceChip(
+                        key: ValueKey('pay-${item.id}'),
+                        label: Text(item.name),
+                        selected: wallet == item.id,
+                        onSelected: (_) => update(() => wallet = item.id),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text('Category (optional)'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('No category'),
+                      selected: category == null,
+                      onSelected: (_) => update(() => category = null),
                     ),
-                ],
-              ),
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(sheet);
-                  showListManager(context, wallets: false);
-                },
-                child: const Text('Edit categories'),
-              ),
-            ],
+                    for (final item in widget.data.activeCategories.where(
+                      (c) => c.kind == _kind.name,
+                    ))
+                      ChoiceChip(
+                        key: ValueKey('pick-${item.id}'),
+                        label: Text(item.name),
+                        selected: category == item.id,
+                        onSelected: (_) => update(() => category = item.id),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(sheet);
+                        showListManager(context, wallets: true);
+                      },
+                      child: const Text('Edit wallets'),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.pop(sheet);
+                        showListManager(context, wallets: false);
+                      },
+                      child: const Text('Edit categories'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () => Navigator.pop(sheet, (wallet, category)),
+                  child: const Text('Done'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
-    if (mounted && selected != null) {
-      setState(() => _category = selected.isEmpty ? null : selected);
+    if (!mounted || chosen == null) return;
+    setState(() {
+      _wallet = chosen.$1;
+      _category = chosen.$2;
+    });
+    if (chosen.$1 != null) {
+      _remember(ref.read(preferencesRepositoryProvider).setWallet(chosen.$1!));
     }
   }
+
+  void _showHistory(bool open) {
+    if (_saving || _reversing) return;
+    setState(() => _historyOpen = open);
+    _history.animateTo(
+      open ? 1 : 0,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  @override
+  void dispose() {
+    _history.dispose();
+    super.dispose();
+  }
+
+  Widget _receipt(ColorScheme scheme) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      if (_error != null) Text(_error!, style: TextStyle(color: scheme.error)),
+      if (_lastId != null || _saving || _reversing)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _saving
+                        ? 'Saving…'
+                        : _reversing
+                        ? 'Updating entry…'
+                        : '${_undone ? 'Undone' : 'Last saved'} · $_lastLabel',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+              ),
+              if (_lastId != null) ...[
+                IconButton(
+                  tooltip: 'Edit last entry',
+                  onPressed: _undone || _saving || _reversing
+                      ? null
+                      : () => editSavedEntry(
+                          Navigator.of(context).context,
+                          ref.read(ledgerRepositoryProvider),
+                          _lastId!,
+                        ),
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: _saving || _reversing ? null : _reverse,
+                  icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
+                  label: Text(_undone ? 'Redo' : 'Undo'),
+                ),
+              ],
+            ],
+          ),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     final income = _kind == EntryKind.income;
-    final tint = income ? scheme.secondaryContainer : scheme.tertiaryContainer;
-    final onTint = income
-        ? scheme.onSecondaryContainer
-        : scheme.onTertiaryContainer;
     final busy = _saving || _reversing;
+    final prefs =
+        ref.watch(preferencesProvider).asData?.value ?? const AppPreferences();
     final presets =
         ref.watch(presetsProvider).asData?.value ?? <QuickExpensePreset>[];
-    final preferenceState = ref.watch(preferencesProvider);
-    final prefs = preferenceState.asData?.value ?? const AppPreferences();
     final data = widget.data;
-    final lastEntry = data.entries.where((e) => e.id == _lastId).firstOrNull;
-    if (!_undone && lastEntry != null) {
-      final wallet =
-          data.wallets
-              .where((w) => w.id == lastEntry.walletId)
-              .firstOrNull
-              ?.name ??
-          'Wallet';
-      final type =
-          '${lastEntry.kind[0].toUpperCase()}${lastEntry.kind.substring(1)}';
-      _lastLabel = '$type ${Money.format(lastEntry.amount)} · $wallet';
-    }
     final wallets = data.activeWallets;
     final activeId = wallets.any((w) => w.id == _wallet)
         ? _wallet
         : wallets.any((w) => w.id == prefs.walletId)
         ? prefs.walletId
         : wallets.firstOrNull?.id;
-    // Keep this local selection through saves and preference stream rebuilds.
-    if (preferenceState.hasValue || _wallet != null) {
+    if (ref.watch(preferencesProvider).hasValue || _wallet != null) {
       _wallet = activeId;
     }
+    final walletName =
+        wallets.where((w) => w.id == activeId).firstOrNull?.name ?? 'No wallet';
+    final categoryName = data.activeCategories
+        .where((c) => c.id == _category && c.kind == _kind.name)
+        .firstOrNull
+        ?.name;
+    if (categoryName == null) _category = null;
     final now = DateTime.now();
     final day = DateTime(now.year, now.month, now.day);
     if (!identical(_summaryData, data) || _summaryDay != day) {
@@ -397,363 +507,471 @@ class _KeypadHomeState extends ConsumerState<KeypadHome> {
           )
           .fold<int>(0, (v, e) => v + e.amount);
     }
-    final balance = _balance;
-    final today = _today;
-    final categories = data.activeCategories
-        .where((c) => c.kind == _kind.name)
-        .toList();
-    if (!categories.any((c) => c.id == _category)) {
-      _category = null;
-    }
-    final categoryName = categories
-        .where((c) => c.id == _category)
-        .firstOrNull
-        ?.name;
+    final accent = dark ? scheme.tertiaryContainer : const Color(0xFFFF777C);
+    final panel = dark ? scheme.surfaceContainerLow : const Color(0xFFFFF0E8);
+    final keypadColor = dark ? scheme.surface : Colors.white;
+    final summaryColor = dark
+        ? (income ? scheme.secondaryContainer : scheme.tertiaryContainer)
+        : (income ? const Color(0xFFDDECCB) : const Color(0xFFFFC6C5));
     return LayoutBuilder(
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-        final needsScroll = constraints.maxHeight < 570 || scale > 1.2;
-        Widget content = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: _Total(label: 'Spent today', amount: today),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _Total(label: 'Balance', amount: balance),
-                ),
-                if (widget.menu != null) ...[
-                  const SizedBox(width: 8),
-                  widget.menu!,
-                ],
-              ],
+        final scroll = constraints.maxHeight < 650 || scale > 1.2;
+        final height = scroll
+            ? math.max(constraints.maxHeight, 740 * scale)
+            : constraints.maxHeight;
+        final lowerHeight = height * 0.54;
+        final walletControl = ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 100),
+          child: TextButton(
+            key: const ValueKey('wallet-selector'),
+            onPressed: busy ? null : _pickDetails,
+            child: Text(
+              walletName,
+              key: const ValueKey('current-wallet'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-            const SizedBox(height: 8),
-            Expanded(
-              flex: 2,
-              child: Padding(
-                key: const ValueKey('entry-panel'),
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(
-                  children: [
-                    _ModeSwitch(
-                      income: income,
-                      enabled: !busy,
-                      tint: tint,
-                      foreground: onTint,
-                      onChanged: (value) => setState(() {
-                        _kind = value ? EntryKind.income : EntryKind.expense;
-                        _category = null;
-                      }),
+          ),
+        );
+        final tagControl = SizedBox.square(
+          dimension: 64 * math.min(scale, 1.8),
+          child: IconButton.filled(
+            key: const ValueKey('entry-category'),
+            tooltip: categoryName == null
+                ? 'Wallet & category'
+                : 'Wallet & category: $categoryName',
+            style: IconButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: scheme.onSurface,
+              shape: const CircleBorder(),
+            ),
+            onPressed: busy ? null : _pickDetails,
+            icon: const Icon(Icons.sell_outlined, size: 25),
+          ),
+        );
+        final content = SizedBox(
+          height: height,
+          child: Column(
+            children: [
+              Expanded(
+                flex: 46,
+                child: Semantics(
+                  liveRegion: true,
+                  label: _saving
+                      ? 'Saving'
+                      : _error ?? (_lastId == null ? '' : 'Saved $_lastLabel'),
+                  child: Container(
+                    key: const ValueKey('entry-panel'),
+                    decoration: BoxDecoration(
+                      color: panel,
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(24),
+                      ),
                     ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 56),
-                            Expanded(
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Flexible(
-                                    child: Semantics(
-                                      label:
-                                          '${_kind.name} amount ${_input.text} pesos',
-                                      excludeSemantics: true,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 24, 16, 0),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Container(
+                                  key: const ValueKey('summary-pill'),
+                                  height: 52 * math.min(scale, 1.8),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: summaryColor,
+                                    borderRadius: BorderRadius.circular(40),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
                                         child: Text(
-                                          '${income ? '+' : '−'}₱${_input.text}',
-                                          key: const ValueKey('keypad-amount'),
-                                          style: TextStyle(
-                                            fontSize: 44,
-                                            letterSpacing: -0.5,
-                                            fontWeight: FontWeight.w800,
-                                            color: scheme.onSurface,
+                                          income
+                                              ? 'Overall balance'
+                                              : 'Spent today',
+                                          maxLines: 2,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ),
-                                  if (categoryName != null)
-                                    Text(
-                                      categoryName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: scheme.onSurfaceVariant,
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: FittedBox(
+                                          alignment: Alignment.centerRight,
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            Money.format(
+                                              income ? _balance : _today,
+                                            ),
+                                            key: const ValueKey(
+                                              'summary-amount',
+                                            ),
+                                            style: const TextStyle(
+                                              fontSize: 20,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              key: const ValueKey('entry-category'),
-                              tooltip: categoryName == null
-                                  ? 'Choose category (optional)'
-                                  : 'Category: $categoryName',
-                              onPressed: busy ? null : _pickCategory,
-                              icon: const Icon(Icons.sell_outlined, size: 20),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(
-              height: 96 * math.min(scale, 1.8),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: math.min(148, constraints.maxWidth * 0.4),
-                    height: 48 * math.min(scale, 1.8),
-                    child: PopupMenuButton<String>(
-                      key: const ValueKey('wallet-selector'),
-                      tooltip: 'Change wallet',
-                      initialValue: activeId,
-                      enabled: !busy && wallets.isNotEmpty,
-                      onSelected: (id) {
-                        if (_saving || _reversing) return;
-                        setState(() => _wallet = id);
-                        _remember(
-                          ref.read(preferencesRepositoryProvider).setWallet(id),
-                        );
-                      },
-                      itemBuilder: (_) => [
-                        for (final wallet in wallets)
-                          PopupMenuItem<String>(
-                            key: ValueKey('pay-${wallet.id}'),
-                            value: wallet.id,
-                            child: Row(
-                              children: [
-                                Expanded(child: Text(wallet.name)),
-                                if (wallet.id == activeId)
-                                  const Icon(Icons.check, size: 18),
-                              ],
-                            ),
-                          ),
-                      ],
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.account_balance_wallet_outlined,
-                              size: 18,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                wallets
-                                        .where((w) => w.id == activeId)
-                                        .firstOrNull
-                                        ?.name ??
-                                    'No wallet',
-                                key: const ValueKey('current-wallet'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            const Icon(Icons.expand_more, size: 18),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          spacing: 8,
-                          children: [
-                            if (presets.isEmpty)
-                              SizedBox.square(
-                                dimension: 80 * math.min(scale, 1.8),
-                                child: IconButton.outlined(
-                                  tooltip: 'Add expense shortcut',
-                                  style: IconButton.styleFrom(
-                                    shape: const CircleBorder(),
+                                    ],
                                   ),
-                                  onPressed: busy ? null : _presets,
-                                  icon: const Icon(Icons.bolt_rounded),
                                 ),
                               ),
-                            for (final preset in presets)
-                              SizedBox.square(
-                                dimension: 80 * math.min(scale, 1.8),
-                                child: _PresetCircle(
-                                  preset: preset,
-                                  wallet:
-                                      data.wallets
-                                          .where((w) => w.id == preset.walletId)
-                                          .firstOrNull
-                                          ?.name ??
-                                      'Unavailable',
-                                  onPressed: busy
-                                      ? null
-                                      : () => _usePreset(preset),
-                                ),
+                              IconButton(
+                                key: const ValueKey('toggle-entry-mode'),
+                                tooltip: income
+                                    ? 'Switch to expenses'
+                                    : 'Switch to income',
+                                onPressed: busy
+                                    ? null
+                                    : () => setState(() {
+                                        _kind = income
+                                            ? EntryKind.expense
+                                            : EntryKind.income;
+                                        _category = null;
+                                      }),
+                                icon: const Icon(Icons.swap_vert, size: 28),
                               ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (_error != null)
-              Semantics(
-                liveRegion: true,
-                child: Text(_error!, style: TextStyle(color: scheme.error)),
-              ),
-            SizedBox(
-              height: math.max(48, 32 * scale),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Semantics(
-                      liveRegion: true,
-                      child: Text(
-                        _saving
-                            ? 'Saving…'
-                            : _reversing
-                            ? 'Updating entry…'
-                            : _lastId == null
-                            ? ''
-                            : '${_undone ? 'Undone' : 'Last saved'} · $_lastLabel',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: scheme.onSurfaceVariant,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (_lastId != null) ...[
-                    IconButton(
-                      tooltip: 'Edit last entry',
-                      onPressed: _undone || _saving || _reversing
-                          ? null
-                          : () => editSavedEntry(
-                              Navigator.of(context).context,
-                              ref.read(ledgerRepositoryProvider),
-                              _lastId!,
-                            ),
-                      icon: const Icon(Icons.edit_outlined, size: 20),
-                    ),
-                    const SizedBox(width: 8),
-                    TextButton.icon(
-                      onPressed: _saving || _reversing ? null : _reverse,
-                      icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
-                      label: Text(_undone ? 'Redo' : 'Undo'),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Expanded(
-              flex: 4,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: Column(
-                      children: [
-                        for (final row in [
-                          ['7', '8', '9'],
-                          ['4', '5', '6'],
-                          ['1', '2', '3'],
-                        ])
-                          Expanded(
-                            child: Row(
-                              children: [
-                                for (final key in row)
-                                  Expanded(child: _digitKey(key, !busy)),
-                              ],
-                            ),
-                          ),
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Expanded(flex: 2, child: _digitKey('0', !busy)),
-                              Expanded(child: _digitKey('.', !busy)),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: _digitKey('backspace', !busy)),
                         Expanded(
-                          flex: 3,
                           child: Padding(
-                            padding: const EdgeInsets.all(4),
-                            child: ConfirmKey(
-                              label: 'Save ${_kind.name}',
-                              background: tint,
-                              foreground: onTint,
-                              saving: _saving,
-                              onPressed:
-                                  busy ||
-                                      _input.minor == null ||
-                                      activeId == null
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 28,
+                              vertical: 12,
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Semantics(
+                                label:
+                                    '${_kind.name} amount ${_input.text} pesos',
+                                excludeSemantics: true,
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '${income ? '+' : '−'}₱${_input.text}',
+                                    key: const ValueKey('keypad-amount'),
+                                    style: const TextStyle(
+                                      fontSize: 60,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -1,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_error != null)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: Text(
+                              _error!,
+                              style: TextStyle(
+                                color: scheme.error,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(24, 0, 24, 0),
+                          child: SizedBox(
+                            height:
+                                (scale > 1.2 ? 112 : 64) * math.min(scale, 1.8),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      spacing: 8,
+                                      children: [
+                                        if (presets.isEmpty)
+                                          SizedBox.square(
+                                            dimension:
+                                                64 * math.min(scale, 1.8),
+                                            child: IconButton.filled(
+                                              tooltip: 'Add expense shortcut',
+                                              onPressed: busy ? null : _presets,
+                                              icon: const Icon(
+                                                Icons.bolt_rounded,
+                                              ),
+                                            ),
+                                          ),
+                                        for (final preset in presets)
+                                          SizedBox.square(
+                                            dimension:
+                                                64 * math.min(scale, 1.8),
+                                            child: _PresetCircle(
+                                              preset: preset,
+                                              wallet:
+                                                  data.wallets
+                                                      .where(
+                                                        (w) =>
+                                                            w.id ==
+                                                            preset.walletId,
+                                                      )
+                                                      .firstOrNull
+                                                      ?.name ??
+                                                  'Unavailable',
+                                              showWallet:
+                                                  preset.walletId != activeId,
+                                              color: accent,
+                                              onPressed: busy
+                                                  ? null
+                                                  : () => _usePreset(preset),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                if (scale > 1.2)
+                                  Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [tagControl, walletControl],
+                                  )
+                                else ...[
+                                  walletControl,
+                                  const SizedBox(width: 8),
+                                  tagControl,
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                        Focus(
+                          child: Semantics(
+                            label: 'Recent transactions',
+                            value: _historyOpen ? 'Expanded' : 'Collapsed',
+                            increasedValue: 'Expanded',
+                            decreasedValue: 'Collapsed',
+                            hint: 'Drag down to show transactions. Drag up to return to the keypad.',
+                            onIncrease: () => _showHistory(true),
+                            onDecrease: () => _showHistory(false),
+                            child: GestureDetector(
+                              key: const ValueKey('history-handle'),
+                              behavior: HitTestBehavior.opaque,
+                              onVerticalDragUpdate: busy
                                   ? null
-                                  : _save,
+                                  : (detail) {
+                                      _history.stop();
+                                      _history.value =
+                                          (_history.value +
+                                                  detail.delta.dy / lowerHeight)
+                                              .clamp(0.0, 1.0);
+                                    },
+                              onVerticalDragCancel: busy
+                                  ? null
+                                  : () => _showHistory(_historyOpen),
+                              onVerticalDragEnd: busy
+                                  ? null
+                                  : (detail) => _showHistory(
+                                      (detail.primaryVelocity ?? 0) > 200 ||
+                                          ((detail.primaryVelocity ?? 0) >=
+                                                  -200 &&
+                                              _history.value >
+                                                  (_historyOpen ? 0.75 : 0.25)),
+                                    ),
+                              child: SizedBox(
+                                height: 48,
+                                width: double.infinity,
+                                child: Center(
+                                  child: Container(
+                                    width: 62,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                      color: scheme.onSurfaceVariant.withValues(
+                                        alpha: 0.5,
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
+                ),
               ),
-            ),
-          ],
-        );
-        if (needsScroll) {
-          content = SingleChildScrollView(
-            child: SizedBox(height: math.max(660, 660 * scale), child: content),
-          );
-        }
-        return Stack(
-          children: [
-            Positioned.fill(child: content),
-            if (_burst > 0)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 40,
-                height: 220,
-                child: RepaintBoundary(
-                  child: PixelBurst(
-                    key: ValueKey(_burst),
-                    label: _burstLabel,
-                    income: _burstIncome,
-                    reducedMotion: MediaQuery.disableAnimationsOf(context),
+              Expanded(
+                flex: 54,
+                child: ClipRect(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: AnimatedBuilder(
+                          animation: _history,
+                          child: Container(
+                            color: keypadColor,
+                            padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(
+                                  flex: 3,
+                                  child: Column(
+                                    children: [
+                                      for (final row in [
+                                        ['7', '8', '9'],
+                                        ['4', '5', '6'],
+                                        ['1', '2', '3'],
+                                      ])
+                                        Expanded(
+                                          child: Row(
+                                            children: [
+                                              for (final digit in row)
+                                                Expanded(
+                                                  child: _digitKey(
+                                                    digit,
+                                                    !busy,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      Expanded(
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              flex: 2,
+                                              child: _digitKey('0', !busy),
+                                            ),
+                                            Expanded(
+                                              child: _digitKey('.', !busy),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(
+                                        child: _digitKey('backspace', !busy),
+                                      ),
+                                      Expanded(
+                                        flex: 3,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(4),
+                                          child: ConfirmKey(
+                                            label: 'Save ${_kind.name}',
+                                            background: dark
+                                                ? scheme.tertiaryContainer
+                                                : const Color(0xFFFFDCC5),
+                                            foreground: scheme.onSurface,
+                                            saving: _saving,
+                                            onPressed:
+                                                busy ||
+                                                    _input.minor == null ||
+                                                    activeId == null
+                                                ? null
+                                                : _save,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          builder: (_, child) => ExcludeSemantics(
+                            excluding: _history.value > 0,
+                            child: IgnorePointer(
+                              ignoring: _history.value > 0,
+                              child: child,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: AnimatedBuilder(
+                          animation: _history,
+                          child: Material(
+                            color: keypadColor,
+                            child: Column(
+                              children: [
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: IconButton(
+                                    tooltip: 'Close transactions',
+                                    onPressed: () => _showHistory(false),
+                                    icon: const Icon(Icons.keyboard_arrow_up),
+                                  ),
+                                ),
+                                _receipt(scheme),
+                                Expanded(
+                                  child:
+                                      widget.history ??
+                                      const Center(
+                                        child: Text('No transactions yet.'),
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          builder: (_, child) => Offstage(
+                            offstage: _history.value == 0,
+                            child: TickerMode(
+                              enabled: _history.value > 0,
+                              child: IgnorePointer(
+                                ignoring: _history.value < 1,
+                                child: Transform.translate(
+                                  offset: Offset(
+                                    0,
+                                    -lowerHeight * (1 - _history.value),
+                                  ),
+                                  child: SizedBox(
+                                    key: const ValueKey('history-panel'),
+                                    child: child,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      if (_burst > 0)
+                        Positioned.fill(
+                          child: PixelBurst(
+                            key: ValueKey(_burst),
+                            label: _burstLabel,
+                            income: _burstIncome,
+                            reducedMotion: MediaQuery.disableAnimationsOf(
+                              context,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ),
-          ],
+            ],
+          ),
+        );
+        return PopScope(
+          canPop: !_historyOpen,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop && _historyOpen) _showHistory(false);
+          },
+          child: scroll ? SingleChildScrollView(child: content) : content,
         );
       },
     );
@@ -773,171 +991,49 @@ class _Key extends StatelessWidget {
   final VoidCallback? clear;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(4),
-    child: RepaintBoundary(
-      key: ValueKey('paint-key-$label'),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          key: ValueKey('key-$label'),
-          borderRadius: BorderRadius.circular(32),
-          enableFeedback: false,
-          onTap: enabled ? press : null,
-          onLongPress: enabled ? clear : null,
-          child: Semantics(
-            label: label == 'backspace' ? 'Backspace; hold to clear' : label,
-            button: true,
-            excludeSemantics: true,
-            child: Center(
-              child: label == 'backspace'
-                  ? const Icon(Icons.backspace_outlined, size: 26)
-                  : Text(
-                      label,
-                      style: const TextStyle(
-                        fontSize: 36,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
-class _Total extends StatelessWidget {
-  const _Total({required this.label, required this.amount});
-  final String label;
-  final int amount;
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-      ),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: Text(
-          Money.format(amount),
-          style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w700),
-        ),
-      ),
-    ],
-  );
-}
-
-/// Both labels and the moving selection use the same constrained track geometry.
-class _ModeSwitch extends StatelessWidget {
-  const _ModeSwitch({
-    required this.income,
-    required this.enabled,
-    required this.tint,
-    required this.foreground,
-    required this.onChanged,
-  });
-  final bool income;
-  final bool enabled;
-  final Color tint;
-  final Color foreground;
-  final ValueChanged<bool> onChanged;
-
-  @override
   Widget build(BuildContext context) {
-    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final radius = BorderRadius.circular(24);
-    return Container(
-      key: const ValueKey('mode-track'),
-      height: 48 * math.min(scale, 1.8) + 8,
+    final scheme = Theme.of(context).colorScheme;
+    final shape = label == '0' ? const StadiumBorder() : const CircleBorder();
+    final color = scheme.brightness == Brightness.dark
+        ? scheme.surfaceContainerHigh
+        : label == 'backspace'
+        ? const Color(0xFFFFDCC5)
+        : const Color(0xFFFFF8F3);
+    return Padding(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: tint,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          AnimatedAlign(
-            alignment: income ? Alignment.centerRight : Alignment.centerLeft,
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 140),
-            curve: Curves.easeOutCubic,
-            child: FractionallySizedBox(
-              widthFactor: 0.5,
-              heightFactor: 1,
-              child: DecoratedBox(
-                key: const ValueKey('mode-selection'),
-                decoration: BoxDecoration(
-                  color: foreground.withValues(alpha: 0.12),
-                  borderRadius: radius,
+      child: RepaintBoundary(
+        key: ValueKey('paint-key-$label'),
+        child: Material(
+          color: Colors.transparent,
+          child: Ink(
+            decoration: ShapeDecoration(color: color, shape: shape),
+            child: InkWell(
+              key: ValueKey('key-$label'),
+              customBorder: shape,
+              enableFeedback: false,
+              onTap: enabled ? press : null,
+              onLongPress: enabled ? clear : null,
+              child: Semantics(
+                label: label == 'backspace'
+                    ? 'Backspace; hold to clear'
+                    : label,
+                button: true,
+                excludeSemantics: true,
+                child: Center(
+                  child: label == 'backspace'
+                      ? const Icon(Icons.backspace_outlined, size: 26)
+                      : Text(
+                          label,
+                          style: const TextStyle(
+                            fontSize: 48,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
                 ),
               ),
             ),
           ),
-          Row(
-            children: [
-              for (final value in [false, true])
-                Expanded(
-                  child: Semantics(
-                    selected: income == value,
-                    enabled: enabled,
-                    button: true,
-                    child: Material(
-                      color: Colors.transparent,
-                      borderRadius: radius,
-                      child: InkWell(
-                        key: ValueKey(value ? 'mode-income' : 'mode-expense'),
-                        borderRadius: radius,
-                        enableFeedback: false,
-                        onTap: enabled ? () => onChanged(value) : null,
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (scale <= 1.4) ...[
-                                    Icon(
-                                      value
-                                          ? Icons.south_west_rounded
-                                          : Icons.north_east_rounded,
-                                      size: 18,
-                                      color: foreground,
-                                    ),
-                                    const SizedBox(width: 6),
-                                  ],
-                                  Text(
-                                    value ? 'Income' : 'Expense',
-                                    style: TextStyle(
-                                      color: foreground,
-                                      fontSize: 14,
-                                      fontWeight: income == value
-                                          ? FontWeight.w600
-                                          : FontWeight.w400,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -948,7 +1044,11 @@ class _PresetCircle extends StatelessWidget {
     required this.preset,
     required this.wallet,
     required this.onPressed,
+    this.showWallet = true,
+    required this.color,
   });
+  final bool showWallet;
+  final Color color;
   final QuickExpensePreset preset;
   final String wallet;
   final VoidCallback? onPressed;
@@ -962,12 +1062,11 @@ class _PresetCircle extends StatelessWidget {
       child: OutlinedButton(
         key: ValueKey('direct-${preset.id}'),
         style: OutlinedButton.styleFrom(
+          backgroundColor: color,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
           shape: const CircleBorder(),
           padding: const EdgeInsets.all(6),
-          side: BorderSide(
-            color: Theme.of(context).colorScheme.primary
-                .withValues(alpha: 0.45),
-          ),
+          side: BorderSide.none,
         ),
         onPressed: onPressed,
         child: Semantics(
@@ -985,19 +1084,20 @@ class _PresetCircle extends StatelessWidget {
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
-                  Money.format(preset.amount),
+                  '−${Money.format(preset.amount)}',
                   style: const TextStyle(
-                    fontSize: 16,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              Text(
-                wallet,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 11),
-              ),
+              if (showWallet)
+                Text(
+                  wallet,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11),
+                ),
             ],
           ),
         ),

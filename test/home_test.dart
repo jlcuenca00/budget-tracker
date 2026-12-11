@@ -1,3 +1,5 @@
+import 'sketch_helpers.dart';
+
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -53,11 +55,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('₱0.00'), findsWidgets);
       expect(tester.takeException(), isNull);
-      await tester.tap(
-        width >= 900
-            ? find.text('Activity').first
-            : find.byTooltip('Activity').last,
-      );
+      if (width >= 900) {
+        await tester.tap(find.text('Activity').first);
+      } else {
+        await openSetup(tester);
+        await tester.tap(find.text('Search transactions').last);
+      }
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Add transaction'));
       await tester.pumpAndSettle();
@@ -107,7 +110,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Activity').last);
+    await openSetup(tester);
+    await tester.tap(find.text('Search transactions').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add transaction'));
     await tester.pumpAndSettle();

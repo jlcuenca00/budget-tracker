@@ -47,28 +47,14 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _page = 0;
-  final _pager = PageController(initialPage: 1);
   final _searchController = TextEditingController();
 
   void _goToPage(int page) {
     setState(() => _page = page);
-    final index = [1, 0, 3].indexOf(page);
-    if (index >= 0 && _pager.hasClients) {
-      if (MediaQuery.disableAnimationsOf(context)) {
-        _pager.jumpToPage(index);
-      } else {
-        _pager.animateToPage(
-          index,
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOutCubic,
-        );
-      }
-    }
   }
 
   @override
   void dispose() {
-    _pager.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -81,11 +67,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final ledger = ref.watch(ledgerProvider);
-    final hintDismissed = ref.watch(
-      preferencesProvider.select(
-        (value) => value.asData?.value.navigationHintDismissed ?? true,
-      ),
-    );
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
@@ -100,186 +81,55 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           },
           child: Focus(
             autofocus: true,
-            child: Scaffold(
-              body: Row(
-                children: [
-                  if (wide) _sidebar(),
-                  Expanded(
-                    child: SafeArea(
-                      child: ledger.when(
-                        loading: () =>
-                            Center(child: CircularProgressIndicator()),
-                        error: (error, stack) => Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text('Could not open your local data.'),
-                              SizedBox(height: 12),
-                              FilledButton(
-                                onPressed: () => ref.invalidate(ledgerProvider),
-                                child: Text('Try again'),
-                              ),
-                            ],
-                          ),
-                        ),
-                        data: (data) => wide
-                            ? PageTransition(
-                                page: _page,
-                                child: _buildPage(data, true, _page),
-                              )
-                            : IndexedStack(
-                                index: _page == 2
-                                    ? 1
-                                    : _page == 4
-                                    ? 2
-                                    : 0,
-                                children: [
-                                  PageView(
-                                    controller: _pager,
-                                    onPageChanged: (index) {
-                                      if (_page != 2 && _page != 4) {
-                                        setState(
-                                          () => _page = [1, 0, 3][index],
-                                        );
-                                      }
-                                    },
-                                    children: [
-                                      for (final page in [1, 0, 3])
-                                        TickerMode(
-                                          enabled: _page == page,
-                                          child: _KeepPage(
-                                            child: _mobilePage(data, page),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                  TickerMode(
-                                    enabled: _page == 2,
-                                    child: _mobilePage(data, 2),
-                                  ),
-                                  TickerMode(
-                                    enabled: _page == 4,
-                                    child: _mobilePage(data, 4),
-                                  ),
-                                ],
-                              ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              bottomNavigationBar: wide
-                  ? null
-                  : SafeArea(
-                      top: false,
-                      child: SizedBox(
-                        height:
-                            56 +
-                            (hintDismissed
-                                ? 0
-                                : 48 *
-                                      MediaQuery.textScalerOf(context)
-                                          .scale(14) /
-                                      14),
-                        child: Column(
-                          children: [
-                            if (!hintDismissed)
-                              SizedBox(
-                                height:
-                                    48 *
-                                    MediaQuery.textScalerOf(context).scale(14) /
-                                    14,
-                                child: Row(
-                                  children: [
-                                    const SizedBox(width: 16),
-                                    const Expanded(
-                                      child: Text(
-                                        'Swipe pages: Activity, Entry, Insights',
-                                        style: TextStyle(fontSize: 12),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      tooltip: 'Dismiss navigation hint',
-                                      icon: const Icon(Icons.close, size: 18),
-                                      onPressed: () async {
-                                        try {
-                                          await ref
-                                              .read(
-                                                preferencesRepositoryProvider,
-                                              )
-                                              .dismissNavigationHint();
-                                        } catch (_) {
-                                          if (context.mounted) {
-                                            ScaffoldMessenger.of(context)
-                                                .showSnackBar(
-                                                  const SnackBar(
-                                                    content: Text(
-                                                      'Could not remember this setting. Try again.',
-                                                    ),
-                                                  ),
-                                                );
-                                          }
-                                        }
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              spacing: 8,
+            child: PopScope(
+              canPop: _page == 0,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop && _page != 0) _goToPage(0);
+              },
+              child: Scaffold(
+                body: Row(
+                  children: [
+                    if (wide) _sidebar(),
+                    Expanded(
+                      child: SafeArea(
+                        child: ledger.when(
+                          loading: () =>
+                              Center(child: CircularProgressIndicator()),
+                          error: (error, stack) => Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                for (final page in [1, 0, 3])
-                                  Tooltip(
-                                    message: page == 0
-                                        ? 'Entry'
-                                        : _destinations[page],
-                                    child: Semantics(
-                                      button: true,
-                                      selected: _page == page,
-                                      label: page == 0
-                                          ? 'Entry'
-                                          : _destinations[page],
-                                      child: InkWell(
-                                        onTap: () => _goToPage(page),
-                                        child: SizedBox(
-                                          width: 48,
-                                          height: 48,
-                                          child: Center(
-                                            child: AnimatedContainer(
-                                              duration:
-                                                  MediaQuery.disableAnimationsOf(
-                                                    context,
-                                                  )
-                                                  ? Duration.zero
-                                                  : const Duration(
-                                                      milliseconds: 140,
-                                                    ),
-                                              width: _page == page ? 22 : 6,
-                                              height: 6,
-                                              decoration: BoxDecoration(
-                                                color: _page == page
-                                                    ? Theme.of(context)
-                                                          .colorScheme
-                                                          .primary
-                                                    : Theme.of(context)
-                                                          .colorScheme
-                                                          .outlineVariant,
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
+                                Text('Could not open your local data.'),
+                                SizedBox(height: 12),
+                                FilledButton(
+                                  onPressed: () =>
+                                      ref.invalidate(ledgerProvider),
+                                  child: Text('Try again'),
+                                ),
                               ],
                             ),
-                          ],
+                          ),
+                          data: (data) => wide
+                              ? PageTransition(
+                                  page: _page,
+                                  child: _buildPage(data, true, _page),
+                                )
+                              : IndexedStack(
+                                  index: _page,
+                                  children: [
+                                    for (var page = 0; page < 5; page++)
+                                      TickerMode(
+                                        enabled: _page == page,
+                                        child: _mobilePage(data, page),
+                                      ),
+                                  ],
+                                ),
                         ),
                       ),
                     ),
+                  ],
+                ),
+              ),
             ),
           ),
         );
@@ -310,11 +160,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return _mobilePageWidgets![page];
   }
 
+  Widget _recentPanel(LedgerSnapshot data) => Column(
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Row(
+          children: [
+            const Expanded(
+              child: Text(
+                'Recent transactions',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+            ),
+            _moreMenu(data),
+          ],
+        ),
+      ),
+      Expanded(
+        child: data.entries.isEmpty
+            ? const Center(
+                child: Text('No transactions yet. Enter an amount to begin.'),
+              )
+            : ListView.builder(
+                key: const ValueKey('recent-transactions'),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                itemCount: data.entries.length,
+                itemBuilder: (_, index) => _entryRow(data.entries[index], data),
+              ),
+      ),
+    ],
+  );
+
   Widget _buildPage(LedgerSnapshot data, bool wide, int page) => page == 0
-      ? Padding(
-          padding: EdgeInsets.fromLTRB(16, 24, 16, 12),
-          child: KeypadHome(data: data, menu: _moreMenu(data)),
-        )
+      ? KeypadHome(data: data, history: _recentPanel(data))
       : Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: page == 0 ? 640 : 1280),
@@ -463,6 +341,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final current = page ?? _page;
     return Row(
       children: [
+        if (!wide && current != 0)
+          IconButton(
+            tooltip: 'Back to entry',
+            onPressed: () => _goToPage(0),
+            icon: const Icon(Icons.arrow_back),
+          ),
         Expanded(
           child: Text(
             current == 0 ? 'money tracker' : _destinations[current],
@@ -487,7 +371,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Widget _moreMenu(LedgerSnapshot data) => PopupMenuButton<String>(
     tooltip: 'More',
-    icon: Icon(Icons.more_horiz),
+    icon: Icon(Icons.settings_outlined),
     onSelected: (value) async {
       if (value == 'sound') {
         try {
@@ -523,6 +407,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       PopupMenuItem(value: '2', child: Text('Wallets')),
       PopupMenuItem(value: 'categories', child: Text('Categories')),
       PopupMenuItem(value: 'presets', child: Text('Expense shortcuts')),
+      PopupMenuItem(value: '1', child: Text('Search transactions')),
+      PopupMenuItem(value: '3', child: Text('Insights')),
       PopupMenuItem(value: '4', child: Text('Settings')),
     ],
   );
@@ -1233,22 +1119,4 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
     ),
   );
-}
-
-class _KeepPage extends StatefulWidget {
-  const _KeepPage({required this.child});
-  final Widget child;
-  @override
-  State<_KeepPage> createState() => _KeepPageState();
-}
-
-class _KeepPageState extends State<_KeepPage>
-    with AutomaticKeepAliveClientMixin<_KeepPage> {
-  @override
-  bool get wantKeepAlive => true;
-  @override
-  Widget build(BuildContext context) {
-    super.build(context);
-    return widget.child;
-  }
 }

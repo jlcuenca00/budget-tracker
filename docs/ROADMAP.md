@@ -6,3 +6,9 @@
 4. Add a dedicated opening-balance adjustment excluded from income reports. Extend tags, subcategory UI, receipts and optional budgets only after the reliable daily-use workflow is established.
 5. Investigate Windows native packaging, then paired same-Wi-Fi sync. Explicit pairing, authenticated transport, versioned aggregates, conflict preservation, idempotency, acknowledgments and lifecycle/network testing are prerequisites. The existing local change log is not a sync engine.
 6. Run release checks on real Android/Windows installs, migrations, backup/restore, accessibility and signing/upgrade continuity. No native build or release claim until those checks actually run.
+
+## User-approved later work · 2026-12-11
+
+- Day-based budgets inspired by Buckwheat: allocate a chosen amount across a chosen number of days. Define start/end dates, rollover, wallet scope and remaining-per-day behavior before changing financial data.
+- Interactive live-demo onboarding before public release: teach that the top arrows switch Spent today/expense and Overall balance/income, demonstrate the drag-only history handle and show preset-wallet behavior using clearly separate demo data.
+- Independent multi-tag records remain separate from the existing optional category selector. Do not present the current category/wallet sheet as an implemented multi-tag storage feature.

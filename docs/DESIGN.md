@@ -1,6 +1,6 @@
 # Current Android interface specification
 
-Current decisions: D020–D032. Earlier dashboard documents and preview PNGs are historical; the `audit-preview-*` images render the current audited Flutter widgets with fixture data.
+Current decisions: D020–D040. Earlier dashboard documents and preview PNGs are historical; the `audit-preview-*` images render the current audited Flutter widgets with fixture data.
 
 ## Structure
 
@@ -69,3 +69,9 @@ Category is now on the right of the centered amount. Beneath it, the current wal
 ## Spacing correction · D037–D038
 
 Entry now starts 24px below the safe area. The compact wallet anchors left; the circular shortcut group anchors right, with 8px between circles and no trailing inset beyond the screen padding. An 80px circle occupies a 96px row at default scale. Standard animated ink replaces scaling keypad text. Reuse mobile page children during navigation, invalidating when their displayed data/theme/filters change. See PHONE_PERFORMANCE.md for the unresolved device stutter and optional profiling controls.
+
+## Approved sketch workflow · D039–D040 · 2026-12-11
+
+MAIN.png supplied by the user supersedes earlier mobile layouts. The top panel contains a rounded summary pill, adjacent arrows, right-aligned signed amount, left circular presets, quiet wallet name and right tag icon. Arrows switch Spent today/expense and Overall balance/income without another visible mode label. The wallet/category overlay retains optional categorization and applies choices with Done. The lower region is the large softly filled numeric keypad and tall confirm.
+
+The middle 48px gesture target displays a subtle line. Drag down to reveal a transaction page covering the keypad; tapping the line does nothing. Drag up or close/back returns to input. Input, wallet and mode survive navigation. Recovery, settings/setup, search and Insights live in this transaction flow; no mobile bottom navigation dots remain. Page children and numeric keys retain the earlier reuse optimizations. The drag animation translates a cached list subtree, and only lazy visible rows are built. Reduced-motion skips the snap transition. At large text, the wallet label stacks with the tag control so presets are not squeezed into a tiny horizontal viewport. Day-based budgets and public live-demo onboarding are future work.

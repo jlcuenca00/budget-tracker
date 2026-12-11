@@ -1,6 +1,8 @@
 // Generate design previews with: flutter test tool/preview_test.dart --update-goldens
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show ValueKey;
+
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -158,6 +160,10 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('key-6')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('key-7')));
+      await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       await expectLater(
         find.byType(MoneyTrackerApp),
@@ -165,6 +171,34 @@ void main() {
           '../docs/audit-preview-${size.width.toInt()}-${theme.name}.png',
         ),
       );
+      if (size.width == 390 && theme == PreferredTheme.light) {
+        await tester.drag(
+          find.byKey(const ValueKey('history-handle')),
+          const Offset(0, 340),
+        );
+        await tester.pumpAndSettle();
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/sketch-history-390-light.png'),
+        );
+        await tester.tap(find.byTooltip('Close transactions'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Wallet & category'));
+        await tester.pumpAndSettle();
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/sketch-details-390-light.png'),
+        );
+        await tester.tap(find.text('Done'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+        await tester.pumpAndSettle();
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/sketch-income-390-light.png'),
+        );
+      }
+      expect(tester.takeException(), isNull);
     });
   }
 }
