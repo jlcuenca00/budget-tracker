@@ -60,7 +60,8 @@ class _AmountEditorState extends State<AmountEditor> {
     // Copy the layout before disposing; gesture callbacks create a short-lived
     // painter only when a finger actually moves, never on animation frames.
     final textWidth = painter.width;
-    final height = math.max(80.0, painter.height);
+    final caretHeight = painter.preferredLineHeight;
+    final height = math.max(caretHeight, painter.height);
     painter.dispose();
     void place(Offset point) {
       final layout = TextPainter(
@@ -152,12 +153,13 @@ class _AmountEditorState extends State<AmountEditor> {
                     ),
                     Positioned(
                       left: x,
-                      top: (height - 56) / 2,
+                      top: (height - caretHeight) / 2,
                       child: EntryCaret(
                         key: const ValueKey('amount-caret'),
                         revision: '${widget.income}:$value:$cursor',
                         color: color,
                         active: widget.active,
+                        height: caretHeight,
                       ),
                     ),
                   ],

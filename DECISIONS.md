@@ -312,3 +312,17 @@ Implement five bounded CustomPainter paths: expense coin cracks/scatters versus 
 Financial validation, real transaction writes, failure recovery, Undo/Edit, duplicate guards and commit-plus-release gating remain unchanged. This trial does not simulate saves.
 
 Validation: standalone Dart checks passed for explicit amount mappings and 4,000 centavo/sign comparisons. Formatting and whitespace checks passed. Added selector regression tests. Flutter widget/rendered-frame execution remains blocked under D071; appearance, narrow-screen bounds and phone smoothness are not claimed verified.
+
+## D080 · Replace the first five trials with fast slot/stamp fusions · 2026-12-13
+
+Use the user's preference for the prior coin-slot artwork and arcade-stamp immediacy. Replace the 1–5 suffix set with: 1 Slam Slot (420ms), 2 Punch Mint (440ms), 3 Snap Flip (360ms), 4 Double Tap Slot (480ms), 5 Magnet Punch (440ms). A shared flipping-coin/slot renderer keeps their visual language coherent; each variant changes contact timing, squash, rebound, stamp morph, glints or magnetic assembly. Both income and expense retain distinct movement direction. Double Tap is a single animated coin with two contacts, never a second financial submission.
+
+Keep the exact whole-peso suffix selector, fractional-digit handling, previous chunky fallback for 0/6–9, centered upper-panel origin, cached label, reduced-motion acknowledgement, isolated painter and commit/release gate. No transaction logic or preview blur change. The named old trial enum values and renderer methods are replaced rather than left as dead alternatives. This is still a temporary comparison set, not a final amount-based reward mechanism.
+
+Validation: standalone Dart checks passed for 4,000 suffix/centavo/sign cases and duration bounds. Formatting/whitespace checks passed. Regression selector tests updated. Framework rendering and physical-device motion remain unverified under D071.
+
+## D081 · Caret height follows the amount's text metrics · 2026-12-13
+
+Buckwheat's TextFieldWithPaddings.kt uses BasicTextField's native cursor without an explicit height. Replace the production editor's fixed 56px decorative height with TextPainter.preferredLineHeight measured using the amount's actual Manrope 750 style and current text scaler. Pass that measured height to EntryCaret and center it within the same text box. Preserve width, blinking, movement/edit behavior, empty state and reduced-motion handling. This follows native text-field sizing principles, not a claim of pixel-identical Compose/Flutter rendering. Reference: https://api.flutter.dev/flutter/widgets/EditableText/cursorHeight.html.
+
+Validation: added a caret-vs-text-metrics regression assertion; formatting/whitespace checks passed. Widget execution and large-text/device appearance remain unverified under D071.

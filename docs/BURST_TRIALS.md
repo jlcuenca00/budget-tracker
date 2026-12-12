@@ -1,22 +1,24 @@
-# Five save-effect trials
+# Slot/stamp fusion trials
 
-Use the **last whole-peso digit** in either Expense or Income mode:
+Use the **last whole-peso digit**, in either Expense or Income mode:
 
-| Ending | Effect | Try |
-|---|---|---|
-| 1 | Pixel coin shatter / reassembly | ₱1, ₱11, ₱21.50 |
-| 2 | Arcade minus / plus stamp | ₱2, ₱12, ₱32.01 |
-| 3 | Pixel portal | ₱3, ₱13, ₱123 |
-| 4 | Flipping coin slot | ₱4, ₱14, ₱104.99 |
-| 5 | Block transformation | ₱5, ₱15, Parking ₱5 |
+| Ending | Fusion | Main difference | Duration |
+|---|---|---|---|
+| 1 | Slam Slot | Fast coin drop/pop, compressed slot and impact corners | 420ms |
+| 2 | Punch Mint | Minus/plus stamp blends into the coin-slot sequence | 440ms |
+| 3 | Snap Flip | Fastest flip, snap and short glints | 360ms |
+| 4 | Double Tap Slot | One coin taps the rim, rebounds and seats/pops | 480ms |
+| 5 | Magnet Punch | Pixel fragments gather into the coin before its quick impact | 440ms |
 
-Endings 0 and 6–9 keep the previous chunky burst. Centavos do not affect the choice. Every effect starts only after commit and release feedback; these are **real saved entries**, with normal Edit/Undo available. Each concept has a direction-specific income and expense version, but visual intensity does not scale with amount. All five trials run for 660ms; reduced motion uses the quiet acknowledgement instead.
+This replaces the first five trial concepts. Endings 0 and 6–9 still keep the previous chunky burst. Centavos do not choose the effect: PHP 21.50 selects 1. Parking PHP 5 selects 5. Every effect starts only after commit and release feedback. These are **real saved entries**, with normal Edit/Undo available. Double Tap does not create two transactions. Reduced motion uses the quiet acknowledgement instead.
+
+The caret now uses the amount's measured font-line height, including text scaling, instead of a fixed 56px height.
 
 ```powershell
 git pull
 flutter run --profile -d 34007620e11e
 ```
 
-Compare each concept in both modes: clarity of the save, visual personality, label readability, repeated input responsiveness, and whether it stays clear of the keypad. Once a favorite is chosen, replace the temporary amount-suffix mapping with the chosen default.
+Compare the 1–5 endings in both modes for contact timing, flip readability, visual personality and repeated-entry responsiveness. Check caret height with short/long values, both themes and larger text. Once a favorite is chosen, replace the temporary suffix mechanism with the chosen default.
 
-Pure Dart mapping checks and formatting passed. Widget frames and device frame timing were not captured under the existing test-execution restriction.
+Pure Dart mapping/duration checks and formatting passed. Widget frames and device frame timing were not captured under the existing framework test restriction.

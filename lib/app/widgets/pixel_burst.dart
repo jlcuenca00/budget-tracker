@@ -33,9 +33,7 @@ class _PixelBurstState extends State<PixelBurst>
         duration: Duration(
           milliseconds: widget.reducedMotion
               ? 180
-              : widget.style == BurstStyle.chunky
-              ? 420
-              : 660,
+              : burstDurationMillis(widget.style),
         ),
       )..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
@@ -207,131 +205,29 @@ class _SavePixels extends CustomPainter {
     }
   }
 
-  void _coinShatter(Canvas canvas, Offset center, double t) {
-    final phase = income ? 1 - t : t;
-    if (phase < .35) {
-      final appear = income
-          ? 1 + .12 * math.sin(_phase(t, .65, 1) * math.pi)
-          : Curves.easeOutBack.transform(_phase(t, 0, .18));
-      _coin(canvas, center, 6 * appear);
-      if (!income && phase > .20) {
-        // A stepped crack marks impact before the coin separates.
-        for (var i = 0; i < 4; i++) {
-          canvas.drawRect(
-            Rect.fromLTWH(
-              center.dx + (i.isEven ? -2 : 2),
-              center.dy - 18 + i * 9,
-              4,
-              10,
-            ),
-            _accentPaint,
-          );
-        }
-      }
-    } else {
-      final split = Curves.easeOutCubic.transform(_phase(phase, .35, 1));
-      _fragments(canvas, center, 8 + split * 76, 28 * split * split);
-    }
-  }
-
-  void _stamp(Canvas canvas, Offset center, double t) {
-    final down = Curves.easeOutCubic.transform(_phase(t, 0, .26));
-    final rebound = _phase(t, .26, .72);
-    final y =
-        (income ? 52 : -60) * (1 - down) -
-        math.sin(rebound * math.pi) * (income ? 22 : 10);
-    final squash = 1 - .28 * math.sin(_phase(t, .18, .42) * math.pi);
-    canvas.save();
-    canvas.translate(center.dx, center.dy + y);
-    canvas.scale(1 / squash, squash);
-    canvas.drawRect(const Rect.fromLTWH(-26, -7, 52, 14), _primaryPaint);
-    if (income)
-      canvas.drawRect(const Rect.fromLTWH(-7, -26, 14, 52), _primaryPaint);
-    canvas.restore();
-    if (t > .24) {
-      final wave = Curves.easeOutCubic.transform(_phase(t, .24, 1));
-      _accentPaint.color = accent.withValues(alpha: (1 - wave) * .9);
-      final reach = 26 + wave * 62;
-      // Four detached corners make a square pixel shockwave.
-      for (final x in [-1.0, 1.0]) {
-        for (final y in [-1.0, 1.0]) {
-          final point = center + Offset(x * reach, y * reach * .64);
-          canvas.drawRect(
-            Rect.fromLTWH(point.dx, point.dy, 12, 4),
-            _accentPaint,
-          );
-          canvas.drawRect(
-            Rect.fromLTWH(point.dx, point.dy, 4, 12),
-            _accentPaint,
-          );
-        }
-      }
-    }
-  }
-
-  void _portal(Canvas canvas, Offset center, double t) {
-    final opening = math.sin(math.pi * t).clamp(0.0, 1.0);
-    final angle = t * math.pi * 2;
-    final cosine = math.cos(angle), sine = math.sin(angle);
-    final radius = 14 + 24 * opening;
-    for (var i = 0; i < _directions.length; i++) {
-      final d = _directions[i];
-      final point =
-          center +
-          Offset(
-            (d.dx * cosine - d.dy * sine) * radius,
-            (d.dx * sine + d.dy * cosine) * radius * .5,
-          );
-      canvas.drawRect(
-        Rect.fromCenter(center: point, width: 7, height: 5),
-        i.isEven ? _primaryPaint : _accentPaint,
-      );
-    }
-    final travel = Curves.easeInOutCubic.transform(_phase(t, .08, .88));
-    final visible = income ? travel : 1 - travel;
-    final coinCenter = center + Offset(0, -54 * visible);
-    for (var i = 1; i <= 4; i++) {
-      final trail = center + Offset(0, -54 * visible * (1 - i / 5));
-      canvas.drawRect(
-        Rect.fromCenter(center: trail, width: 4, height: 4),
-        _accentPaint,
-      );
-    }
-    if (visible > .02) _coin(canvas, coinCenter, 5 * visible);
-  }
-
-  void _slot(Canvas canvas, Offset center, double t) {
-    final travel = Curves.easeInOutCubic.transform(t);
-    final y = income ? 55 - 110 * travel : -55 + 110 * travel;
-    final flip = math.cos(t * math.pi * 2).abs().clamp(.16, 1.0);
-    // Clip the coin at the slot mouth, not the entire effect.
-    canvas.save();
-    canvas.clipRect(
-      Rect.fromLTRB(
-        center.dx - 64,
-        center.dy - 90,
-        center.dx + 64,
-        center.dy + 18,
-      ),
+  void _shockwave(Canvas canvas, Offset center, double t, double hit) {
+    if (t < hit) return;
+    final wave = Curves.easeOutCubic.transform(
+      _phase(t, hit, math.min(1.0, hit + .45)),
     );
-    _coin(canvas, center + Offset(0, y), 6, flip: flip);
-    canvas.restore();
-    canvas.drawRect(
-      Rect.fromLTWH(center.dx - 40, center.dy + 18, 80, 8),
-      _primaryPaint,
-    );
-    canvas.drawRect(
-      Rect.fromLTWH(center.dx - 34, center.dy + 26, 68, 4),
-      _accentPaint,
-    );
-    if (t > .35 && t < .8) {
-      final pulse = math.sin(_phase(t, .35, .8) * math.pi);
-      _accentPaint.color = accent.withValues(alpha: pulse);
-      for (final sign in [-1.0, 1.0]) {
+    _accentPaint.color = accent.withValues(alpha: (1 - wave) * .9);
+    final reach = 30 + wave * 42;
+    for (final x in [-1.0, 1.0]) {
+      for (final y in [-1.0, 1.0]) {
+        final point = center + Offset(x * reach, y * reach * .55);
         canvas.drawRect(
           Rect.fromLTWH(
-            center.dx + sign * (44 + 12 * pulse),
-            center.dy + 12,
+            point.dx - (x > 0 ? 12 : 0),
+            point.dy - (y > 0 ? 4 : 0),
+            12,
+            4,
+          ),
+          _accentPaint,
+        );
+        canvas.drawRect(
+          Rect.fromLTWH(
+            point.dx - (x > 0 ? 4 : 0),
+            point.dy - (y > 0 ? 12 : 0),
             4,
             12,
           ),
@@ -341,40 +237,128 @@ class _SavePixels extends CustomPainter {
     }
   }
 
-  void _blocks(Canvas canvas, Offset center, double t) {
-    final snap = Curves.easeOutCubic.transform(_phase(t, .28, 1));
-    final bounce = math.sin(_phase(t, .65, 1) * math.pi) * 12;
-    for (var row = 0; row < 3; row++) {
-      for (var col = 0; col < 3; col++) {
-        final index = row * 3 + col;
-        final local = _phase(t, index * .065, index * .065 + .18);
-        if (income && local == 0) continue;
-        final x = (col - 1) * 16.0 + (income ? 0 : (col - 1) * 60 * snap);
-        final y =
-            (row - 1) * 16.0 +
-            (income
-                ? -38 * (1 - Curves.easeOutCubic.transform(local)) - bounce
-                : 40 * snap * snap + (row - 1) * 26 * snap);
-        final stretch = income
-            ? 1.0
-            : 1 + .22 * math.sin(_phase(t, 0, .28) * math.pi);
+  void _sign(Canvas canvas, Offset point, double size) {
+    canvas.drawRect(
+      Rect.fromCenter(center: point, width: size, height: size * .23),
+      _primaryPaint,
+    );
+    if (income) {
+      canvas.drawRect(
+        Rect.fromCenter(center: point, width: size * .23, height: size),
+        _primaryPaint,
+      );
+    }
+  }
+
+  void _slotFusion(Canvas canvas, Offset center, double t, int variant) {
+    // All variants share one flipping coin and the same slot geometry.
+    final start = variant == 2 || variant == 5 ? .12 : 0.0;
+    final end = switch (variant) {
+      3 => .38,
+      2 => .53,
+      5 => .48,
+      _ => .44,
+    };
+    final flight = _phase(t, start, end);
+    final travel = variant == 1
+        ? Curves.easeInCubic.transform(flight)
+        : Curves.fastOutSlowIn.transform(flight);
+    var y = -55 + 110 * travel;
+    var hit = variant == 3
+        ? .23
+        : variant == 2
+        ? .37
+        : variant == 5
+        ? .34
+        : .35;
+    if (variant == 4) {
+      // One coin contacts the rim, rebounds, then seats. Never a second save.
+      if (t < .22) {
+        y = -55 + 52 * Curves.easeOutCubic.transform(_phase(t, 0, .22));
+      } else if (t < .36) {
+        y = -3 - 23 * math.sin(_phase(t, .22, .36) * math.pi / 2);
+      } else {
+        y = -26 + 81 * Curves.easeInCubic.transform(_phase(t, .36, .58));
+      }
+      hit = .22;
+    }
+    if (income) y = -y;
+    final impact = math.sin(_phase(t, hit, hit + .18) * math.pi);
+    final flip = math
+        .cos(flight * math.pi * (variant == 3 ? 3 : 2))
+        .abs()
+        .clamp(.18, 1.0);
+
+    if (variant == 5 && t < .3) {
+      final gather = Curves.easeOutCubic.transform(_phase(t, 0, .24));
+      _fragments(canvas, center + const Offset(0, -36), 52 * (1 - gather), 0);
+    }
+    canvas.save();
+    canvas.clipRect(
+      Rect.fromLTRB(
+        center.dx - 72,
+        center.dy - 94,
+        center.dx + 72,
+        center.dy + 18,
+      ),
+    );
+    var showCoin = true;
+    if (variant == 2 && !income && t < .14) showCoin = false;
+    if (showCoin) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy + y);
+      canvas.scale(1 + .1 * impact, 1 - .15 * impact);
+      _coin(canvas, Offset.zero, 6, flip: flip);
+      canvas.restore();
+    }
+    canvas.restore();
+
+    // The slot compresses briefly on impact instead of waiting for a long fall.
+    final slotWidth = 80 + (variant == 1 || variant == 2 ? 10 : 4) * impact;
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: center + const Offset(0, 22),
+        width: slotWidth,
+        height: 8 - 2 * impact,
+      ),
+      _primaryPaint,
+    );
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: center + const Offset(0, 28),
+        width: slotWidth - 12,
+        height: 4,
+      ),
+      _accentPaint,
+    );
+    _shockwave(canvas, center + const Offset(0, 18), t, hit);
+    if (variant == 4) _shockwave(canvas, center + const Offset(0, 18), t, .52);
+    if (variant == 2) {
+      final reveal = income ? _phase(t, .42, .68) : 1 - _phase(t, .1, .24);
+      if (reveal > 0) {
+        final offset = income
+            ? -54 - 10 * math.sin(_phase(t, .42, .85) * math.pi)
+            : -64 + 24 * _phase(t, 0, .14);
+        _primaryPaint.color = color.withValues(
+          alpha: reveal * (1 - _phase(t, .78, 1)),
+        );
+        _sign(canvas, center + Offset(0, offset), 34 * reveal);
+      }
+    }
+    if (variant == 3 && t > .25 && t < .65) {
+      final spark = math.sin(_phase(t, .25, .65) * math.pi);
+      _accentPaint.color = accent.withValues(alpha: spark);
+      for (final sign in [-1.0, 1.0]) {
         canvas.drawRect(
           Rect.fromCenter(
-            center: center + Offset(x * stretch, y),
-            width: 13 * stretch,
-            height: 13 / stretch,
+            center: center + Offset(sign * 48, 14 - spark * 12),
+            width: 4,
+            height: 12,
           ),
-          index.isEven ? _primaryPaint : _accentPaint,
+          _accentPaint,
         );
       }
     }
-    if (income && t > .7)
-      _fragments(
-        canvas,
-        center,
-        28 + 32 * _phase(t, .7, 1),
-        -12 * _phase(t, .7, 1),
-      );
   }
 
   @override
@@ -399,20 +383,20 @@ class _SavePixels extends CustomPainter {
       canvas.translate(center.dx, center.dy);
       canvas.scale(scale, scale);
       switch (style) {
-        case BurstStyle.coinShatter:
-          _coinShatter(canvas, Offset.zero, t);
+        case BurstStyle.slotSlam:
+          _slotFusion(canvas, Offset.zero, t, 1);
           break;
-        case BurstStyle.arcadeStamp:
-          _stamp(canvas, Offset.zero, t);
+        case BurstStyle.punchMint:
+          _slotFusion(canvas, Offset.zero, t, 2);
           break;
-        case BurstStyle.portal:
-          _portal(canvas, Offset.zero, t);
+        case BurstStyle.snapFlip:
+          _slotFusion(canvas, Offset.zero, t, 3);
           break;
-        case BurstStyle.coinSlot:
-          _slot(canvas, Offset.zero, t);
+        case BurstStyle.doubleTapSlot:
+          _slotFusion(canvas, Offset.zero, t, 4);
           break;
-        case BurstStyle.blockTransform:
-          _blocks(canvas, Offset.zero, t);
+        case BurstStyle.magnetPunch:
+          _slotFusion(canvas, Offset.zero, t, 5);
           break;
         case BurstStyle.chunky:
           break;

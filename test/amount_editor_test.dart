@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:money_tracker/app/widgets/amount_editor.dart';
+import 'package:money_tracker/app/widgets/entry_caret.dart';
 import 'package:money_tracker/core/amount_input.dart';
 
 void main() {
@@ -27,6 +28,19 @@ void main() {
       );
       await show();
       final digits = find.byKey(const ValueKey('keypad-amount'));
+      final text = tester.widget<Text>(digits);
+      final metrics = TextPainter(
+        text: TextSpan(text: text.data, style: text.style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(tester.element(digits)),
+      )..layout();
+      expect(
+        tester
+            .widget<EntryCaret>(find.byKey(const ValueKey('amount-caret')))
+            .height,
+        closeTo(metrics.preferredLineHeight, .01),
+      );
+      metrics.dispose();
       final rect = tester.getRect(digits);
       await tester.tapAt(Offset(rect.left + 1, rect.center.dy));
       await tester.pump();
