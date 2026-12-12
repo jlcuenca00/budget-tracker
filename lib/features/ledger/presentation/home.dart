@@ -95,6 +95,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     if (wide) _sidebar(),
                     Expanded(
                       child: SafeArea(
+                        top: wide || _page != 0,
                         child: ledger.when(
                           loading: () =>
                               Center(child: CircularProgressIndicator()),

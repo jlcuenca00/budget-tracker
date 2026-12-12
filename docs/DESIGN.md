@@ -86,3 +86,6 @@ Tapping the tag circle or remembered wallet opens a rounded, scrollable Wallet/C
 
 ### Separate pickers and stronger preset typography · 2026-12-11
 The tag panel contains categories only. Tap the neighboring wallet name to open its wallet menu; selection applies immediately and remains remembered. Parking uses an 80px circle with a stronger name/amount hierarchy and compact whole-peso display (−₱5); cents remain exact when present, and the tooltip/accessible name still includes the configured paying wallet. D044 supersedes the combined panel.
+
+### Draft controls and full-screen history · 2026-12-12
+Wallet/tag controls appear during amount entry with a 120ms eased fade and 6px travel; they hide after clearing or saving and stay inaccessible when hidden. The row keeps its space so typing never shifts the keypad. Parking remains accessible at rest with a 14px label and 19px amount. The top summary is now 68px high with 18px/26px typography. History pulls down over the entire entry screen; its header supports upward dismissal and retains close/Back. Entry background extends behind the status bar while controls respect SafeArea. D045/D046 supersede the earlier always-visible indicators and keypad-only history descriptions.

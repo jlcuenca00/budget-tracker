@@ -87,7 +87,7 @@ class _ModeSummaryState extends State<ModeSummary>
                     label,
                     maxLines: 2,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -101,7 +101,7 @@ class _ModeSummaryState extends State<ModeSummary>
                       Money.format(widget.amount),
                       key: const ValueKey('summary-amount'),
                       style: const TextStyle(
-                        fontSize: 20,
+                        fontSize: 26,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

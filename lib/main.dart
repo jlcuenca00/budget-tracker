@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/theme.dart';
@@ -7,8 +8,9 @@ import 'app/providers.dart';
 import 'features/ledger/data/preferences_repository.dart';
 import 'features/ledger/presentation/home.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(const ProviderScope(child: MoneyTrackerApp()));
 }
 

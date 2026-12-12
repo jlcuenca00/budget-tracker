@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:money_tracker/app/providers.dart';
 import 'package:money_tracker/app/widgets/animated_money.dart';
+import 'package:money_tracker/app/widgets/entry_indicators.dart';
 import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
 import 'package:money_tracker/features/ledger/domain/ledger.dart';
@@ -61,6 +62,7 @@ void main() {
     double scale = 1,
     bool reduceMotion = false,
     bool livePreferences = false,
+    EdgeInsets safeInsets = EdgeInsets.zero,
   }) async {
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
@@ -92,6 +94,8 @@ void main() {
         child: MaterialApp(
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(
+              padding: safeInsets,
+              viewPadding: safeInsets,
               textScaler: TextScaler.linear(scale),
               disableAnimations: reduceMotion,
             ),
@@ -160,8 +164,12 @@ void main() {
       expect(find.text('Move money'), findsOneWidget);
       final panel = tester.getRect(find.byKey(const ValueKey('history-panel')));
       final top = tester.getRect(find.byKey(const ValueKey('entry-panel')));
-      expect(panel.top, closeTo(top.bottom, 0.1));
-      await tester.drag(handle, const Offset(0, -340));
+      expect(panel.top, closeTo(0, 0.1));
+      expect(panel.height, greaterThan(top.height));
+      await tester.drag(
+        find.byKey(const ValueKey('history-drag-handle')),
+        const Offset(0, -600),
+      );
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('history-panel')), findsNothing);
       expect(
@@ -231,6 +239,8 @@ void main() {
     'details expand from right, keep close anchored and reverse on Back',
     (tester) async {
       await showDashboard(tester);
+      await tester.tap(find.byKey(const ValueKey('key-1')));
+      await tester.pumpAndSettle();
       final anchor = tester.getRect(
         find.byKey(const ValueKey('entry-category')),
       );
@@ -272,6 +282,9 @@ void main() {
     tester,
   ) async {
     await showDashboard(tester, width: 320, scale: 2, reduceMotion: true);
+    await tester.ensureVisible(find.byKey(const ValueKey('key-1')));
+    await tester.tap(find.byKey(const ValueKey('key-1')));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('entry-category')));
     await tester.tap(find.byKey(const ValueKey('entry-category')));
     await tester.pumpAndSettle();
@@ -289,6 +302,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'wallet and tag appear only with a draft and hide after clearing',
+    (tester) async {
+      await showDashboard(tester);
+      bool visible() =>
+          tester.widget<EntryIndicators>(find.byType(EntryIndicators)).visible;
+      expect(visible(), isFalse);
+      await tester.tap(find.byKey(const ValueKey('key-1')));
+      await tester.pumpAndSettle();
+      expect(visible(), isTrue);
+      await tester.tap(find.byKey(const ValueKey('key-backspace')));
+      await tester.pumpAndSettle();
+      expect(visible(), isFalse);
+      await tester.tap(find.byKey(const ValueKey('key-.')));
+      await tester.pumpAndSettle();
+      expect(visible(), isTrue);
+    },
+  );
+
+  testWidgets(
+    'entry fills status area safely and history covers the whole viewport',
+    (tester) async {
+      await showDashboard(
+        tester,
+        safeInsets: const EdgeInsets.only(top: 44, bottom: 24),
+      );
+      final background = tester.getRect(
+        find.byKey(const ValueKey('entry-background')),
+      );
+      final summary = tester.getRect(
+        find.byKey(const ValueKey('summary-pill')),
+      );
+      expect(background.top, 0);
+      expect(summary.top, greaterThanOrEqualTo(44 + 24));
+      expect(summary.height, 68);
+      await openHistory(tester);
+      final history = tester.getRect(
+        find.byKey(const ValueKey('history-panel')),
+      );
+      expect(history, background);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('history-close'))).top,
+        greaterThanOrEqualTo(44),
+      );
+      await tester.tap(find.byTooltip('Close transactions'));
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('entry controls meet Android tap target guidance', (
     tester,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/motion.dart';
 
@@ -13,6 +14,7 @@ import '../../../app/widgets/pixel_burst.dart';
 import '../../../app/widgets/confirm_key.dart';
 import '../../../app/widgets/entry_caret.dart';
 import '../../../app/widgets/mode_summary.dart';
+import '../../../app/widgets/entry_indicators.dart';
 import '../../../core/amount_input.dart';
 import '../../../core/money.dart';
 import '../data/preferences_repository.dart';
@@ -395,6 +397,65 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     ],
   );
 
+  Widget _historyOverlay(
+    ColorScheme scheme,
+    Color background,
+    double height,
+  ) => AnimatedBuilder(
+    animation: _history,
+    child: Material(
+      color: background,
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            GestureDetector(
+              key: const ValueKey('history-drag-handle'),
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragUpdate: (detail) {
+                _history.stop();
+                _history.value = (_history.value + detail.delta.dy / height)
+                    .clamp(0.0, 1.0);
+              },
+              onVerticalDragCancel: () => _showHistory(true),
+              onVerticalDragEnd: (detail) => _showHistory(
+                (detail.primaryVelocity ?? 0) > -200 && _history.value > 0.5,
+              ),
+              child: Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  key: const ValueKey('history-close'),
+                  tooltip: 'Close transactions',
+                  onPressed: () => _showHistory(false),
+                  icon: const Icon(Icons.keyboard_arrow_up),
+                ),
+              ),
+            ),
+            _receipt(scheme),
+            Expanded(
+              child:
+                  widget.history ??
+                  const Center(child: Text('No transactions yet.')),
+            ),
+          ],
+        ),
+      ),
+    ),
+    builder: (_, child) => Offstage(
+      offstage: _history.value == 0,
+      child: TickerMode(
+        enabled: _history.value > 0,
+        child: IgnorePointer(
+          ignoring: _history.value < 1,
+          child: Transform.translate(
+            offset: Offset(0, -height * (1 - _history.value)),
+            child: SizedBox(key: const ValueKey('history-panel'), child: child),
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -449,14 +510,14 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final summaryColor = dark
         ? (income ? scheme.secondaryContainer : scheme.tertiaryContainer)
         : (income ? const Color(0xFFDDECCB) : const Color(0xFFFFC6C5));
-    return LayoutBuilder(
+    final entry = LayoutBuilder(
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
         final scroll = constraints.maxHeight < 650 || scale > 1.2;
         final height = scroll
             ? math.max(constraints.maxHeight, 740 * scale)
             : constraints.maxHeight;
-        final lowerHeight = height * 0.54;
+        final drawerHeight = MediaQuery.sizeOf(context).height;
         final walletControl = PopupMenuButton<String>(
           key: const ValueKey('wallet-selector'),
           tooltip: 'Choose wallet',
@@ -558,7 +619,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                       income: income,
                                       amount: income ? _balance : _today,
                                       color: summaryColor,
-                                      height: 52 * math.min(scale, 1.8),
+                                      height: 68 * math.min(scale, 1.8),
                                     ),
                                   ),
                                   IconButton(
@@ -699,17 +760,27 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                       ),
                                     ),
                                     const SizedBox(width: 12),
-                                    if (scale > 1.2)
-                                      Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [tagControl, walletControl],
-                                      )
-                                    else ...[
-                                      walletControl,
-                                      const SizedBox(width: 8),
-                                      tagControl,
-                                    ],
+                                    EntryIndicators(
+                                      key: const ValueKey('entry-indicators'),
+                                      visible: _input.text != '0',
+                                      child: scale > 1.2
+                                          ? Column(
+                                              mainAxisAlignment:
+                                                  MainAxisAlignment.center,
+                                              children: [
+                                                tagControl,
+                                                walletControl,
+                                              ],
+                                            )
+                                          : Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                walletControl,
+                                                const SizedBox(width: 8),
+                                                tagControl,
+                                              ],
+                                            ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -733,7 +804,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           _history.value =
                                               (_history.value +
                                                       detail.delta.dy /
-                                                          lowerHeight)
+                                                          drawerHeight)
                                                   .clamp(0.0, 1.0);
                                         },
                                   onVerticalDragCancel: busy
@@ -888,53 +959,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                           ),
                         ),
                       ),
-                      Positioned.fill(
-                        child: AnimatedBuilder(
-                          animation: _history,
-                          child: Material(
-                            color: keypadColor,
-                            child: Column(
-                              children: [
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: IconButton(
-                                    tooltip: 'Close transactions',
-                                    onPressed: () => _showHistory(false),
-                                    icon: const Icon(Icons.keyboard_arrow_up),
-                                  ),
-                                ),
-                                _receipt(scheme),
-                                Expanded(
-                                  child:
-                                      widget.history ??
-                                      const Center(
-                                        child: Text('No transactions yet.'),
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          builder: (_, child) => Offstage(
-                            offstage: _history.value == 0,
-                            child: TickerMode(
-                              enabled: _history.value > 0,
-                              child: IgnorePointer(
-                                ignoring: _history.value < 1,
-                                child: Transform.translate(
-                                  offset: Offset(
-                                    0,
-                                    -lowerHeight * (1 - _history.value),
-                                  ),
-                                  child: SizedBox(
-                                    key: const ValueKey('history-panel'),
-                                    child: child,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -950,6 +974,42 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           child: scroll ? SingleChildScrollView(child: content) : content,
         );
       },
+    );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        systemStatusBarContrastEnforced: false,
+        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      ),
+      child: LayoutBuilder(
+        builder: (context, viewport) => ClipRect(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _history,
+                  child: ColoredBox(
+                    key: const ValueKey('entry-background'),
+                    color: panel,
+                    child: SafeArea(bottom: false, child: entry),
+                  ),
+                  builder: (_, child) => ExcludeSemantics(
+                    excluding: _history.value > 0,
+                    child: IgnorePointer(
+                      ignoring: _history.value > 0,
+                      child: child,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned.fill(
+                child: _historyOverlay(scheme, keypadColor, viewport.maxHeight),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1056,7 +1116,7 @@ class _PresetCircle extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 14,
                   fontWeight: FontWeight.w600,
                 ),
               ),

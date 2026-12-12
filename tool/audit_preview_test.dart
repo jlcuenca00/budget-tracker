@@ -132,6 +132,10 @@ void main() {
     testWidgets('audit preview ${size.width} ${theme.name}', (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 32, bottom: 24);
+      tester.view.viewPadding = const FakeViewPadding(top: 32, bottom: 24);
+      addTearDown(tester.view.resetPadding);
+      addTearDown(tester.view.resetViewPadding);
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
@@ -160,6 +164,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      if (size.width == 390 && theme == PreferredTheme.light) {
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/entry-idle-390-light.png'),
+        );
+      }
       await tester.tap(find.byKey(const ValueKey('key-6')));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('key-7')));
