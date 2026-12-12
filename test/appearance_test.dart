@@ -48,8 +48,6 @@ void main() {
         Brightness.dark,
       );
       await openSetup(tester);
-      await tester.tap(find.text('Settings').last);
-      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('theme-picker')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Light').last);

@@ -159,6 +159,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await openSetup(tester);
+      await tester.ensureVisible(find.text('Expense shortcuts'));
       await tester.tap(find.text('Expense shortcuts'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New shortcut'));

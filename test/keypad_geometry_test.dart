@@ -192,8 +192,6 @@ void main() {
       await openSetup(tester);
       await tester.tap(find.text('Wallets').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Edit wallet list'));
-      await tester.pumpAndSettle();
       final rename = tester.getRect(find.byTooltip('Rename Cash'));
       final hide = tester.getRect(find.byTooltip('Hide Cash'));
       expect(rename.width, greaterThanOrEqualTo(48));

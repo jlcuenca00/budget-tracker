@@ -496,27 +496,33 @@ void main() {
     }
   });
 
-  testWidgets('history setup provides Insights without dashboard settings', (
-    tester,
-  ) async {
-    await showDashboard(tester);
-    expect(find.byTooltip('More'), findsNothing);
-    await openSetup(tester);
-    await tester.tap(find.text('Insights').last);
-    await tester.pumpAndSettle();
-    expect(find.text('Spending breakdown'), findsOneWidget);
-    await tester.tap(find.byTooltip('Previous month'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Back to entry'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('keypad-amount')), findsOneWidget);
-  });
+  testWidgets(
+    'finance opens a dedicated Insights sheet without redundant actions',
+    (tester) async {
+      await showDashboard(tester);
+      await tester.tap(find.byKey(const ValueKey('open-finance')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Insights').last);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('insights-sheet')), findsOneWidget);
+      expect(find.byTooltip('Add transaction'), findsNothing);
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('finance-sheet')), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('keypad-amount')), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'history supports amount wallet date search and clears all filters',
     (tester) async {
       await showDashboard(tester);
       await openSetup(tester);
+      await tester.ensureVisible(find.text('Search transactions').last);
       await tester.tap(find.text('Search transactions').last);
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('history-search'));

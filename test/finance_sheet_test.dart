@@ -82,8 +82,12 @@ void main() {
       await open();
       await tester.tap(find.text('Insights').last);
       await tester.pumpAndSettle();
-      expect(find.byTooltip('Back to entry'), findsOneWidget);
-      await tester.tap(find.byTooltip('Back to entry'));
+      expect(find.byKey(const ValueKey('insights-sheet')), findsOneWidget);
+      expect(find.byTooltip('Add transaction'), findsNothing);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('finance-sheet')), findsOneWidget);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(tester.widget<Text>(digits).data, '123');
       expect(

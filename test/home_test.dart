@@ -59,6 +59,7 @@ void main() {
         await tester.tap(find.text('Activity').first);
       } else {
         await openSetup(tester);
+        await tester.ensureVisible(find.text('Search transactions').last);
         await tester.tap(find.text('Search transactions').last);
       }
       await tester.pumpAndSettle();
@@ -111,6 +112,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await openSetup(tester);
+    await tester.ensureVisible(find.text('Search transactions').last);
     await tester.tap(find.text('Search transactions').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Add transaction'));

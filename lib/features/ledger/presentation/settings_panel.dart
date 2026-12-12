@@ -6,7 +6,8 @@ import '../data/preferences_repository.dart';
 import 'list_manager.dart';
 
 class SettingsPanel extends ConsumerWidget {
-  const SettingsPanel({super.key});
+  const SettingsPanel({super.key, this.onPresets, this.onHistory});
+  final VoidCallback? onPresets, onHistory;
   Future<void> _save(BuildContext context, Future<void> action) async {
     try {
       await action;
@@ -96,6 +97,21 @@ class SettingsPanel extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => showListManager(context, wallets: false),
         ),
+        if (onPresets != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Expense shortcuts'),
+            subtitle: const Text('Set up one-tap expenses'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onPresets,
+          ),
+        if (onHistory != null)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Search transactions'),
+            trailing: const Icon(Icons.search),
+            onTap: onHistory,
+          ),
         if (state.hasError)
           TextButton(
             onPressed: () => ref.invalidate(preferencesProvider),

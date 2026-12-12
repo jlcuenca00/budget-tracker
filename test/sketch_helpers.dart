@@ -10,7 +10,7 @@ Future<void> openHistory(WidgetTester tester) async {
 
 Future<void> openSetup(WidgetTester tester) async {
   await openHistory(tester);
-  await tester.tap(find.byTooltip('More'));
+  await tester.tap(find.byTooltip('Settings'));
   await tester.pumpAndSettle();
 }
 

@@ -294,7 +294,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   Future<void> _openFinance() async {
     if (_saving || _reversing || _financeOpen || _detailsOpen) return;
     setState(() => _financeOpen = true);
-    final showInsights = await showModalBottomSheet<bool>(
+    await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -330,7 +330,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
               trailing: const Icon(Icons.chevron_right),
               onTap: widget.onOpenInsights == null
                   ? null
-                  : () => Navigator.pop(sheetContext, true),
+                  : widget.onOpenInsights,
             ),
             const Divider(height: 32),
             const ListTile(
@@ -354,7 +354,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     );
     if (!mounted) return;
     setState(() => _financeOpen = false);
-    if (showInsights == true) widget.onOpenInsights?.call();
   }
 
   void _presets() {
