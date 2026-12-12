@@ -29,13 +29,10 @@ class EntryIndicators extends StatelessWidget {
         child: RepaintBoundary(child: child),
         builder: (context, value, child) {
           if (collapse && value == 0) return const SizedBox.shrink();
-          final reveal = Transform.translate(
+          // Keep bounds fixed while painting the fade and slide.
+          return Transform.translate(
             offset: Offset(6 * (1 - value), 0),
             child: Opacity(opacity: value, child: child),
-          );
-          if (!collapse) return reveal;
-          return ClipRect(
-            child: Align(heightFactor: value, child: reveal),
           );
         },
       ),

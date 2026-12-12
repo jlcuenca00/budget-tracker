@@ -174,3 +174,7 @@ Hide quick expense presets and their setup button in Income mode. Keep digit key
 ## D054 · Fade temporary recovery icons · 2026-12-12
 
 Reuse the wallet and category reveal for Edit and Undo/Redo. The recovery row collapses with the fade so it does not reserve space after the controls disappear.
+
+## D055 · Keep recovery animation layout stable · 2026-12-12
+
+After a report of lag, keep the recovery row at full height during the fade and slide, and remove it once fully hidden. This replaces D054’s per-frame height animation with paint-only motion after the row appears.
