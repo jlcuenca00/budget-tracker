@@ -48,16 +48,8 @@ class _SoftKeySurfaceState extends State<SoftKeySurface> {
     return states.contains(WidgetState.pressed);
   }
 
-  Duration _response(BuildContext context, bool pressed) => AppMotion.duration(
-    context,
-    Duration(
-      milliseconds: widget.onReleaseComplete == null
-          ? 140
-          : pressed
-          ? 45
-          : 80,
-    ),
-  );
+  Duration _response(BuildContext context) =>
+      AppMotion.duration(context, const Duration(milliseconds: 140));
 
   bool _releasePending = false;
   double _paintLevel = 0;
@@ -132,7 +124,7 @@ class _SoftKeySurfaceState extends State<SoftKeySurface> {
             visualDensity: VisualDensity.standard,
             enableFeedback: false,
             splashFactory: NoSplash.splashFactory,
-            animationDuration: _response(context, _pressed(states.value)),
+            animationDuration: _response(context),
             shape: WidgetStateProperty.resolveWith(
               (s) => RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(
@@ -173,7 +165,7 @@ class _SoftKeySurfaceState extends State<SoftKeySurface> {
                         ? 1
                         : 0,
                   ),
-                  duration: _response(context, _pressed(s)),
+                  duration: _response(context),
                   curve: Curves.easeOutCubic,
                   onEnd: () {
                     if (!_pressed(states.value)) _released();

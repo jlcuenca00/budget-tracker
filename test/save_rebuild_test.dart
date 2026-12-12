@@ -128,7 +128,7 @@ void main() {
     await tester.pump();
     final panel = tester.widget(find.byKey(const ValueKey('entry-panel')));
     expect(find.byType(PixelBurst), findsNothing);
-    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 160));
     expect(find.byType(PixelBurst), findsOneWidget);
     expect(
       identical(

@@ -63,7 +63,7 @@ void main() {
     expect(saved, 1);
     expect(released, 0);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 90));
+    await tester.pump(const Duration(milliseconds: 160));
     expect(released, 1);
     final decoration =
         tester
