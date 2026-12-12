@@ -152,59 +152,6 @@ class _SavePixels extends CustomPainter {
   double _phase(double t, double start, double end) =>
       ((t - start) / (end - start)).clamp(0.0, 1.0);
 
-  void _coin(Canvas canvas, Offset center, double unit, {double flip = 1}) {
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.scale(flip, 1);
-    const widths = [3, 5, 7, 7, 7, 5, 3];
-    for (var row = 0; row < widths.length; row++) {
-      canvas.drawRect(
-        Rect.fromLTWH(
-          -widths[row] * unit / 2,
-          (row - 3.5) * unit,
-          widths[row] * unit,
-          unit,
-        ),
-        _primaryPaint,
-      );
-    }
-    canvas.drawRect(
-      Rect.fromCenter(center: Offset.zero, width: unit * 3, height: unit),
-      _accentPaint,
-    );
-    if (income)
-      canvas.drawRect(
-        Rect.fromCenter(center: Offset.zero, width: unit, height: unit * 3),
-        _accentPaint,
-      );
-    canvas.drawRect(
-      Rect.fromLTWH(-unit * 2, -unit * 2.5, unit * 2, unit * .5),
-      _accentPaint,
-    );
-    canvas.restore();
-  }
-
-  void _fragments(Canvas canvas, Offset center, double spread, double drift) {
-    for (var i = 0; i < _directions.length; i++) {
-      final point =
-          center +
-          Offset(
-            _directions[i].dx * spread,
-            _directions[i].dy * spread * .72 + drift,
-          );
-      final block = i.isEven ? 7.0 : 5.0;
-      final paint = i.isEven ? _primaryPaint : _accentPaint;
-      canvas.drawRect(
-        Rect.fromLTWH(point.dx, point.dy, block * 2, block),
-        paint,
-      );
-      canvas.drawRect(
-        Rect.fromLTWH(point.dx, point.dy + block, block, block),
-        paint,
-      );
-    }
-  }
-
   void _shockwave(Canvas canvas, Offset center, double t, double hit) {
     if (t < hit) return;
     final wave = Curves.easeOutCubic.transform(
@@ -250,113 +197,216 @@ class _SavePixels extends CustomPainter {
     }
   }
 
-  void _slotFusion(Canvas canvas, Offset center, double t, int variant) {
-    // All variants share one flipping coin and the same slot geometry.
-    final start = variant == 2 || variant == 5 ? .12 : 0.0;
-    final end = switch (variant) {
-      3 => .38,
-      2 => .53,
-      5 => .48,
-      _ => .44,
-    };
-    final flight = _phase(t, start, end);
-    final travel = variant == 1
-        ? Curves.easeInCubic.transform(flight)
-        : Curves.fastOutSlowIn.transform(flight);
-    var y = -55 + 110 * travel;
-    var hit = variant == 3
-        ? .23
-        : variant == 2
-        ? .37
-        : variant == 5
-        ? .34
-        : .35;
-    if (variant == 4) {
-      // One coin contacts the rim, rebounds, then seats. Never a second save.
-      if (t < .22) {
-        y = -55 + 52 * Curves.easeOutCubic.transform(_phase(t, 0, .22));
-      } else if (t < .36) {
-        y = -3 - 23 * math.sin(_phase(t, .22, .36) * math.pi / 2);
-      } else {
-        y = -26 + 81 * Curves.easeInCubic.transform(_phase(t, .36, .58));
-      }
-      hit = .22;
-    }
-    if (income) y = -y;
-    final impact = math.sin(_phase(t, hit, hit + .18) * math.pi);
-    final flip = math
-        .cos(flight * math.pi * (variant == 3 ? 3 : 2))
-        .abs()
-        .clamp(.18, 1.0);
-
-    if (variant == 5 && t < .3) {
-      final gather = Curves.easeOutCubic.transform(_phase(t, 0, .24));
-      _fragments(canvas, center + const Offset(0, -36), 52 * (1 - gather), 0);
-    }
-    canvas.save();
-    canvas.clipRect(
-      Rect.fromLTRB(
-        center.dx - 72,
-        center.dy - 94,
-        center.dx + 72,
-        center.dy + 18,
-      ),
-    );
-    var showCoin = true;
-    if (variant == 2 && !income && t < .14) showCoin = false;
-    if (showCoin) {
-      canvas.save();
-      canvas.translate(center.dx, center.dy + y);
-      canvas.scale(1 + .1 * impact, 1 - .15 * impact);
-      _coin(canvas, Offset.zero, 6, flip: flip);
-      canvas.restore();
-    }
-    canvas.restore();
-
-    // The slot compresses briefly on impact instead of waiting for a long fall.
-    final slotWidth = 80 + (variant == 1 || variant == 2 ? 10 : 4) * impact;
-    canvas.drawRect(
-      Rect.fromCenter(
-        center: center + const Offset(0, 22),
-        width: slotWidth,
-        height: 8 - 2 * impact,
-      ),
-      _primaryPaint,
-    );
-    canvas.drawRect(
-      Rect.fromCenter(
-        center: center + const Offset(0, 28),
-        width: slotWidth - 12,
-        height: 4,
-      ),
-      _accentPaint,
-    );
-    _shockwave(canvas, center + const Offset(0, 18), t, hit);
-    if (variant == 4) _shockwave(canvas, center + const Offset(0, 18), t, .52);
-    if (variant == 2) {
-      final reveal = income ? _phase(t, .42, .68) : 1 - _phase(t, .1, .24);
-      if (reveal > 0) {
-        final offset = income
-            ? -54 - 10 * math.sin(_phase(t, .42, .85) * math.pi)
-            : -64 + 24 * _phase(t, 0, .14);
-        _primaryPaint.color = color.withValues(
-          alpha: reveal * (1 - _phase(t, .78, 1)),
+  void _pixelPunch(Canvas canvas, Offset center, double t) {
+    final arrive = Curves.easeOutCubic.transform(_phase(t, 0, .25));
+    final rebound = math.sin(_phase(t, .25, .65) * math.pi);
+    final point =
+        center +
+        Offset(
+          0,
+          (income ? 48 : -60) * (1 - arrive) - rebound * (income ? 18 : 8),
         );
-        _sign(canvas, center + Offset(0, offset), 34 * reveal);
-      }
-    }
-    if (variant == 3 && t > .25 && t < .65) {
-      final spark = math.sin(_phase(t, .25, .65) * math.pi);
-      _accentPaint.color = accent.withValues(alpha: spark);
-      for (final sign in [-1.0, 1.0]) {
+    final squash = 1 - .25 * math.sin(_phase(t, .18, .4) * math.pi);
+    canvas.save();
+    canvas.translate(point.dx, point.dy);
+    canvas.scale(1 / squash, squash);
+    _sign(canvas, Offset.zero, 54);
+    canvas.restore();
+    _shockwave(canvas, center, t, .22);
+    if (t > .22 && t < .8) {
+      final spread = Curves.easeOutCubic.transform(_phase(t, .22, .8));
+      _accentPaint.color = accent.withValues(alpha: 1 - spread);
+      for (var i = 0; i < _directions.length; i += 3) {
+        final point = center + _directions[i] * (36 + 42 * spread);
         canvas.drawRect(
-          Rect.fromCenter(
-            center: center + Offset(sign * 48, 14 - spark * 12),
-            width: 4,
-            height: 12,
-          ),
+          Rect.fromCenter(center: point, width: 8, height: 4),
           _accentPaint,
         );
+      }
+    }
+  }
+
+  static final _paper = Path()
+    ..moveTo(-25, -34)
+    ..lineTo(25, -34)
+    ..lineTo(25, 34)
+    ..lineTo(20, 39)
+    ..lineTo(15, 34)
+    ..lineTo(10, 39)
+    ..lineTo(5, 34)
+    ..lineTo(0, 39)
+    ..lineTo(-5, 34)
+    ..lineTo(-10, 39)
+    ..lineTo(-15, 34)
+    ..lineTo(-20, 39)
+    ..lineTo(-25, 34)
+    ..close();
+
+  void _paperArtwork(Canvas canvas) {
+    canvas.drawPath(_paper, _primaryPaint);
+    canvas.drawRect(const Rect.fromLTWH(-15, -24, 30, 4), _accentPaint);
+    canvas.drawRect(const Rect.fromLTWH(-15, -14, 21, 4), _accentPaint);
+    if (income) {
+      for (final point in const [
+        Offset(-10, 6),
+        Offset(-6, 10),
+        Offset(-2, 6),
+        Offset(2, 2),
+        Offset(6, -2),
+        Offset(10, -6),
+      ]) {
+        canvas.drawRect(
+          Rect.fromLTWH(point.dx, point.dy + 10, 5, 5),
+          _accentPaint,
+        );
+      }
+    } else {
+      canvas.drawRect(const Rect.fromLTWH(-15, 10, 25, 4), _accentPaint);
+      canvas.drawRect(const Rect.fromLTWH(-15, 20, 16, 4), _accentPaint);
+    }
+  }
+
+  void _receiptRip(Canvas canvas, Offset center, double t) {
+    final rip = income
+        ? 1 - Curves.easeOutCubic.transform(_phase(t, 0, .66))
+        : Curves.easeInCubic.transform(_phase(t, .24, .9));
+    final pop = income
+        ? 1 + .08 * math.sin(_phase(t, .66, 1) * math.pi)
+        : Curves.easeOutBack.transform(_phase(t, 0, .16));
+    for (final side in [-1.0, 1.0]) {
+      canvas.save();
+      canvas.translate(
+        center.dx + side * rip * 30,
+        center.dy + side * rip * 24,
+      );
+      canvas.rotate(side * rip * .2);
+      canvas.scale(pop, pop);
+      canvas.clipRect(
+        side < 0
+            ? const Rect.fromLTRB(-40, -50, 40, 0)
+            : const Rect.fromLTRB(-40, 0, 40, 50),
+      );
+      _paperArtwork(canvas);
+      canvas.restore();
+    }
+    if (t > .2 && t < .8) {
+      for (var i = 0; i < 6; i++) {
+        final x = center.dx + (i - 2.5) * 13 * rip;
+        final y = center.dy + (i.isEven ? -1 : 1) * rip * 30;
+        canvas.drawRect(
+          Rect.fromCenter(center: Offset(x, y), width: 4, height: 4),
+          _accentPaint,
+        );
+      }
+    }
+  }
+
+  void _energyBeam(Canvas canvas, Offset center, double t) {
+    final flight = Curves.fastOutSlowIn.transform(_phase(t, 0, .78));
+    final direction = income ? -1.0 : 1.0;
+    final head = -78 + flight * 156;
+    for (var i = 5; i >= 0; i--) {
+      final tail = i / 6;
+      _primaryPaint.color = color.withValues(
+        alpha: (1 - tail) * (1 - _phase(t, .72, 1)),
+      );
+      final y = center.dy + direction * (head - i * 12);
+      canvas.drawRect(
+        Rect.fromCenter(
+          center: Offset(center.dx, y),
+          width: 10 - i.toDouble(),
+          height: 23,
+        ),
+        _primaryPaint,
+      );
+      _accentPaint.color = accent.withValues(
+        alpha: (1 - tail) * (1 - _phase(t, .72, 1)),
+      );
+      canvas.drawRect(
+        Rect.fromCenter(center: Offset(center.dx, y), width: 3, height: 18),
+        _accentPaint,
+      );
+    }
+    if (t > .18 && t < .75) {
+      final spread = Curves.easeOutCubic.transform(_phase(t, .18, .75));
+      _accentPaint.color = accent.withValues(alpha: 1 - spread);
+      for (final sign in [-1.0, 1.0]) {
+        for (var i = 0; i < 3; i++) {
+          canvas.drawRect(
+            Rect.fromCenter(
+              center: center + Offset(sign * (12 + spread * 36), (i - 1) * 17),
+              width: 12,
+              height: 4,
+            ),
+            _accentPaint,
+          );
+        }
+      }
+    }
+  }
+
+  void _inkStamp(Canvas canvas, Offset center, double t) {
+    final fall = Curves.easeOutCubic.transform(_phase(t, 0, .24));
+    final rebound = math.sin(_phase(t, .24, .65) * math.pi);
+    final squeeze = 1 - .24 * math.sin(_phase(t, .16, .38) * math.pi);
+    canvas.save();
+    canvas.translate(
+      center.dx,
+      center.dy - 50 * (1 - fall) - (income ? 12 : 3) * rebound,
+    );
+    canvas.rotate((income ? 1 : -1) * .08 * (1 - rebound));
+    canvas.scale(1 / squeeze, squeeze);
+    // A rough rectangular ink impression, visually separate from the free punch.
+    canvas.drawRect(const Rect.fromLTWH(-34, -27, 68, 5), _primaryPaint);
+    canvas.drawRect(const Rect.fromLTWH(-34, 22, 68, 5), _primaryPaint);
+    canvas.drawRect(const Rect.fromLTWH(-34, -22, 5, 44), _primaryPaint);
+    canvas.drawRect(const Rect.fromLTWH(29, -22, 5, 44), _primaryPaint);
+    _sign(canvas, Offset.zero, 34);
+    canvas.restore();
+    if (t > .2) {
+      final splash = Curves.easeOutCubic.transform(_phase(t, .2, .72));
+      _accentPaint.color = accent.withValues(alpha: (1 - splash) * .9);
+      for (var i = 0; i < _directions.length; i++) {
+        final point =
+            center +
+            Offset(
+              _directions[i].dx * (38 + 20 * splash),
+              _directions[i].dy * (30 + 22 * splash),
+            );
+        final block = i.isEven ? 7.0 : 4.0;
+        canvas.drawRect(
+          Rect.fromCenter(center: point, width: block, height: block),
+          _accentPaint,
+        );
+      }
+    }
+  }
+
+  void _tileFlip(Canvas canvas, Offset center, double t) {
+    for (var row = 0; row < 3; row++) {
+      for (var col = 0; col < 3; col++) {
+        final diagonal = income ? 4 - row - col : row + col;
+        final turn = _phase(t, diagonal * .065, diagonal * .065 + .43);
+        final width = 18 * math.cos(turn * math.pi).abs().clamp(.06, 1.0);
+        final front = turn < .5;
+        final plus = row == 1 || col == 1;
+        final intensity = income
+            ? (front ? .25 : (plus ? 1.0 : .16))
+            : (front ? 1.0 : .22);
+        _primaryPaint.color = color.withValues(
+          alpha: intensity * (1 - _phase(t, .78, 1)),
+        );
+        final point = center + Offset((col - 1) * 23.0, (row - 1) * 23.0);
+        canvas.drawRect(
+          Rect.fromCenter(center: point, width: width, height: 18),
+          _primaryPaint,
+        );
+        if (width > 5) {
+          canvas.drawRect(
+            Rect.fromLTWH(point.dx - width / 2, point.dy - 9, width, 2),
+            _accentPaint,
+          );
+        }
       }
     }
   }
@@ -377,32 +427,33 @@ class _SavePixels extends CustomPainter {
       // Keep all concepts within the central band even on short/narrow panels.
       final scale = math.min(
         1.0,
-        math.min(size.width / 300, size.height / 280),
+        math.min(size.width / 300, size.height / 320),
       );
       canvas.save();
       canvas.translate(center.dx, center.dy);
       canvas.scale(scale, scale);
       switch (style) {
-        case BurstStyle.slotSlam:
-          _slotFusion(canvas, Offset.zero, t, 1);
+        case BurstStyle.pixelPunch:
+          _pixelPunch(canvas, Offset.zero, t);
           break;
-        case BurstStyle.punchMint:
-          _slotFusion(canvas, Offset.zero, t, 2);
+        case BurstStyle.receiptRip:
+          _receiptRip(canvas, Offset.zero, t);
           break;
-        case BurstStyle.snapFlip:
-          _slotFusion(canvas, Offset.zero, t, 3);
+        case BurstStyle.energyBeam:
+          _energyBeam(canvas, Offset.zero, t);
           break;
-        case BurstStyle.doubleTapSlot:
-          _slotFusion(canvas, Offset.zero, t, 4);
+        case BurstStyle.inkStamp:
+          _inkStamp(canvas, Offset.zero, t);
           break;
-        case BurstStyle.magnetPunch:
-          _slotFusion(canvas, Offset.zero, t, 5);
+        case BurstStyle.tileFlip:
+          _tileFlip(canvas, Offset.zero, t);
           break;
         case BurstStyle.chunky:
           break;
       }
       canvas.restore();
-      text.paint(canvas, center + Offset(-text.width / 2, 52 * scale));
+      final labelY = style == BurstStyle.receiptRip ? 82.0 : 52.0;
+      text.paint(canvas, center + Offset(-text.width / 2, labelY * scale));
     } else {
       text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
     }

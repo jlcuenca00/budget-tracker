@@ -2,28 +2,28 @@
 /// Amounts remain integer centavos; fractional digits do not choose an effect.
 enum BurstStyle {
   chunky,
-  slotSlam,
-  punchMint,
-  snapFlip,
-  doubleTapSlot,
-  magnetPunch,
+  pixelPunch,
+  receiptRip,
+  energyBeam,
+  inkStamp,
+  tileFlip,
 }
 
 BurstStyle burstStyleForMinor(int amount) =>
     switch ((amount.abs() ~/ 100) % 10) {
-      1 => BurstStyle.slotSlam,
-      2 => BurstStyle.punchMint,
-      3 => BurstStyle.snapFlip,
-      4 => BurstStyle.doubleTapSlot,
-      5 => BurstStyle.magnetPunch,
+      1 => BurstStyle.pixelPunch,
+      2 => BurstStyle.receiptRip,
+      3 => BurstStyle.energyBeam,
+      4 => BurstStyle.inkStamp,
+      5 => BurstStyle.tileFlip,
       _ => BurstStyle.chunky,
     };
 
 int burstDurationMillis(BurstStyle style) => switch (style) {
   BurstStyle.chunky => 420,
-  BurstStyle.slotSlam => 420,
-  BurstStyle.punchMint => 440,
-  BurstStyle.snapFlip => 360,
-  BurstStyle.doubleTapSlot => 480,
-  BurstStyle.magnetPunch => 440,
+  BurstStyle.pixelPunch => 420,
+  BurstStyle.receiptRip => 440,
+  BurstStyle.energyBeam => 360,
+  BurstStyle.inkStamp => 480,
+  BurstStyle.tileFlip => 440,
 };

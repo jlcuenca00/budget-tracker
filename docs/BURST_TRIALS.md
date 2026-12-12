@@ -1,24 +1,24 @@
-# Slot/stamp fusion trials
+# Distinct concept trials
 
 Use the **last whole-peso digit**, in either Expense or Income mode:
 
-| Ending | Fusion | Main difference | Duration |
-|---|---|---|---|
-| 1 | Slam Slot | Fast coin drop/pop, compressed slot and impact corners | 420ms |
-| 2 | Punch Mint | Minus/plus stamp blends into the coin-slot sequence | 440ms |
-| 3 | Snap Flip | Fastest flip, snap and short glints | 360ms |
-| 4 | Double Tap Slot | One coin taps the rim, rebounds and seats/pops | 480ms |
-| 5 | Magnet Punch | Pixel fragments gather into the coin before its quick impact | 440ms |
+| Ending | Concept | Expense | Income | Duration |
+|---|---|---|---|---|
+| 1 | Pixel Punch | Minus strikes with a square shockwave | Plus springs up with impact | 420ms |
+| 2 | Receipt Rip | Receipt tears and scatters | Halves join with a check | 440ms |
+| 3 | Energy Beam | Pixel streak shoots downward | Streak shoots upward | 360ms |
+| 4 | Ink Stamp | Rough minus stamp lands with squash/splash | Plus stamp lands and rebounds | 480ms |
+| 5 | Tile Flip | Diagonal grid flips to its back face | Reverse cascade reveals a plus | 440ms |
 
-This replaces the first five trial concepts. Endings 0 and 6–9 still keep the previous chunky burst. Centavos do not choose the effect: PHP 21.50 selects 1. Parking PHP 5 selects 5. Every effect starts only after commit and release feedback. These are **real saved entries**, with normal Edit/Undo available. Double Tap does not create two transactions. Reduced motion uses the quiet acknowledgement instead.
+This replaces all coin/slot fusion trials. Endings 0 and 6–9 keep the original chunky effect. Centavos do not choose the style: PHP 21.50 selects 1. Parking PHP 5 selects 5. Effects require commit and released key feedback. These are **real saved entries** with normal Edit/Undo; reduced motion uses the quiet acknowledgement instead.
 
-The caret now uses the amount's measured font-line height, including text scaling, instead of a fixed 56px height.
+The caret's measured text-line height, upper-panel centering and live-preview blur are unchanged.
 
 ```powershell
 git pull
 flutter run --profile -d 34007620e11e
 ```
 
-Compare the 1–5 endings in both modes for contact timing, flip readability, visual personality and repeated-entry responsiveness. Check caret height with short/long values, both themes and larger text. Once a favorite is chosen, replace the temporary suffix mechanism with the chosen default.
+Compare 1–5 in both modes for recognizable shape, contact timing, readability and repeated-entry responsiveness. After selecting a favorite, replace this temporary amount-based selector with one default.
 
-Pure Dart mapping/duration checks and formatting passed. Widget frames and device frame timing were not captured under the existing framework test restriction.
+Pure Dart mapping/duration checks and formatting passed. Widget frames and phone frame timing remain unverified under the existing framework test restriction.
