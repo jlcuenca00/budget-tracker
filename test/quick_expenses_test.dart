@@ -86,7 +86,6 @@ void main() {
       updates.add(twice!);
       await tester.pumpAndSettle();
       expect(find.text('₱10.00'), findsWidgets);
-      await openHistory(tester);
       await tester.tap(find.text('Undo'));
       final undone = await tester.runAsync(
         () => ledger
@@ -99,6 +98,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(undone.entries.single.id, saved.entries.single.id);
       expect(find.text('₱5.00'), findsWidgets);
+      await openHistory(tester);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('history-panel')),
+          matching: find.byKey(const ValueKey('entry-recovery')),
+        ),
+        findsNothing,
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();

@@ -184,16 +184,44 @@ void main() {
         ),
       );
       if (size.width == 390 && theme == PreferredTheme.light) {
+        final keyPress = await tester.startGesture(
+          tester.getCenter(find.byKey(const ValueKey('key-7'))),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/key-pressed-390-light.png'),
+        );
+        await keyPress.cancel();
+        await tester.pumpAndSettle();
+        final confirmPress = await tester.startGesture(
+          tester.getCenter(find.byKey(const ValueKey('keypad-save'))),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/confirm-soft-390-light.png'),
+        );
+        await confirmPress.cancel();
+        await tester.pumpAndSettle();
         final pulling = await tester.startGesture(
           tester.getCenter(find.byKey(const ValueKey('history-handle'))),
         );
-        await pulling.moveBy(const Offset(0, 240));
+        await pulling.moveBy(const Offset(0, 100));
         await tester.pump();
         await expectLater(
           find.byType(MoneyTrackerApp),
           matchesGoldenFile('../docs/pull-partial-390-light.png'),
         );
-        await pulling.moveBy(const Offset(0, 120));
+        await pulling.moveBy(const Offset(0, 60));
+        await tester.pump();
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/pull-history-reveal-390-light.png'),
+        );
+        await pulling.moveBy(const Offset(0, 160));
         await pulling.up();
         await tester.pumpAndSettle();
         await expectLater(
@@ -223,6 +251,12 @@ void main() {
         );
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 130));
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/mode-transition-390-light.png'),
+        );
         await tester.pumpAndSettle();
         await expectLater(
           find.byType(MoneyTrackerApp),
@@ -241,6 +275,10 @@ void main() {
           matchesGoldenFile('../docs/top-save-feedback-390-light.png'),
         );
         await tester.pumpAndSettle();
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/entry-recovery-390-light.png'),
+        );
       }
       expect(tester.takeException(), isNull);
     });

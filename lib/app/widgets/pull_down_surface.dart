@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 /// A fixed top surface grows with its bottom handle; history never translates in.
-class PullDownSurface extends StatelessWidget {
+class PullDownSurface extends StatefulWidget {
   const PullDownSurface({
     super.key,
     required this.controller,
@@ -25,23 +25,100 @@ class PullDownSurface extends StatelessWidget {
   final bool expanded;
   final bool enabled;
   final ValueChanged<bool> onSettle;
+  static double openExtent(double height, double closed) =>
+      math.max(height - 150, math.min(height - 100, closed + 64));
+
+  @override
+  State<PullDownSurface> createState() => _PullDownSurfaceState();
+}
+
+class _PullDownSurfaceState extends State<PullDownSurface> {
+  bool _atBottom = true;
+  double _distance = 0;
+  void _finish() {
+    if (_distance == 0) return;
+    final close = _distance >= 24;
+    _distance = 0;
+    widget.onSettle(!close);
+  }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, viewport) {
-      final end = viewport.maxHeight - 5;
-      final travel = math.max(1.0, end - closedExtent);
-      final historyHeight = math.max(1.0, end - topInset - 48);
-      final contents = RepaintBoundary(child: history);
+      final end = PullDownSurface.openExtent(
+        viewport.maxHeight,
+        widget.closedExtent,
+      );
+      final travel = math.max(1.0, end - widget.closedExtent);
+      final historyHeight = math.max(1.0, end - widget.topInset - 48);
+      final contents = RepaintBoundary(
+        child: Listener(
+          onPointerUp: (_) => _finish(),
+          onPointerCancel: (_) {
+            if (_distance > 0) {
+              _distance = 0;
+              widget.onSettle(true);
+            }
+          },
+          child: NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              if (n.depth != 0 || n.metrics.axis != Axis.vertical) return false;
+              _atBottom = n.metrics.pixels <= n.metrics.minScrollExtent + 0.5;
+              if (n is OverscrollNotification &&
+                  n.dragDetails != null &&
+                  n.overscroll < 0 &&
+                  _atBottom &&
+                  (widget.controller.value >= 0.999 || _distance > 0)) {
+                _distance += -n.overscroll;
+                widget.controller.stop();
+                widget.controller.value =
+                    (widget.controller.value + n.overscroll / travel).clamp(
+                      0.0,
+                      1.0,
+                    );
+                return true;
+              }
+              return false;
+            },
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onVerticalDragUpdate: (d) {
+                if (!widget.enabled ||
+                    !_atBottom ||
+                    (widget.controller.value < 0.999 && _distance == 0)) {
+                  return;
+                }
+                if (d.delta.dy < 0 || _distance > 0) {
+                  _distance = math.max(0, _distance - d.delta.dy);
+                  widget.controller.stop();
+                  widget.controller.value =
+                      (widget.controller.value + d.delta.dy / travel).clamp(
+                        0.0,
+                        1.0,
+                      );
+                }
+              },
+              onVerticalDragEnd: (_) => _finish(),
+              onVerticalDragCancel: () {
+                if (_distance > 0) {
+                  _distance = 0;
+                  widget.onSettle(true);
+                }
+              },
+              child: widget.history,
+            ),
+          ),
+        ),
+      );
       return AnimatedBuilder(
-        animation: controller,
+        animation: widget.controller,
         builder: (context, _) {
-          final t = controller.value;
-          final extent = closedExtent + (end - closedExtent) * t;
+          final t = widget.controller.value;
+          final extent = widget.closedExtent + (end - widget.closedExtent) * t;
           return PopScope(
             canPop: t == 0,
             onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) onSettle(false);
+              if (!didPop) widget.onSettle(false);
             },
             child: Stack(
               clipBehavior: Clip.hardEdge,
@@ -51,12 +128,12 @@ class PullDownSurface extends StatelessWidget {
                     excluding: t > 0,
                     child: IgnorePointer(
                       ignoring: t > 0,
-                      child: RepaintBoundary(child: entry),
+                      child: RepaintBoundary(child: widget.entry),
                     ),
                   ),
                 ),
                 Positioned(
-                  top: math.max(0, closedExtent),
+                  top: math.max(0, widget.closedExtent),
                   left: 0,
                   right: 0,
                   bottom: 0,
@@ -69,13 +146,13 @@ class PullDownSurface extends StatelessWidget {
                 ),
                 // Continue the existing surface, covering its old curved edge as it grows.
                 Positioned(
-                  top: closedExtent - 24,
+                  top: widget.closedExtent - 24,
                   left: 0,
                   right: 0,
-                  height: math.max(0, extent - closedExtent + 24),
+                  height: math.max(0, extent - widget.closedExtent + 24),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: color,
+                      color: widget.color,
                       borderRadius: const BorderRadius.vertical(
                         bottom: Radius.circular(24),
                       ),
@@ -95,7 +172,7 @@ class PullDownSurface extends StatelessWidget {
                     child: Stack(
                       children: [
                         Positioned(
-                          top: topInset,
+                          top: widget.topInset,
                           left: 0,
                           right: 0,
                           height: historyHeight,
@@ -106,13 +183,10 @@ class PullDownSurface extends StatelessWidget {
                               child: ExcludeSemantics(
                                 excluding: t < 1,
                                 child: IgnorePointer(
-                                  ignoring: t < 1,
+                                  ignoring: t < 1 && _distance == 0,
                                   child: Opacity(
                                     key: const ValueKey('history-reveal'),
-                                    opacity: ((t - 0.35) / 0.45).clamp(
-                                      0.0,
-                                      1.0,
-                                    ),
+                                    opacity: ((t - 0.55) / 0.4).clamp(0.0, 1.0),
                                     child: SizedBox(
                                       key: const ValueKey('history-panel'),
                                       child: contents,
@@ -129,51 +203,57 @@ class PullDownSurface extends StatelessWidget {
                           right: 0,
                           height: 48,
                           child: ColoredBox(
-                            color: color,
+                            color: widget.color,
                             child: Focus(
                               child: Semantics(
                                 label: 'Recent transactions',
-                                value: expanded ? 'Expanded' : 'Collapsed',
+                                value: widget.expanded
+                                    ? 'Expanded'
+                                    : 'Collapsed',
                                 increasedValue: 'Expanded',
                                 decreasedValue: 'Collapsed',
                                 hint: 'Drag down to show transactions. Drag up to return to the keypad.',
-                                onIncrease: enabled
-                                    ? () => onSettle(true)
+                                onIncrease: widget.enabled
+                                    ? () => widget.onSettle(true)
                                     : null,
-                                onDecrease: enabled
-                                    ? () => onSettle(false)
+                                onDecrease: widget.enabled
+                                    ? () => widget.onSettle(false)
                                     : null,
                                 child: GestureDetector(
                                   key: const ValueKey('history-handle'),
                                   behavior: HitTestBehavior.opaque,
-                                  onVerticalDragDown: enabled
-                                      ? (_) => controller.stop()
+                                  onVerticalDragDown: widget.enabled
+                                      ? (_) => widget.controller.stop()
                                       : null,
-                                  onVerticalDragUpdate: enabled
+                                  onVerticalDragUpdate: widget.enabled
                                       ? (detail) {
-                                          controller.value =
-                                              (controller.value +
+                                          widget.controller.value =
+                                              (widget.controller.value +
                                                       detail.delta.dy / travel)
                                                   .clamp(0.0, 1.0);
                                         }
                                       : null,
-                                  onVerticalDragCancel: enabled
-                                      ? () => onSettle(expanded)
+                                  onVerticalDragCancel: widget.enabled
+                                      ? () => widget.onSettle(widget.expanded)
                                       : null,
-                                  onVerticalDragEnd: enabled
+                                  onVerticalDragEnd: widget.enabled
                                       ? (detail) {
                                           final velocity =
                                               detail.primaryVelocity ?? 0;
-                                          onSettle(
+                                          widget.onSettle(
                                             velocity > 200 ||
                                                 (velocity >= -200 &&
-                                                    controller.value > 0.5),
+                                                    widget.controller.value >
+                                                        0.5),
                                           );
                                         }
                                       : null,
                                   child: Center(
                                     child: Container(
-                                      width: 62,
+                                      key: const ValueKey(
+                                        'history-handle-line',
+                                      ),
+                                      width: 36,
                                       height: 5,
                                       decoration: BoxDecoration(
                                         color: Theme.of(context)

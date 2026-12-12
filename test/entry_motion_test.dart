@@ -59,21 +59,20 @@ void main() {
           ),
         );
     double opacity() => tester
-        .widget<FadeTransition>(
+        .widget<Opacity>(
           find.descendant(
             of: find.byType(ModeSummary),
-            matching: find.byType(FadeTransition),
+            matching: find.byKey(const ValueKey('mode-current-opacity')),
           ),
         )
-        .opacity
-        .value;
+        .opacity;
     await show(false, 100);
     await show(false, 200);
     expect(opacity(), 1);
     await show(true, 200);
     expect(opacity(), 0);
     await tester.pump(const Duration(milliseconds: 90));
-    expect(opacity(), greaterThan(0.5));
+    expect(opacity(), inExclusiveRange(0, 1));
     await tester.pumpAndSettle();
     await show(false, 200, reduced: true);
     expect(opacity(), 1);

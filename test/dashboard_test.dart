@@ -168,6 +168,10 @@ void main() {
       await openHistory(tester);
       expect(find.text('Recent transactions'), findsOneWidget);
       expect(find.text('Move money'), findsOneWidget);
+      expect(
+        tester.getRect(find.text(snapshot.entries.first.title)).top,
+        greaterThan(tester.getRect(find.text(snapshot.entries.last.title)).top),
+      );
       final panel = tester.getRect(find.byKey(const ValueKey('pull-surface')));
       final top = tester.getRect(find.byKey(const ValueKey('entry-panel')));
       expect(panel.top, closeTo(0, 0.1));
@@ -338,7 +342,110 @@ void main() {
   );
 
   testWidgets(
-    'entry respects system insets and expanded surface leaves 5px keypad',
+    'entry content travels with handle and finishes fading before history appears',
+    (tester) async {
+      await showDashboard(tester);
+      final handle = find.byKey(const ValueKey('history-handle'));
+      final drag = await tester.startGesture(tester.getCenter(handle));
+      await drag.moveBy(const Offset(0, 24));
+      await tester.pump();
+      final amountTop = tester
+          .getRect(find.byKey(const ValueKey('keypad-amount')))
+          .top;
+      final edge = tester
+          .getRect(find.byKey(const ValueKey('pull-surface')))
+          .bottom;
+      await drag.moveBy(const Offset(0, 40));
+      await tester.pump();
+      expect(
+        tester.getRect(find.byKey(const ValueKey('keypad-amount'))).top,
+        closeTo(amountTop + 40, 0.1),
+      );
+      expect(
+        tester.getRect(find.byKey(const ValueKey('pull-surface'))).bottom,
+        closeTo(edge + 40, 0.1),
+      );
+      for (var i = 0; i < 5; i++) {
+        await drag.moveBy(const Offset(0, 30));
+        await tester.pump();
+        final entry = tester
+            .widget<Opacity>(find.byKey(const ValueKey('entry-reveal')))
+            .opacity;
+        final history = tester
+            .widget<Opacity>(find.byKey(const ValueKey('history-reveal')))
+            .opacity;
+        expect(entry == 0 || history == 0, isTrue);
+      }
+      await drag.cancel();
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'mode changes coordinated palette and sign while retaining brightness, amount and ledger',
+    (tester) async {
+      await showDashboard(tester);
+      await tester.tap(find.byKey(const ValueKey('key-5')));
+      await tester.pumpAndSettle();
+      Color panel() =>
+          (tester
+                      .widget<AnimatedContainer>(
+                        find.byKey(const ValueKey('entry-panel')),
+                      )
+                      .decoration!
+                  as BoxDecoration)
+              .color!;
+      Color keyColor() => tester
+          .widget<FilledButton>(find.byKey(const ValueKey('key-7')))
+          .style!
+          .backgroundColor!
+          .resolve({})!;
+      final beforePanel = panel();
+      final beforeKey = keyColor();
+      final brightness = Theme.of(
+        tester.element(find.byKey(const ValueKey('key-7'))),
+      ).brightness;
+      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+      await tester.pumpAndSettle();
+      expect(panel(), isNot(beforePanel));
+      expect(keyColor(), isNot(beforeKey));
+      expect(
+        Theme.of(tester.element(find.byKey(const ValueKey('key-7'))))
+            .brightness,
+        brightness,
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '+₱5',
+      );
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('keypad-amount')))
+            .style!
+            .fontSize,
+        76,
+      );
+      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+      await tester.pumpAndSettle();
+      expect(panel(), beforePanel);
+      expect(keyColor(), beforeKey);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '−₱5',
+      );
+      expect(
+        await tester.runAsync(() => db.select(db.entries).get()),
+        hasLength(3),
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('history-handle-line'))).width,
+        36,
+      );
+    },
+  );
+
+  testWidgets(
+    'entry respects system insets and expanded surface leaves 150px keypad',
     (tester) async {
       await showDashboard(
         tester,
@@ -358,7 +465,7 @@ void main() {
         find.byKey(const ValueKey('pull-surface')),
       );
       expect(history.top, background.top);
-      expect(history.bottom, closeTo(background.bottom - 5, 0.1));
+      expect(history.bottom, closeTo(background.bottom - 150, 0.1));
       expect(
         tester.getRect(find.byKey(const ValueKey('history-panel'))).top,
         greaterThanOrEqualTo(44),
@@ -414,6 +521,7 @@ void main() {
       await tester.tap(find.text('Clear search and filters'));
       await tester.pumpAndSettle();
       expect(find.text('Move money'), findsOneWidget);
+
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       final date = DateTime.now();
       final iso =

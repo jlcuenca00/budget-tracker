@@ -51,6 +51,10 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _page = 0;
   final _searchController = TextEditingController();
+  final _recentController = ScrollController();
+  void _resetRecent() {
+    if (_recentController.hasClients) _recentController.jumpTo(0);
+  }
 
   void _goToPage(int page) {
     setState(() => _page = page);
@@ -59,6 +63,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _recentController.dispose();
     super.dispose();
   }
 
@@ -191,6 +196,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               )
             : ListView.builder(
                 key: const ValueKey('recent-transactions'),
+                controller: _recentController,
+                reverse: true,
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: ClampingScrollPhysics(),
+                ),
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
                 itemCount: data.entries.length,
                 itemBuilder: (_, index) => _entryRow(data.entries[index], data),
@@ -200,7 +210,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   );
 
   Widget _buildPage(LedgerSnapshot data, bool wide, int page) => page == 0
-      ? KeypadHome(data: data, history: _recentPanel(data))
+      ? KeypadHome(
+          data: data,
+          history: _recentPanel(data),
+          onHistoryOpen: _resetRecent,
+        )
       : Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: page == 0 ? 640 : 1280),

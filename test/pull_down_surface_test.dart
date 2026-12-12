@@ -75,8 +75,8 @@ void main() {
       await tester.pumpAndSettle();
       controller.value = 1;
       await tester.pump();
-      expect(surface().bottom, 795);
-      expect(tester.getRect(handle).bottom, 795);
+      expect(surface().bottom, 650);
+      expect(tester.getRect(handle).bottom, 650);
       expect(
         tester
             .widget<ClipRRect>(find.byKey(const ValueKey('pull-surface')))
@@ -93,9 +93,89 @@ void main() {
       await tester.tap(find.text('Entry'), warnIfMissed: false);
       expect(entryTaps, 0);
       expect(find.byTooltip('Close transactions'), findsNothing);
+      await tester.drag(find.text('Transactions'), const Offset(0, -90));
+      await tester.pumpAndSettle();
+      expect(surface().bottom, 350);
+      controller.value = 1;
+      await tester.pump();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(surface().bottom, 350);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'older entries scroll normally; only upward drag at newest end dismisses',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final panel = AnimationController(
+        vsync: tester,
+        duration: const Duration(milliseconds: 140),
+        value: 1,
+      );
+      final scroll = ScrollController();
+      addTearDown(panel.dispose);
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PullDownSurface(
+              controller: panel,
+              closedExtent: 350,
+              topInset: 32,
+              color: Colors.orange.shade50,
+              entry: const Text('Entry'),
+              expanded: true,
+              enabled: true,
+              onSettle: (open) => panel.animateTo(
+                open ? 1 : 0,
+                duration: const Duration(milliseconds: 140),
+              ),
+              history: ListView.builder(
+                key: const ValueKey('test-history'),
+                controller: scroll,
+                reverse: true,
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: ClampingScrollPhysics(),
+                ),
+                itemCount: 40,
+                itemBuilder: (_, i) =>
+                    SizedBox(height: 48, child: Text('Entry $i')),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(scroll.offset, 0);
+      expect(
+        tester.getRect(find.text('Entry 0')).top,
+        greaterThan(tester.getRect(find.text('Entry 1')).top),
+      );
+      await tester.drag(
+        find.byKey(const ValueKey('test-history')),
+        const Offset(0, 220),
+      );
+      await tester.pumpAndSettle();
+      expect(scroll.offset, greaterThan(0));
+      expect(panel.value, 1);
+      await tester.drag(
+        find.byKey(const ValueKey('test-history')),
+        const Offset(0, -50),
+      );
+      await tester.pumpAndSettle();
+      expect(panel.value, 1);
+      scroll.jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const ValueKey('test-history')),
+        const Offset(0, -120),
+      );
+      await tester.pumpAndSettle();
+      expect(panel.value, 0);
       await tester.pumpWidget(const SizedBox());
     },
   );

@@ -16,6 +16,8 @@ import '../../../app/widgets/entry_caret.dart';
 import '../../../app/widgets/mode_summary.dart';
 import '../../../app/widgets/entry_indicators.dart';
 import '../../../app/widgets/pull_down_surface.dart';
+import '../../../app/widgets/soft_key_surface.dart';
+import '../../../app/widgets/vertical_mode_transition.dart';
 import '../../../core/amount_input.dart';
 import '../../../core/money.dart';
 import '../data/preferences_repository.dart';
@@ -27,9 +29,15 @@ import 'entry_details_overlay.dart';
 import 'quick_expenses.dart';
 
 class KeypadHome extends ConsumerStatefulWidget {
-  const KeypadHome({super.key, required this.data, this.history});
+  const KeypadHome({
+    super.key,
+    required this.data,
+    this.history,
+    this.onHistoryOpen,
+  });
   final LedgerSnapshot data;
   final Widget? history;
+  final VoidCallback? onHistoryOpen;
   @override
   ConsumerState<KeypadHome> createState() => _KeypadHomeState();
 }
@@ -38,6 +46,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     with SingleTickerProviderStateMixin {
   final _input = AmountInput();
   final _entryScroll = ScrollController();
+  double _panelTravel = 0;
+  final _modeSchemes = <(EntryKind, Brightness), ColorScheme>{};
   late final _history = AnimationController(
     vsync: this,
     duration: AppMotion.open,
@@ -311,17 +321,16 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (box == null || !box.hasSize) return;
     final anchor = box.localToGlobal(Offset.zero) & box.size;
     setState(() => _detailsOpen = true);
-    final scheme = Theme.of(context).colorScheme;
     try {
       await showEntryDetailsOverlay(
-        context: context,
+        context: _tagAnchor.currentContext ?? context,
         anchor: anchor,
         data: widget.data,
         kind: _kind.name,
         category: _category,
-        accent: scheme.brightness == Brightness.dark
-            ? scheme.tertiaryContainer
-            : const Color(0xFFFF777C),
+        accent: Theme.of(_tagAnchor.currentContext ?? context)
+            .colorScheme
+            .primaryContainer,
         onCategory: (id) {
           if (mounted) setState(() => _category = id);
         },
@@ -333,6 +342,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   void _showHistory(bool open) {
     if (_saving || _reversing) return;
+    if (open && !_historyOpen) widget.onHistoryOpen?.call();
     setState(() => _historyOpen = open);
     _history.animateTo(
       open ? 1 : 0,
@@ -352,9 +362,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Widget _receipt(ColorScheme scheme) => Column(
+    key: const ValueKey('entry-recovery'),
     mainAxisSize: MainAxisSize.min,
     children: [
-      if (_error != null) Text(_error!, style: TextStyle(color: scheme.error)),
       if (_lastId != null || _saving || _reversing)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -368,7 +378,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                         ? 'Saving…'
                         : _reversing
                         ? 'Updating entry…'
-                        : '${_undone ? 'Undone' : 'Last saved'} · $_lastLabel',
+                        : '${_undone ? 'Undone' : 'Saved'} · $_lastLabel',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 12),
@@ -402,23 +412,21 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   Widget _historyContents(ColorScheme scheme) => Material(
     type: MaterialType.transparency,
-    child: Column(
-      children: [
-        _receipt(scheme),
-        Expanded(
-          child:
-              widget.history ??
-              const Center(child: Text('No transactions yet.')),
-        ),
-      ],
-    ),
+    child: widget.history ?? const Center(child: Text('No transactions yet.')),
   );
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
     final income = _kind == EntryKind.income;
+    final brightness = Theme.of(context).brightness;
+    final scheme = _modeSchemes.putIfAbsent(
+      (_kind, brightness),
+      () => ColorScheme.fromSeed(
+        seedColor: income ? const Color(0xFF38734D) : const Color(0xFFB45043),
+        brightness: brightness,
+      ),
+    );
+    final dark = scheme.brightness == Brightness.dark;
     final busy = _saving || _reversing;
     final prefs =
         ref.watch(preferencesProvider).asData?.value ?? const AppPreferences();
@@ -462,11 +470,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           )
           .fold<int>(0, (v, e) => v + e.amount);
     }
-    final accent = dark ? scheme.tertiaryContainer : const Color(0xFFFF777C);
-    final panel = dark ? scheme.surfaceContainerLow : const Color(0xFFFFF0E8);
-    final keypadColor = dark ? scheme.surface : Colors.white;
+    final accent = scheme.primaryContainer;
+    final panel = dark
+        ? (income ? const Color(0xFF19281E) : const Color(0xFF2D201D))
+        : (income ? const Color(0xFFEAF4E8) : const Color(0xFFFFF0E8));
+    final keypadColor = scheme.surface;
     final summaryColor = dark
-        ? (income ? scheme.secondaryContainer : scheme.tertiaryContainer)
+        ? scheme.primaryContainer
         : (income ? const Color(0xFFDDECCB) : const Color(0xFFFFC6C5));
     final entry = LayoutBuilder(
       builder: (context, constraints) {
@@ -549,13 +559,18 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           child: Column(
             children: [
               Expanded(
-                flex: 46,
+                flex: 51,
                 child: Semantics(
                   liveRegion: true,
                   label: _saving
                       ? 'Saving'
                       : _error ?? (_lastId == null ? '' : 'Saved $_lastLabel'),
-                  child: Container(
+                  child: AnimatedContainer(
+                    duration: AppMotion.duration(
+                      context,
+                      const Duration(milliseconds: 260),
+                    ),
+                    curve: Curves.easeInOutCubic,
                     key: const ValueKey('entry-panel'),
                     decoration: BoxDecoration(
                       color: panel,
@@ -567,8 +582,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                       animation: _history,
                       builder: (_, child) => Opacity(
                         key: const ValueKey('entry-reveal'),
-                        opacity: (1 - _history.value * 3).clamp(0.0, 1.0),
-                        child: child,
+                        opacity: (1 - _history.value / 0.5).clamp(0.0, 1.0),
+                        child: Transform.translate(
+                          offset: Offset(0, _panelTravel * _history.value),
+                          child: child,
+                        ),
                       ),
                       child: Stack(
                         children: [
@@ -577,7 +595,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(
                                   24,
-                                  24,
+                                  36,
                                   16,
                                   0,
                                 ),
@@ -629,15 +647,20 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
                                           children: [
-                                            Text(
-                                              '${income ? '+' : '−'}₱${_input.text}',
-                                              key: const ValueKey(
-                                                'keypad-amount',
-                                              ),
-                                              style: const TextStyle(
-                                                fontSize: 60,
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: -1,
+                                            VerticalModeTransition(
+                                              income: income,
+                                              revision: _input.text,
+                                              child: Text(
+                                                '${income ? '+' : '−'}₱${_input.text}',
+                                                key: const ValueKey(
+                                                  'keypad-amount',
+                                                ),
+                                                style: const TextStyle(
+                                                  fontSize: 76,
+                                                  height: 1,
+                                                  fontWeight: FontWeight.w800,
+                                                  letterSpacing: -1,
+                                                ),
                                               ),
                                             ),
                                             const SizedBox(width: 4),
@@ -660,6 +683,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                   ),
                                 ),
                               ),
+                              _receipt(scheme),
                               if (_error != null)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
@@ -738,12 +762,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                     showWallet:
                                                         preset.walletId !=
                                                         activeId,
-                                                    color: dark
-                                                        ? scheme
-                                                              .surfaceContainerHigh
-                                                        : const Color(
-                                                            0xFFFFE1D6,
-                                                          ),
+                                                    color: scheme
+                                                        .secondaryContainer,
                                                     onPressed: busy
                                                         ? null
                                                         : () => _usePreset(
@@ -807,7 +827,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                 ),
               ),
               Expanded(
-                flex: 54,
+                flex: 49,
                 child: ClipRect(
                   child: Stack(
                     children: [
@@ -872,9 +892,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           padding: const EdgeInsets.all(4),
                                           child: ConfirmKey(
                                             label: 'Save ${_kind.name}',
-                                            background: dark
-                                                ? scheme.tertiaryContainer
-                                                : const Color(0xFFFFDCC5),
+                                            background:
+                                                scheme.secondaryContainer,
                                             foreground: scheme.onSurface,
                                             saving: _saving,
                                             onPressed:
@@ -913,55 +932,90 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             : content;
       },
     );
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        systemStatusBarContrastEnforced: false,
-        statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-        statusBarBrightness: dark ? Brightness.dark : Brightness.light,
-      ),
-      child: LayoutBuilder(
-        builder: (context, viewport) {
-          final top = MediaQuery.paddingOf(context).top;
-          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-          final available = viewport.maxHeight - top;
-          final scroll = available < 650 || scale > 1.2;
-          final height = scroll ? math.max(available, 740 * scale) : available;
-          final base = ColoredBox(
-            key: const ValueKey('entry-background'),
-            color: keypadColor,
-            child: Stack(
-              children: [
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: top,
-                  child: ColoredBox(color: panel),
-                ),
-                SafeArea(bottom: false, child: entry),
-              ],
-            ),
-          );
-          final history = _historyContents(scheme);
-          return AnimatedBuilder(
-            animation: _entryScroll,
-            builder: (_, _) => PullDownSurface(
-              controller: _history,
-              closedExtent:
-                  top +
-                  height * 0.46 -
-                  (_entryScroll.hasClients ? _entryScroll.offset : 0),
-              topInset: top,
-              color: panel,
-              entry: base,
-              history: history,
-              expanded: _historyOpen,
-              enabled: !busy,
-              onSettle: _showHistory,
-            ),
-          );
-        },
+    return Theme(
+      data: Theme.of(context).copyWith(colorScheme: scheme),
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          systemStatusBarContrastEnforced: false,
+          statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+        ),
+        child: LayoutBuilder(
+          builder: (context, viewport) {
+            final top = MediaQuery.paddingOf(context).top;
+            final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+            final available = viewport.maxHeight - top;
+            final scroll = available < 650 || scale > 1.2;
+            final height = scroll
+                ? math.max(available, 740 * scale)
+                : available;
+            final base = AnimatedContainer(
+              duration: AppMotion.duration(
+                context,
+                const Duration(milliseconds: 260),
+              ),
+              curve: Curves.easeInOutCubic,
+              key: const ValueKey('entry-background'),
+              color: keypadColor,
+              child: Stack(
+                children: [
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: top,
+                    child: AnimatedContainer(
+                      duration: AppMotion.duration(
+                        context,
+                        const Duration(milliseconds: 260),
+                      ),
+                      curve: Curves.easeInOutCubic,
+                      color: panel,
+                    ),
+                  ),
+                  SafeArea(bottom: false, child: entry),
+                ],
+              ),
+            );
+            final history = _historyContents(scheme);
+            return AnimatedBuilder(
+              animation: _entryScroll,
+              builder: (_, _) {
+                final closed =
+                    top +
+                    height * 0.51 -
+                    (_entryScroll.hasClients ? _entryScroll.offset : 0);
+                _panelTravel =
+                    PullDownSurface.openExtent(viewport.maxHeight, closed) -
+                    closed;
+                return TweenAnimationBuilder<Color?>(
+                  tween: ColorTween(end: panel),
+                  duration: AppMotion.duration(
+                    context,
+                    const Duration(milliseconds: 260),
+                  ),
+                  curve: Curves.easeInOutCubic,
+                  child: base,
+                  builder: (_, surface, child) => PullDownSurface(
+                    controller: _history,
+                    closedExtent:
+                        top +
+                        height * 0.51 -
+                        (_entryScroll.hasClients ? _entryScroll.offset : 0),
+                    topInset: top,
+                    color: surface!,
+                    entry: child!,
+                    history: history,
+                    expanded: _historyOpen,
+                    enabled: !busy,
+                    onSettle: _showHistory,
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -982,45 +1036,31 @@ class _Key extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final shape = label == '0' ? const StadiumBorder() : const CircleBorder();
-    final color = scheme.brightness == Brightness.dark
-        ? scheme.surfaceContainerHigh
-        : label == 'backspace'
-        ? const Color(0xFFFFDCC5)
-        : const Color(0xFFFFF8F3);
+    final color = label == 'backspace'
+        ? scheme.secondaryContainer
+        : scheme.surfaceContainerLow;
     return Padding(
       padding: const EdgeInsets.all(4),
       child: RepaintBoundary(
         key: ValueKey('paint-key-$label'),
-        child: Material(
-          color: Colors.transparent,
-          child: Ink(
-            decoration: ShapeDecoration(color: color, shape: shape),
-            child: InkWell(
-              key: ValueKey('key-$label'),
-              customBorder: shape,
-              enableFeedback: false,
-              onTap: enabled ? press : null,
-              onLongPress: enabled ? clear : null,
-              child: Semantics(
-                label: label == 'backspace'
-                    ? 'Backspace; hold to clear'
-                    : label,
-                button: true,
-                excludeSemantics: true,
-                child: Center(
-                  child: label == 'backspace'
-                      ? const Icon(Icons.backspace_outlined, size: 26)
-                      : Text(
-                          label,
-                          style: const TextStyle(
-                            fontSize: 48,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                ),
-              ),
-            ),
+        child: SoftKeySurface(
+          buttonKey: ValueKey('key-$label'),
+          background: color,
+          foreground: scheme.onSurface,
+          onPressed: enabled ? press : null,
+          onLongPress: enabled ? clear : null,
+          child: Semantics(
+            label: label == 'backspace' ? 'Backspace; hold to clear' : label,
+            excludeSemantics: true,
+            child: label == 'backspace'
+                ? const Icon(Icons.backspace_outlined, size: 26)
+                : Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 48,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
           ),
         ),
       ),

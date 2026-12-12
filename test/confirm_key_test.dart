@@ -59,11 +59,36 @@ void main() {
             .first;
         expect(tester.getRect(material), tester.getRect(button));
         expect(tester.getRect(ink), tester.getRect(button));
-        expect(tester.widget<Material>(material).shape, ConfirmKey.shape);
-        expect(tester.widget<InkWell>(ink).customBorder, ConfirmKey.shape);
+        expect(
+          tester.widget<Material>(material).shape,
+          isA<RoundedRectangleBorder>(),
+        );
+        expect(
+          tester.widget<InkWell>(ink).customBorder,
+          tester.widget<Material>(material).shape,
+        );
         final gesture = await tester.startGesture(tester.getCenter(button));
-        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 160));
         expect(states.value.contains(WidgetState.pressed), isTrue);
+        final pressedShape =
+            tester.widget<Material>(material).shape! as RoundedRectangleBorder;
+        expect(
+          pressedShape.borderRadius.resolve(TextDirection.ltr).topLeft.x,
+          lessThan(30),
+        );
+        final glow =
+            tester
+                    .widget<DecoratedBox>(
+                      find.byKey(const ValueKey('soft-key-highlight')),
+                    )
+                    .decoration
+                as BoxDecoration;
+        expect((glow.gradient! as RadialGradient).colors.last.a, 0);
+        expect(
+          (glow.gradient! as RadialGradient).colors.first.a,
+          greaterThan(0),
+        );
         await gesture.up();
         await tester.pumpAndSettle();
         expect(calls, 1);
