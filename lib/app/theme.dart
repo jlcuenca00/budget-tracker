@@ -3,13 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import 'motion.dart';
 
 abstract final class AppColors {
-  static const background = Color(0xFFFFF8F1);
+  static const background = Color(0xFFFAF7F2);
   static const ink = Color(0xFF29241F);
   static const muted = Color(0xFF6F655B);
-  static const primary = Color(0xFFC84317);
-  static const green = Color(0xFF35543A);
-  static const pale = Color(0xFFE1ECAD);
-  static const peach = Color(0xFFFFE1CF);
+  static const primary = Color(0xFFA8473A);
+  static const green = Color(0xFF28654B);
+  static const pale = Color(0xFFE1EDE3);
+  static const peach = Color(0xFFF3E3DD);
   static const lavender = Color(0xFFE9E1F5);
   static const border = Color(0xFFE5DCD2);
   static const expense = Color(0xFF9B3F29);
@@ -19,9 +19,9 @@ ThemeData buildTheme({bool dark = false}) {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.primary,
     brightness: dark ? Brightness.dark : Brightness.light,
-    primary: dark ? const Color(0xFFFFAA79) : AppColors.primary,
+    primary: dark ? const Color(0xFFFFA799) : AppColors.primary,
     onPrimary: dark ? const Color(0xFF3A1D0B) : Colors.white,
-    surface: dark ? const Color(0xFF171A24) : AppColors.background,
+    surface: dark ? const Color(0xFF292522) : AppColors.background,
     onSurface: dark ? const Color(0xFFF1EEE8) : AppColors.ink,
     secondaryContainer: dark ? const Color(0xFF2E4238) : AppColors.pale,
     onSecondaryContainer: dark ? const Color(0xFFDDECB3) : AppColors.ink,

@@ -419,13 +419,37 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   Widget build(BuildContext context) {
     final income = _kind == EntryKind.income;
     final brightness = Theme.of(context).brightness;
-    final scheme = _modeSchemes.putIfAbsent(
-      (_kind, brightness),
-      () => ColorScheme.fromSeed(
-        seedColor: income ? const Color(0xFF38734D) : const Color(0xFFB45043),
+    final scheme = _modeSchemes.putIfAbsent((_kind, brightness), () {
+      final dark = brightness == Brightness.dark;
+      final accent = income
+          ? (dark ? const Color(0xFF90D5AF) : const Color(0xFF28654B))
+          : (dark ? const Color(0xFFFFA799) : const Color(0xFFA8473A));
+      final tint = income
+          ? (dark ? const Color(0xFF304137) : const Color(0xFFE1EDE3))
+          : (dark ? const Color(0xFF493734) : const Color(0xFFF3E3DD));
+      return ColorScheme.fromSeed(
+        seedColor: accent,
         brightness: brightness,
-      ),
-    );
+      ).copyWith(
+        primary: accent,
+        primaryContainer: tint,
+        secondaryContainer: tint,
+        onPrimaryContainer: dark
+            ? const Color(0xFFF2EAE3)
+            : const Color(0xFF332C27),
+        onSecondaryContainer: dark
+            ? const Color(0xFFF2EAE3)
+            : const Color(0xFF332C27),
+        surface: dark ? const Color(0xFF23201E) : const Color(0xFFF5EFE6),
+        surfaceContainerLow: dark
+            ? const Color(0xFF302B28)
+            : const Color(0xFFEFE8DF),
+        surfaceContainerHighest: dark
+            ? const Color(0xFF3A3430)
+            : const Color(0xFFE8DFD4),
+        onSurface: dark ? const Color(0xFFF2EAE3) : const Color(0xFF332C27),
+      );
+    });
     final dark = scheme.brightness == Brightness.dark;
     final busy = _saving || _reversing;
     final prefs =
@@ -473,13 +497,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           .fold<int>(0, (v, e) => v + e.amount);
     }
     final accent = scheme.primaryContainer;
-    final panel = dark
-        ? (income ? const Color(0xFF19281E) : const Color(0xFF2D201D))
-        : (income ? const Color(0xFFEAF4E8) : const Color(0xFFFFF0E8));
+    final panel = dark ? const Color(0xFF292522) : const Color(0xFFFAF7F2);
     final keypadColor = scheme.surface;
-    final summaryColor = dark
-        ? scheme.primaryContainer
-        : (income ? const Color(0xFFDDECCB) : const Color(0xFFFFC6C5));
+    final summaryColor = scheme.primaryContainer;
+    final projectedAmount =
+        (income ? _balance : _today) +
+        (_saving && !_savingPreset ? 0 : (_input.minor ?? 0));
     final entry = LayoutBuilder(
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -606,7 +629,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                     Expanded(
                                       child: ModeSummary(
                                         income: income,
-                                        amount: income ? _balance : _today,
+                                        amount: projectedAmount,
                                         color: summaryColor,
                                         height: 68 * math.min(scale, 1.8),
                                       ),
@@ -685,7 +708,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                   ),
                                 ),
                               ),
-                              _receipt(),
+                              SizedBox(height: 48, child: _receipt()),
                               if (_error != null)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(

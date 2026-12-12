@@ -23,7 +23,7 @@ class EntryIndicators extends StatelessWidget {
         tween: Tween(begin: 0, end: visible ? 1 : 0),
         duration: AppMotion.duration(
           context,
-          const Duration(milliseconds: 120),
+          const Duration(milliseconds: 105),
         ),
         curve: Curves.easeInOutCubic,
         child: RepaintBoundary(child: child),
@@ -31,7 +31,7 @@ class EntryIndicators extends StatelessWidget {
           if (collapse && value == 0) return const SizedBox.shrink();
           // Keep bounds fixed while painting the fade and slide.
           return Transform.translate(
-            offset: Offset(6 * (1 - value), 0),
+            offset: Offset(12 * (1 - value), 0),
             child: Opacity(opacity: value, child: child),
           );
         },

@@ -52,6 +52,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('key-7')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('direct-parking')), findsOneWidget);
+      final amount = find.byKey(const ValueKey('keypad-amount'));
+      final amountTop = tester.getTopLeft(amount).dy;
       await tester.tap(
         find.descendant(
           of: find.byKey(const ValueKey('direct-parking')),
@@ -68,13 +70,14 @@ void main() {
       updates.add(saved!);
       await tester.pumpAndSettle();
       expect(saved.balance('cash'), -500);
+      expect(tester.getTopLeft(amount).dy, closeTo(amountTop, 0.1));
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
         'Maya',
       );
       expect(find.text('−₱7'), findsOneWidget);
       expect(saved.items.single.categoryId, 'transport');
-      expect(find.text('₱5.00'), findsWidgets);
+      expect(find.text('₱12.00'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('direct-parking')));
       final twice = await tester.runAsync(
         () => ledger
@@ -85,7 +88,7 @@ void main() {
       await tester.pumpAndSettle();
       updates.add(twice!);
       await tester.pumpAndSettle();
-      expect(find.text('₱10.00'), findsWidgets);
+      expect(find.text('₱17.00'), findsWidgets);
       await tester.tap(find.byTooltip('Undo'));
       final undone = await tester.runAsync(
         () => ledger
@@ -97,7 +100,7 @@ void main() {
       updates.add(undone!);
       await tester.pumpAndSettle();
       expect(undone.entries.single.id, saved.entries.single.id);
-      expect(find.text('₱5.00'), findsWidgets);
+      expect(find.text('₱12.00'), findsWidgets);
       expect(find.byTooltip('Redo'), findsOneWidget);
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();

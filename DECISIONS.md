@@ -178,3 +178,7 @@ Reuse the wallet and category reveal for Edit and Undo/Redo. The recovery row co
 ## D055 · Keep recovery animation layout stable · 2026-12-12
 
 After a report of lag, keep the recovery row at full height during the fade and slide, and remove it once fully hidden. This replaces D054’s per-frame height animation with paint-only motion after the row appears.
+
+## D056 · Soft entry colors and a live summary preview · 2026-12-12
+
+Use warm paper and oat in light mode, warm charcoal in dark mode, and muted terracotta or pine accents on the relevant controls. The summary previews today's spending plus the draft expense or overall balance plus the draft income. Changed digits roll from the bottom when rising and from the top when falling, with a single 115 ms animation and reduced-motion support. Reserve a fixed recovery row so the main amount stays anchored. Edit and Undo share the wallet and tag's rightward slide and fade, shortened to 105 ms.

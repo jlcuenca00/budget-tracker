@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/money.dart';
 import '../motion.dart';
 import 'vertical_mode_transition.dart';
+import 'rolling_amount.dart';
 
 /// Only a mode change replays the reveal, never an entered digit or ledger total.
 class ModeSummary extends StatelessWidget {
@@ -53,14 +54,7 @@ class ModeSummary extends StatelessWidget {
                 child: FittedBox(
                   alignment: Alignment.centerRight,
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    Money.format(amount),
-                    key: const ValueKey('summary-amount'),
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  child: RollingAmount(amount: amount),
                 ),
               ),
             ],

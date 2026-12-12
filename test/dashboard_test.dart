@@ -127,12 +127,13 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         '−₱5',
       );
+      expect(find.text('₱155.00'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       await tester.pumpAndSettle();
       expect(find.text('Overall balance'), findsOneWidget);
       expect(find.byKey(const ValueKey('direct-parking')), findsNothing);
       expect(find.byTooltip('Add expense shortcut'), findsNothing);
-      expect(find.text('₱850.00'), findsOneWidget);
+      expect(find.text('₱855.00'), findsOneWidget);
       expect(find.text('+₱5'), findsOneWidget);
       expect(find.byTooltip('Save income'), findsOneWidget);
       await tester.tap(find.byTooltip('Category'));
@@ -409,8 +410,8 @@ void main() {
       ).brightness;
       await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       await tester.pumpAndSettle();
-      expect(panel(), isNot(beforePanel));
-      expect(keyColor(), isNot(beforeKey));
+      expect(panel(), beforePanel);
+      expect(keyColor(), beforeKey);
       expect(
         Theme.of(tester.element(find.byKey(const ValueKey('key-7'))))
             .brightness,

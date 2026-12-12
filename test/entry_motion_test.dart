@@ -41,7 +41,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
-  testWidgets('summary animates mode changes but not amount updates', (
+  testWidgets('summary rolls amount digits separately from mode changes', (
     tester,
   ) async {
     Future<void> show(bool income, int amount, {bool reduced = false}) =>
@@ -69,6 +69,9 @@ void main() {
     await show(false, 100);
     await show(false, 200);
     expect(opacity(), 1);
+    expect(find.byKey(const ValueKey('summary-amount')), findsNothing);
+    await tester.pumpAndSettle();
+    expect(find.text('₱2.00'), findsOneWidget);
     await show(true, 200);
     expect(opacity(), 0);
     await tester.pump(const Duration(milliseconds: 90));
