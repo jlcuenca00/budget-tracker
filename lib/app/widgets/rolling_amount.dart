@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
@@ -52,7 +54,7 @@ class _RollingAmountState extends State<RollingAmount>
     final current = Money.format(widget.amount);
     final previous = Money.format(_previous).padLeft(current.length);
     final offset = previous.length - current.length;
-    const style = TextStyle(fontSize: 26, fontWeight: FontWeight.w700);
+    const style = TextStyle(fontSize: 26, fontWeight: FontWeight.w800);
     final painter = TextPainter(
       text: TextSpan(
         text: current,
@@ -111,6 +113,16 @@ class _RollingAmountState extends State<RollingAmount>
     );
   }
 
+  Widget _blurred(Widget child, double progress) {
+    if (AppMotion.reduced(context)) return child;
+    final speed = 4 * progress * (1 - progress);
+    return ImageFiltered(
+      imageFilter: ui.ImageFilter.blur(sigmaX: 0, sigmaY: 1.8 * speed),
+      enabled: speed > 0.01,
+      child: child,
+    );
+  }
+
   Widget _digit(String before, String after, double progress, TextStyle style) {
     final oldDigit = int.tryParse(before);
     final newDigit = int.tryParse(after);
@@ -124,20 +136,26 @@ class _RollingAmountState extends State<RollingAmount>
       children: [
         Transform.translate(
           offset: Offset(0, -direction * progress * widget.travelDistance),
-          child: Text(
-            before,
-            style: style,
-            softWrap: false,
-            overflow: TextOverflow.visible,
+          child: _blurred(
+            Text(
+              before,
+              style: style,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+            ),
+            progress,
           ),
         ),
         Transform.translate(
           offset: Offset(0, direction * (1 - progress) * widget.travelDistance),
-          child: Text(
-            after,
-            style: style,
-            softWrap: false,
-            overflow: TextOverflow.visible,
+          child: _blurred(
+            Text(
+              after,
+              style: style,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+            ),
+            progress,
           ),
         ),
       ],

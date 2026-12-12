@@ -88,7 +88,10 @@ void main() {
       final idleKeyWidget = tester.widget(find.byKey(const ValueKey('key-8')));
       await tester.tap(find.byKey(const ValueKey('key-7')));
       await tester.pumpAndSettle();
-      expect(find.text('−₱7'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '7',
+      );
       expect(
         identical(
           tester.widget(find.byKey(const ValueKey('key-8'))),

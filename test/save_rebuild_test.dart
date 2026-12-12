@@ -69,7 +69,7 @@ void main() {
       expect(search, findsNothing);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-        '−₱5',
+        '5',
       );
       await openSetup(tester);
       await tester.tap(find.text('Search transactions').last);
@@ -80,7 +80,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-        '−₱5',
+        '5',
       );
       await tester.pumpWidget(const SizedBox.shrink());
     },

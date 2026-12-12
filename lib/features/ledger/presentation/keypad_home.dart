@@ -13,7 +13,7 @@ import '../../../app/feedback.dart';
 import '../../../app/save_trace.dart';
 import '../../../app/widgets/pixel_burst.dart';
 import '../../../app/widgets/confirm_key.dart';
-import '../../../app/widgets/entry_caret.dart';
+import '../../../app/widgets/amount_editor.dart';
 import '../../../app/widgets/mode_summary.dart';
 import '../../../app/widgets/entry_indicators.dart';
 import '../../../app/widgets/pull_down_surface.dart';
@@ -35,10 +35,12 @@ class KeypadHome extends ConsumerStatefulWidget {
     required this.data,
     this.history,
     this.onHistoryOpen,
+    this.onOpenInsights,
   });
   final LedgerSnapshot data;
   final Widget? history;
   final VoidCallback? onHistoryOpen;
+  final VoidCallback? onOpenInsights;
   @override
   ConsumerState<KeypadHome> createState() => _KeypadHomeState();
 }
@@ -56,6 +58,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   );
   bool _historyOpen = false;
   bool _detailsOpen = false;
+  bool _financeOpen = false;
   final _tagAnchor = GlobalKey();
   String? _wallet;
   String? _category;
@@ -283,6 +286,72 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         setState(() => _saving = false);
       }
     }
+  }
+
+  Future<void> _openFinance() async {
+    if (_saving || _reversing || _financeOpen || _detailsOpen) return;
+    setState(() => _financeOpen = true);
+    final showInsights = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      isDismissible: true,
+      enableDrag: true,
+      barrierColor: Colors.black.withValues(alpha: 0.42),
+      sheetAnimationStyle: AppMotion.overlay(context, sheet: true),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+      ),
+      builder: (sheetContext) => DraggableScrollableSheet(
+        initialChildSize: 0.68,
+        minChildSize: 0.30,
+        maxChildSize: 0.68,
+        expand: false,
+        shouldCloseOnMinExtent: true,
+        builder: (sheetContext, scrollController) => ListView(
+          controller: scrollController,
+          key: const ValueKey('finance-sheet'),
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+          children: [
+            Text(
+              'Your money',
+              style: Theme.of(sheetContext).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 24),
+            ListTile(
+              leading: const Icon(Icons.bar_chart_rounded),
+              title: const Text('Insights'),
+              subtitle: const Text('Explore income and spending'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: widget.onOpenInsights == null
+                  ? null
+                  : () => Navigator.pop(sheetContext, true),
+            ),
+            const Divider(height: 32),
+            const ListTile(
+              leading: Icon(Icons.currency_exchange),
+              title: Text('Currency'),
+              subtitle: Text('PHP · More currencies planned'),
+            ),
+            const ListTile(
+              leading: Icon(Icons.import_export),
+              title: Text('Export and import'),
+              subtitle: Text('Planned'),
+            ),
+            const ListTile(
+              leading: Icon(Icons.computer_outlined),
+              title: Text('PC sync'),
+              subtitle: Text('Local Wi-Fi sync planned'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _financeOpen = false);
+    if (showInsights == true) widget.onOpenInsights?.call();
   }
 
   void _presets() {
@@ -766,6 +835,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                     children: [
                                       Expanded(
                                         child: ModeSummary(
+                                          onTap: busy ? null : _openFinance,
                                           income: income,
                                           amount: projectedAmount,
                                           color: summaryColor,
@@ -804,50 +874,21 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                     ),
                                     child: Align(
                                       alignment: Alignment.centerRight,
-                                      child: Semantics(
-                                        label: emptyAmount
-                                            ? 'Enter amount'
-                                            : '${_kind.name} amount ${_input.text} pesos',
-                                        excludeSemantics: true,
-                                        child: FittedBox(
-                                          fit: BoxFit.scaleDown,
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              VerticalModeTransition(
-                                                income: income,
-                                                revision:
-                                                    _committedInput ??
-                                                    _input.text,
-                                                child: Text(
-                                                  emptyAmount
-                                                      ? ''
-                                                      : '${income ? '+' : '−'}₱${_input.text}',
-                                                  key: const ValueKey(
-                                                    'keypad-amount',
-                                                  ),
-                                                  style: const TextStyle(
-                                                    fontSize: 76,
-                                                    height: 1,
-                                                    fontWeight: FontWeight.w800,
-                                                    letterSpacing: -1,
-                                                  ),
-                                                ),
-                                              ),
-                                              const SizedBox(width: 4),
-                                              EntryCaret(
-                                                key: const ValueKey(
-                                                  'amount-caret',
-                                                ),
-                                                revision:
-                                                    '${_kind.name}:${emptyAmount ? 'empty' : _input.text}',
-                                                color: scheme.onSurface,
-                                                active:
-                                                    !busy &&
-                                                    !_historyOpen &&
-                                                    !_detailsOpen,
-                                              ),
-                                            ],
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        child: VerticalModeTransition(
+                                          income: income,
+                                          revision:
+                                              '${emptyAmount}:${_input.text}',
+                                          child: AmountEditor(
+                                            input: _input,
+                                            empty: emptyAmount,
+                                            income: income,
+                                            active:
+                                                !busy &&
+                                                !_historyOpen &&
+                                                !_detailsOpen &&
+                                                !_financeOpen,
                                           ),
                                         ),
                                       ),

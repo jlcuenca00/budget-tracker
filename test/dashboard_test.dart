@@ -125,7 +125,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-        '−₱5',
+        '5',
       );
       expect(find.text('₱155.00'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
@@ -134,14 +134,20 @@ void main() {
       expect(find.byKey(const ValueKey('direct-parking')), findsNothing);
       expect(find.byTooltip('Add expense shortcut'), findsNothing);
       expect(find.text('₱855.00'), findsOneWidget);
-      expect(find.text('+₱5'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '5',
+      );
       expect(find.byTooltip('Save income'), findsOneWidget);
       await tester.tap(find.byTooltip('Category'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('No category'));
       await tester.tap(find.byKey(const ValueKey('close-entry-details')));
       await tester.pumpAndSettle();
-      expect(find.text('+₱5'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '5',
+      );
     },
   );
 
@@ -194,7 +200,7 @@ void main() {
       expect(find.byKey(const ValueKey('history-panel')), findsNothing);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-        '−₱5',
+        '5',
       );
       await openHistory(tester);
       await tester.binding.handlePopRoute();
@@ -230,7 +236,7 @@ void main() {
       );
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-        '−₱5',
+        '5',
       );
       await tester.tap(find.byKey(const ValueKey('entry-category')));
       await tester.pumpAndSettle();
@@ -247,7 +253,7 @@ void main() {
       expect(find.byTooltip('Category: Food & drinks'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-        '−₱5',
+        '5',
       );
       await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       await tester.pumpAndSettle();
@@ -419,7 +425,7 @@ void main() {
       );
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-        '+₱5',
+        '5',
       );
       expect(
         tester
@@ -434,7 +440,7 @@ void main() {
       expect(keyColor(), beforeKey);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-        '−₱5',
+        '5',
       );
       expect(
         await tester.runAsync(() => db.select(db.entries).get()),

@@ -219,6 +219,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           data: data,
           history: _recentPanel(data),
           onHistoryOpen: _resetRecent,
+          onOpenInsights: () => _goToPage(3),
         )
       : Center(
           child: ConstrainedBox(

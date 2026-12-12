@@ -224,7 +224,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-      '−₱5',
+      '5',
     );
     expect(find.textContaining('Not saved'), findsOneWidget);
     expect(

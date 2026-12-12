@@ -75,7 +75,10 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
         'Maya',
       );
-      expect(find.text('−₱7'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '7',
+      );
       expect(saved.items.single.categoryId, 'transport');
       expect(find.text('₱12.00'), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('direct-parking')));

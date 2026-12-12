@@ -91,9 +91,11 @@ class _VerticalModeTransitionState extends State<VerticalModeTransition>
                     0,
                     -direction * _curve.value * widget.travelFactor,
                   ),
-                  child: Opacity(
-                    opacity: widget.fade ? 1 - _curve.value : 1,
-                    child: _previous,
+                  child: IgnorePointer(
+                    child: Opacity(
+                      opacity: widget.fade ? 1 - _curve.value : 1,
+                      child: _previous,
+                    ),
                   ),
                 ),
               ),
