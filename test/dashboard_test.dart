@@ -432,7 +432,7 @@ void main() {
             .widget<Text>(find.byKey(const ValueKey('keypad-amount')))
             .style!
             .fontSize,
-        76,
+        80,
       );
       await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       await tester.pumpAndSettle();

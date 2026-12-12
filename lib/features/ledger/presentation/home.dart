@@ -1137,7 +1137,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         children: [
           BalanceMotif(),
           SizedBox(height: 14),
-          Text(title, style: TextStyle(fontWeight: FontWeight.w500)),
+          Text(title, style: TextStyle(fontWeight: FontWeight.w700)),
           SizedBox(height: 6),
           Text(
             body,

@@ -166,7 +166,7 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
                                         .name,
                                     style: TextStyle(
                                       fontSize: 11,
-                                      fontWeight: FontWeight.w400,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ],

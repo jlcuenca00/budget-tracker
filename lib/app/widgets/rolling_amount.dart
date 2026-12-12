@@ -1,17 +1,20 @@
+import 'dart:ui' as ui;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
 import '../motion.dart';
+import '../typography.dart';
 
 class RollingAmount extends StatefulWidget {
   const RollingAmount({
     super.key,
     required this.amount,
-    this.travelDistance = 68,
+    this.enableBlur = true,
   });
 
   final int amount;
-  final double travelDistance;
+  final bool enableBlur;
 
   @override
   State<RollingAmount> createState() => _RollingAmountState();
@@ -21,7 +24,7 @@ class _RollingAmountState extends State<RollingAmount>
     with SingleTickerProviderStateMixin {
   late final _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 185),
+    duration: const Duration(milliseconds: 200),
     value: 1,
   );
   late int _previous = widget.amount;
@@ -52,11 +55,7 @@ class _RollingAmountState extends State<RollingAmount>
     final current = Money.format(widget.amount);
     final previous = Money.format(_previous).padLeft(current.length);
     final offset = previous.length - current.length;
-    const style = TextStyle(
-      fontFamily: 'Manrope',
-      fontSize: 26,
-      fontWeight: FontWeight.w800,
-    );
+    const style = AppTypography.pillValue;
     final painter = TextPainter(
       text: TextSpan(
         text: current,
@@ -83,7 +82,7 @@ class _RollingAmountState extends State<RollingAmount>
       builder: (context, _) {
         final progress = AppMotion.reduced(context)
             ? 1.0
-            : Curves.easeInOutCubic.transform(_motion.value);
+            : Curves.fastOutSlowIn.transform(_motion.value);
         final width = startWidth + (targetWidth - startWidth) * progress;
         _displayWidth = width;
         return SizedBox(
@@ -105,6 +104,7 @@ class _RollingAmountState extends State<RollingAmount>
                       current[i],
                       progress,
                       style,
+                      textHeight,
                     ),
                   ),
               ],
@@ -128,24 +128,44 @@ class _RollingAmountState extends State<RollingAmount>
     );
   }
 
-  Widget _digit(String before, String after, double progress, TextStyle style) {
-    final oldDigit = int.tryParse(before);
-    final newDigit = int.tryParse(after);
-    if (before == after || oldDigit == null || newDigit == null) {
+  Widget _movingGlyph(
+    String value,
+    TextStyle style,
+    double opacity,
+    double progress,
+  ) {
+    final glyph = _fadedGlyph(value, style, opacity);
+    if (!widget.enableBlur || AppMotion.reduced(context)) return glyph;
+    final sigma = 1.8 * 4 * progress * (1 - progress);
+    return ImageFiltered(
+      enabled: sigma > 0.01,
+      imageFilter: ui.ImageFilter.blur(sigmaX: 0, sigmaY: sigma),
+      child: glyph,
+    );
+  }
+
+  Widget _digit(
+    String before,
+    String after,
+    double progress,
+    TextStyle style,
+    double glyphHeight,
+  ) {
+    if (before == after) {
       return Text(after, style: style);
     }
-    final direction = newDigit > oldDigit ? 1.0 : -1.0;
+    final direction = after.compareTo(before) > 0 ? 1.0 : -1.0;
     if (progress == 1) return Text(after, style: style);
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Transform.translate(
-          offset: Offset(0, -direction * progress * widget.travelDistance),
-          child: _fadedGlyph(before, style, 1 - progress),
+          offset: Offset(0, -direction * progress * glyphHeight),
+          child: _movingGlyph(before, style, 1 - progress, progress),
         ),
         Transform.translate(
-          offset: Offset(0, direction * (1 - progress) * widget.travelDistance),
-          child: _fadedGlyph(after, style, progress),
+          offset: Offset(0, direction * (1 - progress) * glyphHeight),
+          child: _movingGlyph(after, style, progress, progress),
         ),
       ],
     );

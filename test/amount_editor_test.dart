@@ -36,15 +36,19 @@ void main() {
       await show();
       expect(tester.widget<Text>(digits).data, '9123');
       expect(tester.widget<Text>(digits).style!.fontFamily, 'Manrope');
-      expect(tester.widget<Text>(digits).style!.fontWeight, FontWeight.w800);
+      expect(tester.widget<Text>(digits).style!.fontWeight, FontWeight.w700);
+      expect(
+        tester.widget<Text>(digits).style!.fontVariations!.single.value,
+        750,
+      );
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('amount-currency')))
             .style!
             .fontSize,
-        38,
+        40,
       );
-      expect(tester.widget<Text>(digits).style!.fontSize, 76);
+      expect(tester.widget<Text>(digits).style!.fontSize, 80);
       final last = tester.getRect(digits);
       await tester.tapAt(Offset(last.right - 1, last.center.dy));
       await tester.pump();

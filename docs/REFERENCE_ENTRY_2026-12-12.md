@@ -1,10 +1,10 @@
 # Entry reference changes
 
-- Mode pill and main amount: bundled Manrope ExtraBold (800), the family confirmed in Buckwheat source; tap anywhere on the pill to open Your money.
+- Mode pill and main amount: bundled variable Manrope with the role-specific weights verified in Buckwheat source (main 750, pill caption 700, pill value 800); tap anywhere on the pill to open Your money.
 - Amount: smaller signed peso prefix, 12px separation, editable digits. Empty means caret only.
 - Tap or drag across digits to place the caret. Keypad input inserts at that position; backspace deletes immediately before it. Arrow/Home/End and accessibility caret actions are supported. No phone keyboard is opened.
 - Your money: a partial-height modal sheet rising from below, with dark scrim and native top handle. Tap outside, use Android Back, or drag downward to dismiss. The existing Insights page works. Currency, import/export and PC sync are marked planned. Settings stay in transaction More.
-- Preview: changing digits slide and fade through text color alpha, replacing the blur trial. Resting digits stay sharp; reduced motion settles immediately. No image filter is used.
+- Preview: changing digits slide one glyph height and fade in 200ms, with subtle motion-only blur added at the user's request. Resting digits stay sharp; reduced motion settles immediately. Buckwheat itself uses slide/fade without blur; see BUCKWHEAT_TYPOGRAPHY.md.
 
 ## Phone check
 

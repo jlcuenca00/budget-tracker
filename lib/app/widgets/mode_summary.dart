@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
 import '../motion.dart';
+import '../typography.dart';
 import 'vertical_mode_transition.dart';
 import 'rolling_amount.dart';
 
@@ -58,11 +59,7 @@ class ModeSummary extends StatelessWidget {
                       child: Text(
                         label,
                         maxLines: 2,
-                        style: const TextStyle(
-                          fontFamily: 'Manrope',
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: AppTypography.pillLabel,
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -73,7 +70,6 @@ class ModeSummary extends StatelessWidget {
                         child: RollingAmount(
                           key: ValueKey(income),
                           amount: amount,
-                          travelDistance: height,
                         ),
                       ),
                     ),

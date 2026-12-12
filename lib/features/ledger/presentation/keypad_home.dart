@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/motion.dart';
+import '../../../app/typography.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -1228,13 +1229,7 @@ class _Key extends StatelessWidget {
             excludeSemantics: true,
             child: label == 'backspace'
                 ? const Icon(Icons.backspace_outlined, size: 26)
-                : Text(
-                    label,
-                    style: const TextStyle(
-                      fontSize: 48,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
+                : Text(label, style: AppTypography.keypad),
           ),
         ),
       ),

@@ -4,15 +4,17 @@ import 'package:money_tracker/app/widgets/rolling_amount.dart';
 
 void main() {
   testWidgets(
-    'moving digits fade without blur and reduced motion settles immediately',
+    'moving digits slide/fade with optional blur; reduced motion skips effects',
     (tester) async {
-      Future<void> show(int amount, {bool reduced = false}) =>
+      Future<void> show(int amount, {bool reduced = false, bool blur = true}) =>
           tester.pumpWidget(
             MaterialApp(
               home: MediaQuery(
                 data: MediaQueryData(disableAnimations: reduced),
                 child: Scaffold(
-                  body: Center(child: RollingAmount(amount: amount)),
+                  body: Center(
+                    child: RollingAmount(amount: amount, enableBlur: blur),
+                  ),
                 ),
               ),
             ),
@@ -21,7 +23,7 @@ void main() {
       expect(find.byType(ImageFiltered), findsNothing);
       await show(200);
       await tester.pump(const Duration(milliseconds: 90));
-      expect(find.byType(ImageFiltered), findsNothing);
+      expect(find.byType(ImageFiltered), findsWidgets);
       final rollingInk = tester
           .widgetList<Text>(find.byType(Text))
           .map((text) => text.style?.color?.a)
@@ -29,7 +31,11 @@ void main() {
       expect(rollingInk.any((alpha) => alpha > 0 && alpha < 1), isTrue);
       await tester.pumpAndSettle();
       expect(find.byType(ImageFiltered), findsNothing);
-      await show(300, reduced: true);
+      await show(300, blur: false);
+      await tester.pump(const Duration(milliseconds: 90));
+      expect(find.byType(ImageFiltered), findsNothing);
+      await tester.pumpAndSettle();
+      await show(400, reduced: true);
       expect(find.byType(ImageFiltered), findsNothing);
     },
   );

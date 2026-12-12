@@ -206,7 +206,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                             : 'Edit transaction',
                         style: TextStyle(
                           fontSize: 24,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),

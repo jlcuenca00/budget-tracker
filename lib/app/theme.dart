@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'motion.dart';
+import 'typography.dart';
 
 abstract final class AppColors {
   static const background = Color(0xFFFAF7F2);
@@ -30,17 +31,16 @@ ThemeData buildTheme({bool dark = false}) {
     primaryContainer: dark ? const Color(0xFF373448) : AppColors.lavender,
     onPrimaryContainer: dark ? const Color(0xFFEAE1FA) : AppColors.ink,
   );
+  final textTheme = AppTypography.theme(scheme.onSurface);
   return ThemeData(
     useMaterial3: true,
+    fontFamily: AppTypography.family,
     // Keep touch feedback without Android's shader-based sparkle effect.
     splashFactory: InkRipple.splashFactory,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     colorScheme: scheme,
     scaffoldBackgroundColor: scheme.surface,
-    textTheme: (dark ? ThemeData.dark() : ThemeData.light()).textTheme.apply(
-      bodyColor: scheme.onSurface,
-      displayColor: scheme.onSurface,
-    ),
+    textTheme: textTheme,
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: scheme.surfaceContainerLow,
@@ -55,10 +55,7 @@ ThemeData buildTheme({bool dark = false}) {
         enableFeedback: false,
         animationDuration: AppMotion.touch,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        textStyle: (dark ? ThemeData.dark() : ThemeData.light())
-            .textTheme
-            .labelLarge
-            ?.copyWith(fontWeight: FontWeight.w700, fontSize: 15),
+        textStyle: textTheme.labelLarge,
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
@@ -89,6 +86,7 @@ ThemeData buildTheme({bool dark = false}) {
       labelTextStyle: WidgetStatePropertyAll(
         TextStyle(
           color: scheme.onSurface,
+          fontFamily: AppTypography.family,
           fontSize: 11,
           fontWeight: FontWeight.w600,
         ),
@@ -99,10 +97,7 @@ ThemeData buildTheme({bool dark = false}) {
       selectedColor: scheme.secondaryContainer,
       side: BorderSide.none,
       shape: const StadiumBorder(),
-      labelStyle: (dark ? ThemeData.dark() : ThemeData.light())
-          .textTheme
-          .labelLarge
-          ?.copyWith(color: scheme.onSurface),
+      labelStyle: textTheme.labelLarge?.copyWith(color: scheme.onSurface),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: scheme.surface,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/amount_input.dart';
 import 'entry_caret.dart';
+import '../typography.dart';
 
 /// Uses the text engine's caret metrics for tapping, dragging and keypad edits.
 /// It never attaches a system keyboard or paints a second amount copy.
@@ -43,16 +44,8 @@ class _AmountEditorState extends State<AmountEditor> {
   Widget build(BuildContext context) {
     final value = widget.empty ? '' : widget.input.text;
     final color = Theme.of(context).colorScheme.onSurface;
-    final style = DefaultTextStyle.of(context).style.merge(
-      TextStyle(
-        fontFamily: 'Manrope',
-        fontSize: 76,
-        height: 1,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -1,
-        color: color,
-      ),
-    );
+    final style = DefaultTextStyle.of(context).style
+        .merge(AppTypography.amount.copyWith(color: color));
     final painter = TextPainter(
       text: TextSpan(text: value, style: style),
       textDirection: TextDirection.ltr,
@@ -67,7 +60,7 @@ class _AmountEditorState extends State<AmountEditor> {
     // Copy the layout before disposing; gesture callbacks create a short-lived
     // painter only when a finger actually moves, never on animation frames.
     final textWidth = painter.width;
-    final height = math.max(76.0, painter.height);
+    final height = math.max(80.0, painter.height);
     painter.dispose();
     void place(Offset point) {
       final layout = TextPainter(
@@ -108,7 +101,7 @@ class _AmountEditorState extends State<AmountEditor> {
             Text(
               '${widget.income ? '+' : '−'}₱',
               key: const ValueKey('amount-currency'),
-              style: style.copyWith(fontSize: 38, letterSpacing: 0),
+              style: style.copyWith(fontSize: 40, letterSpacing: 0),
             ),
             const SizedBox(width: 12),
           ],

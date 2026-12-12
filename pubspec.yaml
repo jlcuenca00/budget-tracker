@@ -28,5 +28,4 @@ flutter:
   fonts:
     - family: Manrope
       fonts:
-        - asset: assets/fonts/Manrope-ExtraBold.ttf
-          weight: 800
+        - asset: assets/fonts/Manrope-Variable.ttf
