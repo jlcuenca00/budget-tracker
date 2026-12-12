@@ -334,3 +334,15 @@ The slot/stamp fusions were still visually dominated by coins. Replace the trial
 Use independent artwork/movement: free minus/plus impact and square wave; clipped receipt halves tearing/rejoining with an income check; directional pixel beam with trailing sparks; tilted rough rectangular stamp with squash/rebound and ink flecks; a staggered diagonal 3×3 tile flip revealing an income plus. Keep the origin at upper-panel center, and move only the receipt label lower to avoid overlap with the torn paper. Scale artwork to a bounded central band; use cached text/path data, existing paints and fixed loops without new blur layers, image assets or parent rebuilds. Existing preview blur and text-measured caret height are unchanged. Reduced motion still uses the quiet acknowledgement.
 
 Validation: standalone Dart checks passed for 4,000 whole-peso suffix/centavo/sign cases and duration bounds. Formatting and whitespace checks passed. Source search confirms no coin/slot/fusion renderer remains in the trial implementation. Updated selector regression coverage. Framework rendering/device motion remain unverified under D071; phone comparison is required before choosing a final default.
+
+## D083 · Choose Pixel Punch, concise burst text and baseline currency · 2026-12-13
+
+Promote trial 1 (Pixel Punch) to the working effect for every committed amount, both income and expense. Remove the unused trial artwork and amount-suffix branches. Keep the existing caller contract and 420ms pulse/180ms reduced acknowledgement, cached painter and commit/release gate. No financial validation, saving or Undo changes.
+
+Format burst labels independently from ledger money formatting: omit the expense minus and trim only fractional trailing zeros and the resulting decimal separator. Preserve nonzero cents exactly (5.00→₱5, 12.50→₱12.5, 12.05→₱12.05); retain the income plus. Do not round or alter persisted amounts or other money displays.
+
+Align the smaller signed currency prefix on the digits' alphabetic baseline, replacing centered Row alignment. This lowers the symbol to the number's bottom/baseline without an arbitrary pixel padding, while retaining measured caret height and whole-panel amount centering.
+
+The user asked why Edit/Undo moved upward: D078 deliberately placed their fixed band below the pill to avoid overlap when the amount began using the entire panel as its center reference. Their position is left unchanged in this patch; no further relocation was requested explicitly.
+
+Validation: standalone Dart checks passed across positive/negative sample amounts and burst formatting, including real cents. Formatting and whitespace checks passed. Added default-effect/label cases and a currency-vs-number baseline regression assertion. Widget execution and phone appearance remain unverified under D071.

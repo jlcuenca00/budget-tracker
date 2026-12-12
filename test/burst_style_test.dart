@@ -2,45 +2,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:money_tracker/core/burst_style.dart';
 
 void main() {
-  test('last whole-peso digit selects one of five trial effects', () {
-    expect(burstStyleForMinor(100), BurstStyle.pixelPunch);
-    expect(burstStyleForMinor(2150), BurstStyle.pixelPunch);
-    expect(burstStyleForMinor(3201), BurstStyle.receiptRip);
-    expect(burstStyleForMinor(12300), BurstStyle.energyBeam);
-    expect(burstStyleForMinor(10499), BurstStyle.inkStamp);
-    expect(burstStyleForMinor(10550), BurstStyle.tileFlip);
-    expect(burstStyleForMinor(-2150), BurstStyle.pixelPunch);
-    expect(burstStyleForMinor(-10550), BurstStyle.tileFlip);
+  test('Pixel Punch is the working default for every amount', () {
+    for (final amount in [
+      0,
+      99,
+      100,
+      2150,
+      3201,
+      12300,
+      10499,
+      10550,
+      -2150,
+      100000,
+    ]) {
+      expect(burstStyleForMinor(amount), BurstStyle.pixelPunch);
+    }
+    expect(burstDurationMillis(BurstStyle.pixelPunch), 420);
   });
   test(
-    'centavos alone and other whole-peso endings keep the original effect',
+    'burst text removes expense sign and forced zeros, preserving cents',
     () {
-      for (final amount in [
-        0,
-        1,
-        2,
-        3,
-        4,
-        5,
-        99,
-        600,
-        700,
-        800,
-        900,
-        1000,
-        10001,
-      ]) {
-        expect(burstStyleForMinor(amount), BurstStyle.chunky);
-      }
-      expect(burstStyleForMinor(101), BurstStyle.pixelPunch);
+      expect(burstAmountLabel(500, income: false), '₱5');
+      expect(burstAmountLabel(500, income: true), '+₱5');
+      expect(burstAmountLabel(-500, income: false), '₱5');
+      expect(burstAmountLabel(1250, income: false), '₱12.5');
+      expect(burstAmountLabel(1205, income: false), '₱12.05');
+      expect(burstAmountLabel(1234, income: true), '+₱12.34');
+      expect(burstAmountLabel(100000, income: false), '₱1,000');
     },
   );
-  test('all concept trials finish sooner than the previous 660ms set', () {
-    for (final style in BurstStyle.values) {
-      expect(burstDurationMillis(style), greaterThan(0));
-      expect(burstDurationMillis(style), lessThan(660));
-    }
-    expect(burstDurationMillis(BurstStyle.energyBeam), 360);
-    expect(burstDurationMillis(BurstStyle.inkStamp), 480);
-  });
 }

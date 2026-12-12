@@ -21,6 +21,7 @@ import '../../../app/widgets/pull_down_surface.dart';
 import '../../../app/widgets/soft_key_surface.dart';
 import '../../../app/widgets/vertical_mode_transition.dart';
 import '../../../core/amount_input.dart';
+import '../../../core/burst_style.dart';
 import '../../../core/money.dart';
 import '../data/preferences_repository.dart';
 import '../data/database.dart' show QuickExpensePreset;
@@ -212,7 +213,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final income = kind == EntryKind.income;
     _burst.value = (
       ++_burstSequence,
-      '${income ? '+' : '−'}${Money.format(amount)}',
+      burstAmountLabel(amount, income: income),
       income,
       amount,
     );

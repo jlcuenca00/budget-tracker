@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:money_tracker/app/widgets/amount_editor.dart';
 import 'package:money_tracker/app/widgets/entry_caret.dart';
@@ -28,6 +29,16 @@ void main() {
       );
       await show();
       final digits = find.byKey(const ValueKey('keypad-amount'));
+      final currency = find.byKey(const ValueKey('amount-currency'));
+      final numberBox = tester.renderObject<RenderBox>(digits);
+      final currencyBox = tester.renderObject<RenderBox>(currency);
+      final numberBaseline =
+          tester.getRect(digits).top +
+          numberBox.getDistanceToBaseline(TextBaseline.alphabetic)!;
+      final currencyBaseline =
+          tester.getRect(currency).top +
+          currencyBox.getDistanceToBaseline(TextBaseline.alphabetic)!;
+      expect(currencyBaseline, closeTo(numberBaseline, .5));
       final text = tester.widget<Text>(digits);
       final metrics = TextPainter(
         text: TextSpan(text: text.data, style: text.style),

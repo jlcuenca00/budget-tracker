@@ -97,6 +97,8 @@ class _AmountEditorState extends State<AmountEditor> {
       },
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
         children: [
           if (!widget.empty) ...[
             Text(
