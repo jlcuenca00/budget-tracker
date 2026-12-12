@@ -21,7 +21,7 @@ import 'settings_panel.dart';
 import 'list_manager.dart';
 import 'insights_panel.dart';
 import 'transaction_row.dart';
-import '../../../app/widgets/stats_sheet.dart';
+import '../../../app/widgets/top_panel.dart';
 
 final _destinations = ['Home', 'Activity', 'Wallets', 'Insights', 'Settings'];
 final _icons = [
@@ -396,13 +396,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _settingsButton(LedgerSnapshot data) => IconButton(
     tooltip: 'Settings',
     icon: const Icon(Icons.settings_outlined),
-    onPressed: () => showStatsSheet(
+    onPressed: () => showTopPanel(
       context,
       name: 'settings',
       builder: (sheetContext, controller) => ListView(
         key: const ValueKey('settings-sheet'),
         controller: controller,
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
         children: [
           Text(
             'Settings',

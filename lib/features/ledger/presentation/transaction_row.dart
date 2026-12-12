@@ -31,22 +31,26 @@ class _TransactionRowState extends State<TransactionRow> {
     final e = widget.entry;
     final date = DateTime.fromMillisecondsSinceEpoch(e.occurredAt);
     final colors = Theme.of(context).colorScheme;
-    final expense = e.kind == 'expense';
-    final icon = switch (e.kind) {
-      'income' => Icons.south_west_rounded,
-      'transfer' => Icons.swap_horiz_rounded,
-      _ => Icons.north_east_rounded,
-    };
-    final amount =
-        '${expense
-            ? '−'
-            : e.kind == 'income'
-            ? '+'
-            : ''}${Money.format(e.amount)}';
+    final amount = Money.formatBalance(e.amount.abs());
     final time =
         '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
-    final day = '${date.day}/${date.month}/${date.year}';
-    final surface = colors.surface;
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    final day =
+        '${date.day} ${months[date.month - 1]}${date.year == DateTime.now().year ? '' : ' ${date.year}'}';
+    final surface = Colors.transparent;
     Widget swipeBackground(Alignment alignment, IconData icon, String label) =>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -110,11 +114,10 @@ class _TransactionRowState extends State<TransactionRow> {
                 onLongPress: () => setState(() => _actions = !_actions),
                 child: Material(
                   color: surface,
-                  borderRadius: BorderRadius.circular(18),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 16,
+                      horizontal: 0,
+                      vertical: 22,
                     ),
                     child: LayoutBuilder(
                       builder: (_, constraints) {
@@ -127,12 +130,11 @@ class _TransactionRowState extends State<TransactionRow> {
                           children: [
                             Text(
                               amount,
+                              key: ValueKey('transaction-amount-${e.id}'),
                               style: TextStyle(
-                                fontSize: 25,
+                                fontSize: 29,
                                 fontWeight: FontWeight.w800,
-                                color: expense
-                                    ? colors.onSurface
-                                    : colors.primary,
+                                color: colors.onSurface,
                               ),
                             ),
                             const SizedBox(height: 5),
@@ -153,35 +155,36 @@ class _TransactionRowState extends State<TransactionRow> {
                             ),
                           ],
                         );
-                        final metadata = Row(
-                          mainAxisSize: MainAxisSize.min,
+                        final metadata = Wrap(
+                          alignment: WrapAlignment.end,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 18,
+                          runSpacing: 4,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(
-                                  day,
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  time,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
+                            Text(
+                              '$day $time',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: colors.onSurfaceVariant,
+                              ),
                             ),
-                            const SizedBox(width: 12),
-                            Tooltip(
-                              message: e.kind,
-                              child: Icon(
-                                icon,
-                                size: 24,
-                                semanticLabel: e.kind,
+                            Semantics(
+                              label: e.kind,
+                              child: ExcludeSemantics(
+                                child: e.kind == 'transfer'
+                                    ? const Icon(
+                                        Icons.swap_horiz_rounded,
+                                        size: 24,
+                                      )
+                                    : Text(
+                                        e.kind == 'income' ? '+' : '−',
+                                        key: ValueKey('kind-${e.id}'),
+                                        style: const TextStyle(
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
                               ),
                             ),
                           ],
@@ -199,6 +202,7 @@ class _TransactionRowState extends State<TransactionRow> {
                                 ],
                               )
                             : Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Expanded(child: amountBlock),
                                   const SizedBox(width: 16),
@@ -259,7 +263,6 @@ class _TransactionRowState extends State<TransactionRow> {
                   ],
                 ),
               ),
-            const Divider(height: 1),
           ],
         ),
       ),

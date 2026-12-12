@@ -32,6 +32,18 @@ void main() {
           ),
         ),
       );
+      expect(find.text('₱5'), findsOneWidget);
+      expect(find.text('−₱5.00'), findsNothing);
+      expect(find.text('−'), findsOneWidget);
+      expect(find.byIcon(Icons.north_east_rounded), findsNothing);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('kind-a'))).left,
+        greaterThan(
+          tester
+              .getRect(find.byKey(const ValueKey('transaction-amount-a')))
+              .right,
+        ),
+      );
       final row = find.byType(Dismissible);
       await tester.tap(row);
       await tester.pumpAndSettle();

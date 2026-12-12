@@ -142,18 +142,14 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
         LayoutBuilder(
           builder: (_, constraints) {
             final cards = [
-              _TrendCard(
+              _TotalCard(
                 label: 'Income',
                 total: stats.totalIncome,
-                values: stats.income,
-                color: colors.primary,
                 background: colors.primaryContainer,
               ),
-              _TrendCard(
+              _TotalCard(
                 label: 'Expenses',
                 total: stats.totalExpense,
-                values: stats.expense,
-                color: colors.tertiary,
                 background: colors.tertiaryContainer,
               ),
             ];
@@ -179,10 +175,6 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
             padding: EdgeInsets.only(top: 12),
             child: Text('This month · through today'),
           ),
-        Text(
-          'Daily totals · each graph has its own scale',
-          style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
-        ),
         const SizedBox(height: 24),
         if (stats.totalExpense > 0) ...[
           _extreme(
@@ -275,111 +267,33 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
   );
 }
 
-class _TrendCard extends StatelessWidget {
-  const _TrendCard({
+class _TotalCard extends StatelessWidget {
+  const _TotalCard({
     required this.label,
     required this.total,
-    required this.values,
-    required this.color,
     required this.background,
   });
   final String label;
   final int total;
-  final List<int> values;
-  final Color color, background;
+  final Color background;
   @override
   Widget build(BuildContext context) => Container(
     width: double.infinity,
+    padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
       color: background,
       borderRadius: BorderRadius.circular(24),
     ),
-    clipBehavior: Clip.antiAlias,
-    child: Stack(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 66,
-          child: ExcludeSemantics(
-            child: CustomPaint(painter: _DailyLine(values, color)),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 78),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
-              Text(
-                Money.formatBalance(total),
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              if (values.every((v) => v == 0))
-                const Padding(
-                  padding: EdgeInsets.only(top: 6),
-                  child: Text('No entries', style: TextStyle(fontSize: 12)),
-                ),
-            ],
-          ),
+        Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        Text(
+          Money.formatBalance(total),
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
         ),
       ],
     ),
   );
-}
-
-/// Straight segments join actual daily totals; no invented smoothing or values.
-class _DailyLine extends CustomPainter {
-  _DailyLine(this.values, this.color);
-  final List<int> values;
-  final Color color;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final maxValue = values.fold<int>(0, (a, b) => a > b ? a : b);
-    if (maxValue == 0) return;
-    final path = Path();
-    for (var i = 0; i < values.length; i++) {
-      final x = values.length == 1
-          ? size.width / 2
-          : 6 + i * (size.width - 12) / (values.length - 1);
-      final y = size.height - 6 - values[i] / maxValue * (size.height - 16);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color.withValues(alpha: 0.55)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2,
-    );
-    if (values.length == 1)
-      canvas.drawCircle(Offset(size.width / 2, 10), 3, Paint()..color = color);
-    final peak = values.indexOf(maxValue);
-    final low = values.indexOf(values.reduce((a, b) => a < b ? a : b));
-    for (final i in {peak, low}) {
-      canvas.drawCircle(
-        Offset(
-          values.length == 1
-              ? size.width / 2
-              : 6 + i * (size.width - 12) / (values.length - 1),
-          size.height - 6 - values[i] / maxValue * (size.height - 16),
-        ),
-        3,
-        Paint()..color = color,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DailyLine old) =>
-      old.values != values || old.color != color;
 }
