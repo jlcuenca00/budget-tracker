@@ -59,6 +59,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   String? _category;
   EntryKind _kind = EntryKind.expense;
   bool _saving = false;
+  bool _savingPreset = false;
   String? _error;
   String? _lastId;
   String _lastLabel = '';
@@ -166,20 +167,16 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
   }
 
-  final _keyWidgets = <String, ({bool enabled, Widget widget})>{};
+  final _keyWidgets = <String, Widget>{};
 
-  Widget _digitKey(String label, bool enabled) {
-    final cached = _keyWidgets[label];
-    if (cached != null && cached.enabled == enabled) return cached.widget;
-    final key = _Key(
+  Widget _digitKey(String label) => _keyWidgets.putIfAbsent(
+    label,
+    () => _Key(
       label: label,
-      enabled: enabled,
       press: () => _press(label),
       clear: label == 'backspace' ? () => _press('C') : null,
-    );
-    _keyWidgets[label] = (enabled: enabled, widget: key);
-    return key;
-  }
+    ),
+  );
 
   void _press(String key) {
     if (_saving || _reversing) {
@@ -308,11 +305,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _usePreset(QuickExpensePreset preset) async {
-    if (_saving || _reversing) {
+    if (_saving || _reversing || _kind != EntryKind.expense) {
       return;
     }
     setState(() {
       _saving = true;
+      _savingPreset = true;
       _error = null;
     });
     try {
@@ -326,7 +324,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       }
     } finally {
       if (mounted) {
-        setState(() => _saving = false);
+        setState(() {
+          _saving = false;
+          _savingPreset = false;
+        });
       }
     }
   }
@@ -378,34 +379,36 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     super.dispose();
   }
 
-  Widget _receipt() => !_showRecovery || _lastId == null
-      ? const SizedBox.shrink()
-      : Padding(
-          key: const ValueKey('entry-recovery'),
-          padding: const EdgeInsets.only(right: 24),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              IconButton.filledTonal(
-                tooltip: 'Edit last entry',
-                onPressed: _undone || _saving || _reversing
-                    ? null
-                    : () => editSavedEntry(
-                        Navigator.of(context).context,
-                        ref.read(ledgerRepositoryProvider),
-                        _lastId!,
-                      ),
-                icon: const Icon(Icons.edit_outlined, size: 20),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filledTonal(
-                tooltip: _undone ? 'Redo' : 'Undo',
-                onPressed: _saving || _reversing ? null : _reverse,
-                icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
-              ),
-            ],
+  Widget _receipt() => EntryIndicators(
+    visible: _showRecovery && _lastId != null,
+    collapse: true,
+    child: Padding(
+      key: const ValueKey('entry-recovery'),
+      padding: const EdgeInsets.only(right: 24),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          IconButton.filledTonal(
+            tooltip: 'Edit last entry',
+            onPressed: _lastId == null || _undone || _saving || _reversing
+                ? null
+                : () => editSavedEntry(
+                    Navigator.of(context).context,
+                    ref.read(ledgerRepositoryProvider),
+                    _lastId!,
+                  ),
+            icon: const Icon(Icons.edit_outlined, size: 20),
           ),
-        );
+          const SizedBox(width: 8),
+          IconButton.filledTonal(
+            tooltip: _undone ? 'Redo' : 'Undo',
+            onPressed: _saving || _reversing ? null : _reverse,
+            icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _historyContents(ColorScheme scheme) => Material(
     type: MaterialType.transparency,
@@ -427,8 +430,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final busy = _saving || _reversing;
     final prefs =
         ref.watch(preferencesProvider).asData?.value ?? const AppPreferences();
-    final presets =
-        ref.watch(presetsProvider).asData?.value ?? <QuickExpensePreset>[];
+    final presets = income
+        ? const <QuickExpensePreset>[]
+        : ref.watch(presetsProvider).asData?.value ??
+              const <QuickExpensePreset>[];
     final data = widget.data;
     final wallets = data.activeWallets;
     final activeId = wallets.any((w) => w.id == _wallet)
@@ -721,7 +726,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             mainAxisSize: MainAxisSize.min,
                                             spacing: 8,
                                             children: [
-                                              if (presets.isEmpty)
+                                              if (!income && presets.isEmpty)
                                                 SizedBox.square(
                                                   dimension:
                                                       64 * math.min(scale, 1.8),
@@ -851,10 +856,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             children: [
                                               for (final digit in row)
                                                 Expanded(
-                                                  child: _digitKey(
-                                                    digit,
-                                                    !busy,
-                                                  ),
+                                                  child: _digitKey(digit),
                                                 ),
                                             ],
                                           ),
@@ -864,11 +866,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           children: [
                                             Expanded(
                                               flex: 2,
-                                              child: _digitKey('0', !busy),
+                                              child: _digitKey('0'),
                                             ),
-                                            Expanded(
-                                              child: _digitKey('.', !busy),
-                                            ),
+                                            Expanded(child: _digitKey('.')),
                                           ],
                                         ),
                                       ),
@@ -880,9 +880,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                     crossAxisAlignment:
                                         CrossAxisAlignment.stretch,
                                     children: [
-                                      Expanded(
-                                        child: _digitKey('backspace', !busy),
-                                      ),
+                                      Expanded(child: _digitKey('backspace')),
                                       Expanded(
                                         flex: 3,
                                         child: Padding(
@@ -892,9 +890,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             background:
                                                 scheme.secondaryContainer,
                                             foreground: scheme.onSurface,
-                                            saving: _saving,
+                                            saving: _saving && !_savingPreset,
                                             onPressed:
-                                                busy ||
+                                                (busy && !_savingPreset) ||
                                                     _input.minor == null ||
                                                     activeId == null
                                                 ? null
@@ -1019,14 +1017,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 }
 
 class _Key extends StatelessWidget {
-  const _Key({
-    required this.label,
-    required this.enabled,
-    required this.press,
-    this.clear,
-  });
+  const _Key({required this.label, required this.press, this.clear});
   final String label;
-  final bool enabled;
   final VoidCallback press;
   final VoidCallback? clear;
 
@@ -1044,8 +1036,8 @@ class _Key extends StatelessWidget {
           buttonKey: ValueKey('key-$label'),
           background: color,
           foreground: scheme.onSurface,
-          onPressed: enabled ? press : null,
-          onLongPress: enabled ? clear : null,
+          onPressed: press,
+          onLongPress: clear,
           child: Semantics(
             label: label == 'backspace' ? 'Backspace; hold to clear' : label,
             excludeSemantics: true,

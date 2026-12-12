@@ -130,6 +130,8 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       await tester.pumpAndSettle();
       expect(find.text('Overall balance'), findsOneWidget);
+      expect(find.byKey(const ValueKey('direct-parking')), findsNothing);
+      expect(find.byTooltip('Add expense shortcut'), findsNothing);
       expect(find.text('₱850.00'), findsOneWidget);
       expect(find.text('+₱5'), findsOneWidget);
       expect(find.byTooltip('Save income'), findsOneWidget);

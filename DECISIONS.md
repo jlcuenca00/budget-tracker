@@ -166,3 +166,11 @@ The open panel leaves 60 logical pixels of dimmed keypad on typical screens, dow
 ## D052 · Temporary entry recovery controls · 2026-12-12
 
 Show Edit and Undo for six seconds after a save. Undo and Redo refresh the window after the operation finishes. The next keypad input hides both icons to clear the entry area.
+
+## D053 · Expense-only shortcuts and steady keypad during saves · 2026-12-12
+
+Hide quick expense presets and their setup button in Income mode. Keep digit keys visually steady during saves while the existing write guard blocks input. Preset saves leave the confirm key in its usual visual state, and manual saves retain the confirm progress indicator.
+
+## D054 · Fade temporary recovery icons · 2026-12-12
+
+Reuse the wallet and category reveal for Edit and Undo/Redo. The recovery row collapses with the fade so it does not reserve space after the controls disappear.

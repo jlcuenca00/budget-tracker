@@ -8,9 +8,11 @@ class EntryIndicators extends StatelessWidget {
     super.key,
     required this.visible,
     required this.child,
+    this.collapse = false,
   });
   final bool visible;
   final Widget child;
+  final bool collapse;
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
@@ -25,10 +27,17 @@ class EntryIndicators extends StatelessWidget {
         ),
         curve: Curves.easeInOutCubic,
         child: RepaintBoundary(child: child),
-        builder: (context, value, child) => Transform.translate(
-          offset: Offset(6 * (1 - value), 0),
-          child: Opacity(opacity: value, child: child),
-        ),
+        builder: (context, value, child) {
+          if (collapse && value == 0) return const SizedBox.shrink();
+          final reveal = Transform.translate(
+            offset: Offset(6 * (1 - value), 0),
+            child: Opacity(opacity: value, child: child),
+          );
+          if (!collapse) return reveal;
+          return ClipRect(
+            child: Align(heightFactor: value, child: reveal),
+          );
+        },
       ),
     ),
   );

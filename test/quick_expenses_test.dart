@@ -100,6 +100,7 @@ void main() {
       expect(find.text('₱5.00'), findsWidgets);
       expect(find.byTooltip('Redo'), findsOneWidget);
       await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
       expect(find.byTooltip('Redo'), findsNothing);
       expect(find.byTooltip('Edit last entry'), findsNothing);
       await openHistory(tester);
