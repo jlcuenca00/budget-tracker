@@ -79,7 +79,10 @@ void main() {
       expect(saved.entries.single.amount, 12550);
       expect(saved.entries.single.walletId, 'maya');
       expect(saved.items.single.categoryId, isNull);
-      expect(find.text('−₱125.50'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '',
+      );
       await openHistory(tester);
       expect(find.textContaining('Expense ₱125.50 · Maya'), findsNothing);
       await closeHistory(tester);

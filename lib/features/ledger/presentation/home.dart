@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/motion.dart';
@@ -150,12 +152,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Object? _mobilePageKey;
-  List<Widget>? _mobilePageWidgets;
+  final _mobilePageKeys = List<Object?>.filled(5, null);
+  final _mobilePageWidgets = List<Widget>.filled(5, const SizedBox.shrink());
 
   Widget _mobilePage(LedgerSnapshot data, int page) {
-    // Navigation changes ticker/viewport state, not the ledger or filter content.
-    // Retain identical children so switching pages does not rebuild every page.
+    // IndexedStack still builds its offstage children. Keep those exact widget
+    // instances until visited; refresh the selected page with the latest data.
+    if (page != _page) return _mobilePageWidgets[page];
     final key = (
       data,
       Theme.of(context),
@@ -164,13 +167,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _filter,
       _walletFilter,
     );
-    if (_mobilePageKey != key) {
-      _mobilePageKey = key;
-      _mobilePageWidgets = [
-        for (var page = 0; page < 5; page++) _buildPage(data, false, page),
-      ];
+    if (_mobilePageKeys[page] != key) {
+      _mobilePageKeys[page] = key;
+      _mobilePageWidgets[page] = developer.Timeline.timeSync(
+        'Ledger.buildSelectedPage',
+        () => _buildPage(data, false, page),
+        arguments: {'page': page, 'entries': data.entries.length},
+      );
     }
-    return _mobilePageWidgets![page];
+    return _mobilePageWidgets[page];
   }
 
   Widget _recentPanel(LedgerSnapshot data) => Column(

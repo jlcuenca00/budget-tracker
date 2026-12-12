@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/feedback.dart';
+import '../../../app/save_trace.dart';
 import '../../../app/widgets/pixel_burst.dart';
 import '../../../app/widgets/confirm_key.dart';
 import '../../../app/widgets/entry_caret.dart';
@@ -45,6 +46,7 @@ class KeypadHome extends ConsumerStatefulWidget {
 class _KeypadHomeState extends ConsumerState<KeypadHome>
     with SingleTickerProviderStateMixin {
   final _input = AmountInput();
+  final _saveTrace = SaveTrace();
   final _entryScroll = ScrollController();
   double _panelTravel = 0;
   final _modeSchemes = <(EntryKind, Brightness), ColorScheme>{};
@@ -72,6 +74,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   final _recoveryVisible = ValueNotifier(false);
 
   void _offerRecovery() {
+    _saveTrace.finish();
     _recoveryTimer?.cancel();
     _recoveryVisible.value = true;
     _recoveryTimer = Timer(const Duration(seconds: 6), () {
@@ -121,6 +124,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   void _saved(String id, int amount, EntryKind kind, String walletId) {
+    _saveTrace.mark('committed');
     final wallet =
         widget.data.wallets
             .where((wallet) => wallet.id == walletId)
@@ -142,15 +146,15 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   void _confirmKeyReleased() {
+    _saveTrace.mark('key.release.complete');
     _confirmReleaseDone = true;
     final pending = _pendingCelebration;
     _pendingCelebration = null;
     if (mounted && pending != null) _celebrate(pending.$1, pending.$2);
   }
 
-  int _burst = 0;
-  String _burstLabel = '';
-  bool _burstIncome = false;
+  int _burstSequence = 0;
+  final _burst = ValueNotifier<(int, String, bool)?>(null);
 
   AppPreferences get _prefs =>
       ref.read(preferencesProvider).asData?.value ?? const AppPreferences();
@@ -199,12 +203,14 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   void _celebrate(int amount, EntryKind kind) {
+    _saveTrace.mark('burst.start');
     unawaited(GameFeedback.play(_prefs, kind.name));
-    setState(() {
-      _burst++;
-      _burstIncome = kind == EntryKind.income;
-      _burstLabel = '${_burstIncome ? '+' : '−'}${Money.format(amount)}';
-    });
+    final income = kind == EntryKind.income;
+    _burst.value = (
+      ++_burstSequence,
+      '${income ? '+' : '−'}${Money.format(amount)}',
+      income,
+    );
   }
 
   Future<void> _save() async {
@@ -214,7 +220,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         _input.minor == null) {
       return;
     }
-    _confirmReleaseDone = false;
     final amount = _input.minor!;
     final previewAfterSave =
         (_kind == EntryKind.income ? _balance : _today) + amount;
@@ -225,6 +230,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       setState(() => _error = 'Add a wallet first.');
       return;
     }
+    _saveTrace.begin();
+    _confirmReleaseDone = false;
     _previewFloor = previewAfterSave;
     final kind = _kind;
     final title =
@@ -265,6 +272,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     } catch (_) {
       _confirmReleaseDone = true;
       _pendingCelebration = null;
+      _saveTrace.finish();
       if (mounted) {
         setState(
           () => _error = 'Not saved. Your amount is still here. Try again.',
@@ -324,6 +332,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (_saving || _reversing || _kind != EntryKind.expense) {
       return;
     }
+    _saveTrace.begin();
     _confirmReleaseDone = true;
     _pendingCelebration = null;
     setState(() {
@@ -344,6 +353,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         );
       }
     } catch (_) {
+      _saveTrace.finish();
       if (mounted) {
         setState(() => _error = 'Shortcut was not saved. Try again.');
       }
@@ -399,7 +409,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   @override
   void dispose() {
     _recoveryTimer?.cancel();
+    _saveTrace.finish();
     _recoveryVisible.dispose();
+    _burst.dispose();
     _history.dispose();
     _entryScroll.dispose();
     super.dispose();
@@ -912,23 +924,30 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                 const SizedBox(height: 48),
                               ],
                             ),
-                            if (_burst > 0)
-                              Positioned(
-                                key: const ValueKey('top-save-effect'),
-                                top: 0,
-                                left: 0,
-                                right: 0,
-                                height: 180,
-                                child: PixelBurst(
-                                  onCompleted: _offerRecovery,
-                                  key: ValueKey(_burst),
-                                  label: _burstLabel,
-                                  income: _burstIncome,
-                                  reducedMotion: MediaQuery.disableAnimationsOf(
-                                    context,
+                            Positioned(
+                              key: const ValueKey('top-save-effect'),
+                              top: 0,
+                              left: 0,
+                              right: 0,
+                              height: 180,
+                              child:
+                                  ValueListenableBuilder<(int, String, bool)?>(
+                                    valueListenable: _burst,
+                                    builder: (context, event, _) =>
+                                        event == null
+                                        ? const SizedBox.shrink()
+                                        : PixelBurst(
+                                            onCompleted: _offerRecovery,
+                                            key: ValueKey(event.$1),
+                                            label: event.$2,
+                                            income: event.$3,
+                                            reducedMotion:
+                                                MediaQuery.disableAnimationsOf(
+                                                  context,
+                                                ),
+                                          ),
                                   ),
-                                ),
-                              ),
+                            ),
                           ],
                         ),
                       ),
