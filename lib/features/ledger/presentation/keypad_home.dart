@@ -503,6 +503,48 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final projectedAmount =
         (income ? _balance : _today) +
         (_saving && !_savingPreset ? 0 : (_input.minor ?? 0));
+    double shortcutHeight(double scale) =>
+        (scale > 1.2
+            ? 144
+            : presets.any((preset) => preset.walletId != activeId)
+            ? 112
+            : 96) *
+        math.min(scale, 1.8);
+    Widget presetStrip(double scale) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          if (!income && presets.isEmpty)
+            SizedBox.square(
+              dimension: 64 * math.min(scale, 1.8),
+              child: IconButton.filled(
+                tooltip: 'Add expense shortcut',
+                onPressed: busy ? null : _presets,
+                icon: const Icon(Icons.bolt_rounded),
+              ),
+            ),
+          for (final preset in presets)
+            SizedBox(
+              width: 88 * math.min(scale, 1.8),
+              height: 112 * math.min(scale, 1.8),
+              child: _PresetCircle(
+                preset: preset,
+                wallet:
+                    data.wallets
+                        .where((w) => w.id == preset.walletId)
+                        .firstOrNull
+                        ?.name ??
+                    'Unavailable',
+                showWallet: preset.walletId != activeId,
+                color: scheme.secondaryContainer,
+                onPressed: busy ? null : () => _usePreset(preset),
+              ),
+            ),
+        ],
+      ),
+    );
     final entry = LayoutBuilder(
       builder: (context, constraints) {
         final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
@@ -757,91 +799,19 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                     0,
                                   ),
                                   child: SizedBox(
-                                    height:
-                                        (scale > 1.2
-                                            ? 144
-                                            : presets.any(
-                                                (preset) =>
-                                                    preset.walletId != activeId,
-                                              )
-                                            ? 112
-                                            : 96) *
-                                        math.min(scale, 1.8),
+                                    height: shortcutHeight(scale),
                                     child: Row(
                                       children: [
                                         Expanded(
                                           child: AnimatedBuilder(
                                             animation: _history,
-                                            builder: (_, child) =>
-                                                Transform.translate(
-                                                  offset: Offset(
-                                                    0,
-                                                    -math.max(
-                                                      0.0,
-                                                      _panelTravel *
-                                                              _history.value -
-                                                          24,
-                                                    ),
-                                                  ),
-                                                  child: child,
-                                                ),
-                                            child: SingleChildScrollView(
-                                              scrollDirection: Axis.horizontal,
-                                              child: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                spacing: 8,
-                                                children: [
-                                                  if (!income &&
-                                                      presets.isEmpty)
-                                                    SizedBox.square(
-                                                      dimension:
-                                                          64 *
-                                                          math.min(scale, 1.8),
-                                                      child: IconButton.filled(
-                                                        tooltip: 'Add expense shortcut',
-                                                        onPressed: busy
-                                                            ? null
-                                                            : _presets,
-                                                        icon: const Icon(
-                                                          Icons.bolt_rounded,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  for (final preset in presets)
-                                                    SizedBox(
-                                                      width:
-                                                          88 *
-                                                          math.min(scale, 1.8),
-                                                      height:
-                                                          112 *
-                                                          math.min(scale, 1.8),
-                                                      child: _PresetCircle(
-                                                        preset: preset,
-                                                        wallet:
-                                                            data.wallets
-                                                                .where(
-                                                                  (w) =>
-                                                                      w.id ==
-                                                                      preset
-                                                                          .walletId,
-                                                                )
-                                                                .firstOrNull
-                                                                ?.name ??
-                                                            'Unavailable',
-                                                        showWallet:
-                                                            preset.walletId !=
-                                                            activeId,
-                                                        color: scheme
-                                                            .secondaryContainer,
-                                                        onPressed: busy
-                                                            ? null
-                                                            : () => _usePreset(
-                                                                preset,
-                                                              ),
-                                                      ),
-                                                    ),
-                                                ],
-                                              ),
+                                            child: presetStrip(scale),
+                                            builder: (_, child) => Visibility(
+                                              visible: _history.value == 0,
+                                              maintainState: true,
+                                              maintainAnimation: true,
+                                              maintainSize: true,
+                                              child: child!,
                                             ),
                                           ),
                                         ),
@@ -1074,6 +1044,20 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                     color: surface!,
                     entry: child!,
                     history: history,
+                    trailingPreview: income
+                        ? null
+                        : SizedBox(
+                            height: shortcutHeight(scale),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 24,
+                                ),
+                                child: presetStrip(scale),
+                              ),
+                            ),
+                          ),
                     expanded: _historyOpen,
                     enabled: !busy,
                     onSettle: _showHistory,

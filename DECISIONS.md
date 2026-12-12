@@ -194,3 +194,11 @@ Give live preview digits 185 ms with even easing so their direction is easier to
 ## D059 · Separate the entry panel from the keypad · 2026-12-12
 
 Round the lower corners of the entry panel to 36 logical pixels in both its resting and expanded states. Use a lighter warm surface above the deeper keypad background in both themes.
+
+## D060 · Keep shortcuts attached during a pull · 2026-12-12
+
+Paint the moving shortcut preview above the panel continuation and anchor it just above the handle. Hold its opacity briefly, then fade before history appears. Keep recovery buttons in their fixed slot and use paint transitions driven by one controller so the wrapper does not rebuild on each frame.
+
+## D061 · Keep history content aligned with the pull · 2026-12-12
+
+Anchor the transaction viewport to the moving bottom edge during the drag. The content translates by the remaining distance to the open position and blends in after entry fades, so reversing the gesture moves the rows back with the panel.

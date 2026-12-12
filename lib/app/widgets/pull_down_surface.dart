@@ -12,6 +12,7 @@ class PullDownSurface extends StatefulWidget {
     required this.color,
     required this.entry,
     required this.history,
+    this.trailingPreview,
     required this.expanded,
     required this.enabled,
     required this.onSettle,
@@ -22,6 +23,7 @@ class PullDownSurface extends StatefulWidget {
   final Color color;
   final Widget entry;
   final Widget history;
+  final Widget? trailingPreview;
   final bool expanded;
   final bool enabled;
   final ValueChanged<bool> onSettle;
@@ -189,12 +191,18 @@ class _PullDownSurfaceState extends State<PullDownSurface> {
                                 excluding: t < 1,
                                 child: IgnorePointer(
                                   ignoring: t < 1 && _distance == 0,
-                                  child: Opacity(
-                                    key: const ValueKey('history-reveal'),
-                                    opacity: ((t - 0.55) / 0.4).clamp(0.0, 1.0),
-                                    child: SizedBox(
-                                      key: const ValueKey('history-panel'),
-                                      child: contents,
+                                  child: Transform.translate(
+                                    offset: Offset(0, extent - end),
+                                    child: Opacity(
+                                      key: const ValueKey('history-reveal'),
+                                      opacity: ((t - 0.55) / 0.4).clamp(
+                                        0.0,
+                                        1.0,
+                                      ),
+                                      child: SizedBox(
+                                        key: const ValueKey('history-panel'),
+                                        child: contents,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -202,6 +210,23 @@ class _PullDownSurfaceState extends State<PullDownSurface> {
                             ),
                           ),
                         ),
+                        if (widget.trailingPreview != null && t > 0 && t < 0.5)
+                          Positioned(
+                            bottom: 48,
+                            left: 0,
+                            right: 0,
+                            child: ExcludeSemantics(
+                              child: IgnorePointer(
+                                child: Opacity(
+                                  opacity: (1 - ((t - 0.12) / 0.38)).clamp(
+                                    0.0,
+                                    1.0,
+                                  ),
+                                  child: widget.trailingPreview,
+                                ),
+                              ),
+                            ),
+                          ),
                         Positioned(
                           bottom: 0,
                           left: 0,
