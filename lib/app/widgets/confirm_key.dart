@@ -13,6 +13,7 @@ class ConfirmKey extends StatelessWidget {
     required this.onPressed,
     this.statesController,
     this.focusNode,
+    this.onReleaseComplete,
   });
 
   final String label;
@@ -22,6 +23,7 @@ class ConfirmKey extends StatelessWidget {
   final VoidCallback? onPressed;
   final WidgetStatesController? statesController;
   final FocusNode? focusNode;
+  final VoidCallback? onReleaseComplete;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +33,7 @@ class ConfirmKey extends StatelessWidget {
         buttonKey: const ValueKey('keypad-save'),
         statesController: statesController,
         focusNode: focusNode,
+        onReleaseComplete: onReleaseComplete,
         background: background,
         foreground: foreground,
         saving: saving,

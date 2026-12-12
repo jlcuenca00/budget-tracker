@@ -12,6 +12,7 @@ void main() {
     bool dark = false,
     bool reduced = false,
     FocusNode? focus,
+    VoidCallback? released,
   }) {
     final theme = buildTheme(dark: dark);
     return MaterialApp(
@@ -31,6 +32,7 @@ void main() {
                 statesController: states,
                 focusNode: focus,
                 onPressed: save,
+                onReleaseComplete: released,
               ),
             ),
           ),
@@ -38,6 +40,39 @@ void main() {
       ),
     );
   }
+
+  testWidgets('release completion follows visible feedback, not submission', (
+    tester,
+  ) async {
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    var saved = 0;
+    var released = 0;
+    await tester.pumpWidget(
+      frame(states: states, save: () => saved++, released: () => released++),
+    );
+    await tester.pumpAndSettle();
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('keypad-save'))),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 160));
+    expect(saved, 0);
+    expect(released, 0);
+    await gesture.up();
+    expect(saved, 1);
+    expect(released, 0);
+    await tester.pumpAndSettle();
+    expect(released, 1);
+    final cancelled = await tester.startGesture(
+      tester.getCenter(find.byKey(const ValueKey('keypad-save'))),
+    );
+    await tester.pump();
+    await cancelled.cancel();
+    await tester.pumpAndSettle();
+    expect(saved, 1);
+    expect(released, 1);
+  });
 
   for (final dark in [false, true]) {
     testWidgets(

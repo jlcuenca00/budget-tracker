@@ -62,8 +62,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   bool _savingPreset = false;
   String? _committedInput;
   int? _previewFloor;
-  Timer? _feedbackTimer;
-  Stopwatch? _confirmRelease;
+  bool _confirmReleaseDone = true;
+  (int, EntryKind)? _pendingCelebration;
   String? _error;
   String? _lastId;
   String _lastLabel = '';
@@ -134,16 +134,18 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _undone = false;
     });
     _recoveryTimer?.cancel();
-    _feedbackTimer?.cancel();
-    // The database write and key release run together. Never add a fresh
-    // post-commit pause if the release transition already finished.
-    final remaining = !AppMotion.reduced(context) && _confirmRelease != null
-        ? math.max(0, 140 - _confirmRelease!.elapsedMilliseconds)
-        : 0;
-    _confirmRelease = null;
-    _feedbackTimer = Timer(Duration(milliseconds: remaining), () {
-      if (mounted) _celebrate(amount, kind);
-    });
+    if (!_confirmReleaseDone) {
+      _pendingCelebration = (amount, kind);
+    } else {
+      _celebrate(amount, kind);
+    }
+  }
+
+  void _confirmKeyReleased() {
+    _confirmReleaseDone = true;
+    final pending = _pendingCelebration;
+    _pendingCelebration = null;
+    if (mounted && pending != null) _celebrate(pending.$1, pending.$2);
   }
 
   int _burst = 0;
@@ -212,7 +214,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         _input.minor == null) {
       return;
     }
-    _confirmRelease = Stopwatch()..start();
+    _confirmReleaseDone = false;
     final amount = _input.minor!;
     final previewAfterSave =
         (_kind == EntryKind.income ? _balance : _today) + amount;
@@ -261,7 +263,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       });
       _saved(id, amount, kind, wallet.id);
     } catch (_) {
-      _confirmRelease = null;
+      _confirmReleaseDone = true;
+      _pendingCelebration = null;
       if (mounted) {
         setState(
           () => _error = 'Not saved. Your amount is still here. Try again.',
@@ -321,7 +324,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (_saving || _reversing || _kind != EntryKind.expense) {
       return;
     }
-    _confirmRelease = null;
+    _confirmReleaseDone = true;
+    _pendingCelebration = null;
     setState(() {
       _saving = true;
       _savingPreset = true;
@@ -395,7 +399,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   @override
   void dispose() {
     _recoveryTimer?.cancel();
-    _feedbackTimer?.cancel();
     _recoveryVisible.dispose();
     _history.dispose();
     _entryScroll.dispose();
@@ -992,6 +995,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           padding: const EdgeInsets.all(4),
                                           child: ConfirmKey(
                                             label: 'Save ${_kind.name}',
+                                            onReleaseComplete:
+                                                _confirmKeyReleased,
                                             background:
                                                 scheme.secondaryContainer,
                                             foreground: scheme.onSurface,

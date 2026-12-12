@@ -9,10 +9,16 @@ class VerticalModeTransition extends StatefulWidget {
     required this.income,
     required this.child,
     this.revision,
+    this.clipBehavior = Clip.hardEdge,
+    this.fade = true,
+    this.travelFactor = 1,
   });
   final bool income;
   final Widget child;
   final Object? revision;
+  final Clip clipBehavior;
+  final bool fade;
+  final double travelFactor;
   @override
   State<VerticalModeTransition> createState() => _VerticalModeTransitionState();
 }
@@ -74,21 +80,31 @@ class _VerticalModeTransitionState extends State<VerticalModeTransition>
     return AnimatedBuilder(
       animation: _curve,
       builder: (context, _) => ClipRect(
+        clipBehavior: widget.clipBehavior,
         child: Stack(
           alignment: Alignment.center,
           children: [
             if (_previous != null)
               ExcludeSemantics(
                 child: FractionalTranslation(
-                  translation: Offset(0, -direction * _curve.value),
-                  child: Opacity(opacity: 1 - _curve.value, child: _previous),
+                  translation: Offset(
+                    0,
+                    -direction * _curve.value * widget.travelFactor,
+                  ),
+                  child: Opacity(
+                    opacity: widget.fade ? 1 - _curve.value : 1,
+                    child: _previous,
+                  ),
                 ),
               ),
             FractionalTranslation(
-              translation: Offset(0, direction * (1 - _curve.value)),
+              translation: Offset(
+                0,
+                direction * (1 - _curve.value) * widget.travelFactor,
+              ),
               child: Opacity(
                 key: const ValueKey('mode-current-opacity'),
-                opacity: _curve.value,
+                opacity: widget.fade ? _curve.value : 1,
                 child: widget.child,
               ),
             ),

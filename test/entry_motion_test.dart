@@ -90,7 +90,7 @@ void main() {
     await show(true, 200);
     expect(offset(), greaterThan(0));
     await tester.pump(const Duration(milliseconds: 90));
-    expect(offset(), inExclusiveRange(0, 0.45));
+    expect(offset(), inExclusiveRange(0, 3));
     await tester.pumpAndSettle();
     await show(false, 200, reduced: true);
     expect(offset(), 0);

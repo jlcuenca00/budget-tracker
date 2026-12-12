@@ -26,6 +26,7 @@ class ModeSummary extends StatelessWidget {
       excludeSemantics: true,
       child: AnimatedContainer(
         key: const ValueKey('summary-pill'),
+        clipBehavior: Clip.antiAlias,
         height: height,
         duration: AppMotion.duration(context, AppMotion.change),
         curve: AppMotion.settle,
@@ -36,6 +37,9 @@ class ModeSummary extends StatelessWidget {
         ),
         child: VerticalModeTransition(
           income: income,
+          clipBehavior: Clip.none,
+          fade: false,
+          travelFactor: 3,
           revision: amount,
           child: Row(
             children: [
@@ -54,7 +58,11 @@ class ModeSummary extends StatelessWidget {
                 child: FittedBox(
                   alignment: Alignment.centerRight,
                   fit: BoxFit.scaleDown,
-                  child: RollingAmount(key: ValueKey(income), amount: amount),
+                  child: RollingAmount(
+                    key: ValueKey(income),
+                    amount: amount,
+                    travelDistance: height,
+                  ),
                 ),
               ),
             ],

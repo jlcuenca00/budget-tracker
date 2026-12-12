@@ -4,9 +4,14 @@ import '../../core/money.dart';
 import '../motion.dart';
 
 class RollingAmount extends StatefulWidget {
-  const RollingAmount({super.key, required this.amount});
+  const RollingAmount({
+    super.key,
+    required this.amount,
+    this.travelDistance = 68,
+  });
 
   final int amount;
+  final double travelDistance;
 
   @override
   State<RollingAmount> createState() => _RollingAmountState();
@@ -81,26 +86,24 @@ class _RollingAmountState extends State<RollingAmount>
           key: const ValueKey('summary-amount'),
           width: width,
           height: textHeight,
-          child: ClipRect(
-            child: OverflowBox(
-              alignment: Alignment.centerRight,
-              minWidth: targetWidth,
-              maxWidth: targetWidth,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < current.length; i++)
-                    SizedBox(
-                      width: widths[i],
-                      child: _digit(
-                        previous[i + offset],
-                        current[i],
-                        progress,
-                        style,
-                      ),
+          child: OverflowBox(
+            alignment: Alignment.centerRight,
+            minWidth: targetWidth,
+            maxWidth: targetWidth,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < current.length; i++)
+                  SizedBox(
+                    width: widths[i],
+                    child: _digit(
+                      previous[i + offset],
+                      current[i],
+                      progress,
+                      style,
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
         );
@@ -115,25 +118,29 @@ class _RollingAmountState extends State<RollingAmount>
       return Text(after, style: style);
     }
     final direction = newDigit > oldDigit ? 1.0 : -1.0;
-    return ClipRect(
-      child: Stack(
-        children: [
-          FractionalTranslation(
-            translation: Offset(0, -direction * progress),
-            child: Opacity(
-              opacity: 1 - progress,
-              child: Text(before, style: style),
-            ),
+    if (progress == 1) return Text(after, style: style);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Transform.translate(
+          offset: Offset(0, -direction * progress * widget.travelDistance),
+          child: Text(
+            before,
+            style: style,
+            softWrap: false,
+            overflow: TextOverflow.visible,
           ),
-          FractionalTranslation(
-            translation: Offset(0, direction * (1 - progress)),
-            child: Opacity(
-              opacity: progress,
-              child: Text(after, style: style),
-            ),
+        ),
+        Transform.translate(
+          offset: Offset(0, direction * (1 - progress) * widget.travelDistance),
+          child: Text(
+            after,
+            style: style,
+            softWrap: false,
+            overflow: TextOverflow.visible,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

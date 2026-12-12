@@ -17,6 +17,7 @@ class SoftKeySurface extends StatefulWidget {
     this.saving = false,
     this.statesController,
     this.focusNode,
+    this.onReleaseComplete,
   });
   final Key buttonKey;
   final Color background;
@@ -27,6 +28,7 @@ class SoftKeySurface extends StatefulWidget {
   final bool saving;
   final WidgetStatesController? statesController;
   final FocusNode? focusNode;
+  final VoidCallback? onReleaseComplete;
   @override
   State<SoftKeySurface> createState() => _SoftKeySurfaceState();
 }
@@ -35,6 +37,23 @@ class _SoftKeySurfaceState extends State<SoftKeySurface> {
   final _owned = WidgetStatesController();
   bool _touch = false;
   Offset? _origin;
+  bool _releasePending = false;
+  double _paintLevel = 0;
+  void _released() {
+    if (!_releasePending || _touch || !mounted) return;
+    _releasePending = false;
+    widget.onReleaseComplete?.call();
+  }
+
+  void _activate() {
+    _releasePending = true;
+    widget.onPressed?.call();
+    // A tap completed between frames may have no highlight to animate out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _paintLevel == 0) _released();
+    });
+  }
+
   void _release() {
     if (mounted && _touch) setState(() => _touch = false);
   }
@@ -78,7 +97,11 @@ class _SoftKeySurfaceState extends State<SoftKeySurface> {
           statesController: states,
           focusNode: widget.focusNode,
           clipBehavior: Clip.antiAlias,
-          onPressed: widget.saving ? null : widget.onPressed,
+          onPressed: widget.saving || widget.onPressed == null
+              ? null
+              : widget.onReleaseComplete == null
+              ? widget.onPressed
+              : _activate,
           onLongPress: widget.saving ? null : widget.onLongPress,
           style: ButtonStyle(
             minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
@@ -139,22 +162,29 @@ class _SoftKeySurfaceState extends State<SoftKeySurface> {
                     const Duration(milliseconds: 140),
                   ),
                   curve: Curves.easeOutCubic,
-                  builder: (context, level, _) => IgnorePointer(
-                    child: DecoratedBox(
-                      key: const ValueKey('soft-key-highlight'),
-                      decoration: BoxDecoration(
-                        gradient: RadialGradient(
-                          radius: 0.95,
-                          colors: [
-                            Colors.white.withValues(alpha: level * 0.26),
-                            Colors.white.withValues(alpha: level * 0.12),
-                            Colors.white.withValues(alpha: 0),
-                          ],
-                          stops: const [0, 0.5, 1],
+                  onEnd: () {
+                    if (!_touch && !states.value.contains(WidgetState.pressed))
+                      _released();
+                  },
+                  builder: (context, level, _) {
+                    _paintLevel = level;
+                    return IgnorePointer(
+                      child: DecoratedBox(
+                        key: const ValueKey('soft-key-highlight'),
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            radius: 0.95,
+                            colors: [
+                              Colors.white.withValues(alpha: level * 0.26),
+                              Colors.white.withValues(alpha: level * 0.12),
+                              Colors.white.withValues(alpha: 0),
+                            ],
+                            stops: const [0, 0.5, 1],
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               ),
               Center(child: widget.child),
