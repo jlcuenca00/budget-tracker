@@ -508,6 +508,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     });
     final dark = scheme.brightness == Brightness.dark;
     final busy = _saving || _reversing;
+    final emptyAmount = _committedInput != null || _input.text == '0';
     final prefs =
         ref.watch(preferencesProvider).asData?.value ?? const AppPreferences();
     final presets = income
@@ -804,7 +805,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                     child: Align(
                                       alignment: Alignment.centerRight,
                                       child: Semantics(
-                                        label: _committedInput != null
+                                        label: emptyAmount
                                             ? 'Enter amount'
                                             : '${_kind.name} amount ${_input.text} pesos',
                                         excludeSemantics: true,
@@ -819,7 +820,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                     _committedInput ??
                                                     _input.text,
                                                 child: Text(
-                                                  _committedInput != null
+                                                  emptyAmount
                                                       ? ''
                                                       : '${income ? '+' : '−'}₱${_input.text}',
                                                   key: const ValueKey(
@@ -839,10 +840,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                   'amount-caret',
                                                 ),
                                                 revision:
-                                                    '${_kind.name}:${_input.text}',
+                                                    '${_kind.name}:${emptyAmount ? 'empty' : _input.text}',
                                                 color: scheme.onSurface,
                                                 active:
-                                                    _committedInput == null &&
                                                     !busy &&
                                                     !_historyOpen &&
                                                     !_detailsOpen,

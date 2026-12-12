@@ -18,7 +18,7 @@ Future<void> chooseWallet(WidgetTester tester, String id) async {
   final empty = tester
       .widget<Text>(find.byKey(const ValueKey('keypad-amount')))
       .data!
-      .endsWith('₱0');
+      .isEmpty;
   if (empty) {
     await tester.tap(find.byKey(const ValueKey('key-.')));
     await tester.pumpAndSettle();

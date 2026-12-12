@@ -254,3 +254,7 @@ Validation: formatting and whitespace checks passed. Added regression coverage f
 ## D072 · Consistent keypad press and release · 2026-12-12
 
 Supersede D070's confirm-only 45ms down / 80ms up durations. Use the existing numeric-key 140ms duration for both directions across every SoftKeySurface, retaining the same shape and feathered highlight handling. Finger-up remains authoritative for pointer release, and the burst still waits for actual release completion and a successful commit. No new waits or financial changes. Update timing expectations in focused regression tests. Formatting and whitespace checks completed; widget tests remain unexecuted because of the automatic-review block recorded in D071.
+
+## D073 · Empty amount means caret only · 2026-12-12
+
+Apply the existing blank committed display to the initial/cleared input sentinel as well: neither sign, currency symbol nor zero is painted when input text is '0' or a save has committed. Keep the caret active and blinking while entry is available, including after success; retain its existing pause behavior during saving, overlays, history, lifecycle changes and reduced motion. Explicit decimal drafts such as '0.' remain visible. Input validation and saved money values are unchanged. Update test helpers and regression expectations for a blank initial amount, clearing the final digit, and the blinking caret. Formatting and whitespace checks passed; widget execution remains blocked as recorded in D071.

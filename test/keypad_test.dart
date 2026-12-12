@@ -47,6 +47,26 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final amountDisplay = find.byKey(const ValueKey('keypad-amount'));
+      expect(tester.widget<Text>(amountDisplay).data, '');
+      await tester.tap(find.byKey(const ValueKey('key-5')));
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('key-backspace')));
+      await tester.pump();
+      expect(tester.widget<Text>(amountDisplay).data, '');
+      expect(
+        tester
+            .widget<ColoredBox>(find.byKey(const ValueKey('caret-ink')))
+            .color,
+        isNot(Colors.transparent),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(
+        tester
+            .widget<ColoredBox>(find.byKey(const ValueKey('caret-ink')))
+            .color,
+        Colors.transparent,
+      );
       await chooseWallet(tester, 'maya');
       await tester.runAsync(() => db.select(db.appSettings).get());
       for (final key in ['1', '2', '5', '.', '5', '0']) {
