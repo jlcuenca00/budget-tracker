@@ -218,3 +218,7 @@ Restore the previous mode-switch presentation because the report concerns save b
 ## D065 · Prompt preset feedback and stable popup text · 2026-12-12
 
 Restore proportional figures in the top pill. Start preset press styling on pointer down through the native button state controller. Keep burst text at its final scale to avoid changing glyph scale on every frame, and start its ticker after the initial frame has painted. Keep the history scrollable mounted and hit-testable during dismissal so gesture cancellation does not interrupt the upward pull.
+
+## D066 · Linear closing and stable preview glyph layout · 2026-12-12
+
+Close history with a linear curve. Give each animated preview character its current glyph width so a wider outgoing glyph cannot expand the row and snap it back on completion. Pause recovery expiry during a repeated save and keep its icon styling steady during quick-preset writes, with action guards still blocking concurrent changes.

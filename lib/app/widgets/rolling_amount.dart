@@ -45,6 +45,24 @@ class _RollingAmountState extends State<RollingAmount>
     final previous = Money.format(_previous).padLeft(current.length);
     final offset = previous.length - current.length;
     const style = TextStyle(fontSize: 26, fontWeight: FontWeight.w700);
+    final painter = TextPainter(
+      text: TextSpan(
+        text: current,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final widths = <double>[];
+    for (final character in current.split('')) {
+      painter.text = TextSpan(
+        text: character,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      );
+      painter.layout();
+      widths.add(painter.width);
+    }
+    painter.dispose();
     return AnimatedBuilder(
       animation: _motion,
       builder: (context, _) {
@@ -60,7 +78,15 @@ class _RollingAmountState extends State<RollingAmount>
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < current.length; i++)
-              _digit(previous[i + offset], current[i], progress, style),
+              SizedBox(
+                width: widths[i],
+                child: _digit(
+                  previous[i + offset],
+                  current[i],
+                  progress,
+                  style,
+                ),
+              ),
           ],
         );
       },

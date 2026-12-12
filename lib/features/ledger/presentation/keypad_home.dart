@@ -132,6 +132,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           '${kind == EntryKind.income ? 'Income' : 'Expense'} ${Money.format(amount)} · $wallet';
       _undone = false;
     });
+    _recoveryTimer?.cancel();
     _feedbackTimer?.cancel();
     _feedbackTimer = Timer(const Duration(milliseconds: 70), () {
       if (mounted) _celebrate(amount, kind);
@@ -377,7 +378,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         context,
         open ? AppMotion.open : AppMotion.close,
       ),
-      curve: open ? AppMotion.enter : AppMotion.exit,
+      curve: open ? AppMotion.enter : Curves.linear,
     );
   }
 
@@ -409,20 +410,29 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             IconButton.filledTonal(
               style: const ButtonStyle(animationDuration: Duration.zero),
               tooltip: 'Edit last entry',
-              onPressed: _lastId == null || _undone || _saving || _reversing
+              onPressed:
+                  _lastId == null ||
+                      _undone ||
+                      (_saving && !_savingPreset) ||
+                      _reversing
                   ? null
-                  : () => editSavedEntry(
-                      Navigator.of(context).context,
-                      ref.read(ledgerRepositoryProvider),
-                      _lastId!,
-                    ),
+                  : () {
+                      if (_saving || _reversing) return;
+                      editSavedEntry(
+                        Navigator.of(context).context,
+                        ref.read(ledgerRepositoryProvider),
+                        _lastId!,
+                      );
+                    },
               icon: const Icon(Icons.edit_outlined, size: 20),
             ),
             const SizedBox(width: 8),
             IconButton.filledTonal(
               style: const ButtonStyle(animationDuration: Duration.zero),
               tooltip: _undone ? 'Redo' : 'Undo',
-              onPressed: _saving || _reversing ? null : _reverse,
+              onPressed: (_saving && !_savingPreset) || _reversing
+                  ? null
+                  : _reverse,
               icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
             ),
           ],
