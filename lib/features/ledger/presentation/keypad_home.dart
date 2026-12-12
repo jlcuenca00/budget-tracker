@@ -867,36 +867,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                     ],
                                   ),
                                 ),
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 28,
-                                      vertical: 12,
-                                    ),
-                                    child: Align(
-                                      alignment: Alignment.centerRight,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: VerticalModeTransition(
-                                          income: income,
-                                          revision:
-                                              '${emptyAmount}:${_input.text}',
-                                          child: AmountEditor(
-                                            input: _input,
-                                            empty: emptyAmount,
-                                            income: income,
-                                            active:
-                                                !busy &&
-                                                !_historyOpen &&
-                                                !_detailsOpen &&
-                                                !_financeOpen,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                SizedBox(height: 48, child: _receipt()),
+                                const Expanded(child: SizedBox.shrink()),
                                 if (_error != null)
                                   Padding(
                                     padding: const EdgeInsets.symmetric(
@@ -966,12 +937,42 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                 const SizedBox(height: 48),
                               ],
                             ),
+                            Positioned.fill(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 28,
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: VerticalModeTransition(
+                                      income: income,
+                                      revision: '${emptyAmount}:${_input.text}',
+                                      child: AmountEditor(
+                                        input: _input,
+                                        empty: emptyAmount,
+                                        income: income,
+                                        active:
+                                            !busy &&
+                                            !_historyOpen &&
+                                            !_detailsOpen &&
+                                            !_financeOpen,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                             Positioned(
-                              key: const ValueKey('top-save-effect'),
-                              top: 0,
+                              top: 24 + 68 * math.min(scale, 1.8) + 8,
                               left: 0,
                               right: 0,
-                              height: 180,
+                              height: 48,
+                              child: _receipt(),
+                            ),
+                            Positioned.fill(
+                              key: const ValueKey('top-save-effect'),
                               child:
                                   ValueListenableBuilder<(int, String, bool)?>(
                                     valueListenable: _burst,

@@ -114,6 +114,13 @@ void main() {
         find.byKey(const ValueKey('keypad-amount')),
       );
       expect(amount.center.dx, greaterThan(panel.center.dx));
+      expect(amount.center.dy, closeTo(panel.center.dy, 0.5));
+      final burstBounds = tester.getRect(
+        find.byKey(const ValueKey('top-save-effect')),
+      );
+      expect(burstBounds.center.dx, closeTo(panel.center.dx, 0.5));
+      expect(burstBounds.center.dy, closeTo(panel.center.dy, 0.5));
+      expect(burstBounds, panel);
       expect(amount.right, lessThanOrEqualTo(panel.right - 24));
       final category = tester.getRect(
         find.byKey(const ValueKey('entry-category')),

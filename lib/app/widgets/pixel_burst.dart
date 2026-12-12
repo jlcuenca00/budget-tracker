@@ -112,7 +112,7 @@ class _SavePixels extends CustomPainter {
            text: label,
            style: TextStyle(
              color: color,
-             fontSize: 24,
+             fontSize: 22,
              fontFamily: fontFamily,
              fontWeight: FontWeight.w800,
            ),
@@ -129,55 +129,79 @@ class _SavePixels extends CustomPainter {
   final Color color;
   final Color accent;
   final TextPainter text;
-  static final _directions = List<Offset>.generate(16, (i) {
-    final angle = i * math.pi * 2 / 16;
+  final _primaryPaint = Paint();
+  final _accentPaint = Paint();
+  static final _directions = List<Offset>.generate(12, (i) {
+    final angle = i * math.pi * 2 / 12;
     return Offset(math.cos(angle), math.sin(angle));
   });
 
   @override
   void paint(Canvas canvas, Size size) {
     final t = progress.value;
-    if (t >= 1) {
-      return;
-    }
-    final center = Offset(size.width / 2, size.height * 0.65);
+    if (t >= 1 || size.isEmpty) return;
+    final center = size.center(Offset.zero);
     if (!reducedMotion) {
-      final travel = income
-          ? 1 - Curves.easeInCubic.transform(t)
-          : Curves.easeOutCubic.transform(t);
-      final fade = (1 - t).clamp(0.0, 1.0);
-      final radius = math.min(size.width * 0.38, 130.0);
-      final primaryPaint = Paint()..color = color.withValues(alpha: fade);
-      final accentPaint = Paint()..color = accent.withValues(alpha: fade);
-      for (var i = 0; i < 16; i++) {
+      final gather = Curves.easeOutCubic.transform((t / 0.3).clamp(0.0, 1.0));
+      final pop = Curves.easeOutCubic.transform(
+        ((t - 0.3) / 0.7).clamp(0.0, 1.0),
+      );
+      final disperse = Curves.easeOutCubic.transform(t);
+      final fade = (1 - ((t - 0.55) / 0.45)).clamp(0.0, 1.0);
+      final radius = math.min(
+        math.min(size.width * 0.31, size.height * 0.25),
+        100.0,
+      );
+      _primaryPaint.color = color.withValues(alpha: fade);
+      _accentPaint.color = accent.withValues(alpha: fade * 0.8);
+      for (var i = 0; i < _directions.length; i++) {
         final direction = _directions[i];
-        final distance = (28 + radius * (0.65 + (i % 3) * 0.12)) * travel;
+        final spread = radius * (0.72 + (i % 3) * 0.12);
+        final distance = income
+            ? spread * (1 - gather) + 12 * gather + spread * 0.55 * pop
+            : 12 + spread * disperse;
+        final drift = income ? -36 * pop : 34 * t * t;
         final point =
             center +
             Offset(
               direction.dx * distance,
-              direction.dy * distance * 0.65 + (income ? -42 : 20) * t * t,
+              direction.dy * distance * 0.72 + drift,
             );
-        final block = i.isEven ? 8.0 : 5.0;
-        final paint = i.isEven ? primaryPaint : accentPaint;
+        final block = i.isEven ? 8.0 : 6.0;
+        final paint = i.isEven ? _primaryPaint : _accentPaint;
         final x = (point.dx / 2).round() * 2.0;
         final y = (point.dy / 2).round() * 2.0;
-        canvas.drawRect(Rect.fromLTWH(x, y, block, block), paint);
-        if (i % 4 == 0) {
+        // A fixed set of chunky stepped fragments, not a shower that scales
+        // with transaction size. No random generation or text layout per frame.
+        canvas.drawRect(Rect.fromLTWH(x, y, block * 2, block), paint);
+        canvas.drawRect(Rect.fromLTWH(x, y + block, block, block), paint);
+      }
+      final impact = income ? (1 - pop) * gather : (1 - disperse);
+      if (impact > 0.02) {
+        final reach = 18 + 14 * (1 - impact);
+        _accentPaint.color = color.withValues(alpha: impact * 0.8);
+        for (final sign in [-1.0, 1.0]) {
           canvas.drawRect(
-            Rect.fromLTWH(x - block, y + block, block * 3, block),
-            paint,
+            Rect.fromCenter(
+              center: center + Offset(sign * reach, 0),
+              width: 12,
+              height: 4,
+            ),
+            _accentPaint,
           );
-          canvas.drawRect(Rect.fromLTWH(x, y + block * 2, block, block), paint);
+          canvas.drawRect(
+            Rect.fromCenter(
+              center: center + Offset(0, sign * reach),
+              width: 4,
+              height: 12,
+            ),
+            _accentPaint,
+          );
         }
       }
     }
-    final y =
-        center.dy - (reducedMotion ? 0 : 24 * Curves.easeOutCubic.transform(t));
-    canvas.save();
-    canvas.translate(center.dx, y);
-    text.paint(canvas, Offset(-text.width / 2, -text.height / 2));
-    canvas.restore();
+    // Keep the acknowledged amount fixed at the same central anchor.
+    text.paint(canvas, center - Offset(text.width / 2, text.height / 2));
   }
 
   @override
