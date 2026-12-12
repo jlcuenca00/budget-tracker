@@ -25,6 +25,8 @@ class PullDownSurface extends StatefulWidget {
   final bool expanded;
   final bool enabled;
   final ValueChanged<bool> onSettle;
+  static const cornerRadius = 36.0;
+
   static double openExtent(double height, double closed) =>
       math.max(height - 60, math.min(height - 40, closed + 64));
 
@@ -146,15 +148,18 @@ class _PullDownSurfaceState extends State<PullDownSurface> {
                 ),
                 // Continue the existing surface, covering its old curved edge as it grows.
                 Positioned(
-                  top: widget.closedExtent - 24,
+                  top: widget.closedExtent - PullDownSurface.cornerRadius,
                   left: 0,
                   right: 0,
-                  height: math.max(0, extent - widget.closedExtent + 24),
+                  height: math.max(
+                    0,
+                    extent - widget.closedExtent + PullDownSurface.cornerRadius,
+                  ),
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: widget.color,
                       borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(24),
+                        bottom: Radius.circular(PullDownSurface.cornerRadius),
                       ),
                     ),
                   ),
@@ -167,7 +172,7 @@ class _PullDownSurfaceState extends State<PullDownSurface> {
                   child: ClipRRect(
                     key: const ValueKey('pull-surface'),
                     borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(24),
+                      bottom: Radius.circular(PullDownSurface.cornerRadius),
                     ),
                     child: Stack(
                       children: [

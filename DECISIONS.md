@@ -186,3 +186,11 @@ Use warm paper and oat in light mode, warm charcoal in dark mode, and muted terr
 ## D057 · Raise the mode pill · 2026-12-12
 
 Reduce the space between the safe area and mode pill from 36 to 24 logical pixels.
+
+## D058 · Readable preview roll and broader history drag target · 2026-12-12
+
+Give live preview digits 185 ms with even easing so their direction is easier to see. Start the history drag anywhere on the upper entry panel, including the amount, using vertical gesture recognition. Limit the preset strip's downward travel to 24 logical pixels so it stays above the handle while fading with the other entry controls.
+
+## D059 · Separate the entry panel from the keypad · 2026-12-12
+
+Round the lower corners of the entry panel to 36 logical pixels in both its resting and expanded states. Use a lighter warm surface above the deeper keypad background in both themes.

@@ -18,7 +18,7 @@ class _RollingAmountState extends State<RollingAmount>
     with SingleTickerProviderStateMixin {
   late final _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 115),
+    duration: const Duration(milliseconds: 185),
     value: 1,
   );
   late int _previous = widget.amount;
@@ -61,7 +61,7 @@ class _RollingAmountState extends State<RollingAmount>
             style: style,
           );
         }
-        final progress = Curves.easeOutCubic.transform(_motion.value);
+        final progress = Curves.easeInOutCubic.transform(_motion.value);
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -440,7 +440,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         onSecondaryContainer: dark
             ? const Color(0xFFF2EAE3)
             : const Color(0xFF332C27),
-        surface: dark ? const Color(0xFF23201E) : const Color(0xFFF5EFE6),
+        surface: dark ? const Color(0xFF23201E) : const Color(0xFFE9DED1),
         surfaceContainerLow: dark
             ? const Color(0xFF302B28)
             : const Color(0xFFEFE8DF),
@@ -497,7 +497,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           .fold<int>(0, (v, e) => v + e.amount);
     }
     final accent = scheme.primaryContainer;
-    final panel = dark ? const Color(0xFF292522) : const Color(0xFFFAF7F2);
+    final panel = dark ? const Color(0xFF39312C) : const Color(0xFFF9F2E9);
     final keypadColor = scheme.surface;
     final summaryColor = scheme.primaryContainer;
     final projectedAmount =
@@ -585,267 +585,316 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             children: [
               Expanded(
                 flex: 51,
-                child: Semantics(
-                  liveRegion: true,
-                  label: _saving
-                      ? 'Saving'
-                      : _error ?? (_lastId == null ? '' : 'Saved $_lastLabel'),
-                  child: AnimatedContainer(
-                    duration: AppMotion.duration(
-                      context,
-                      const Duration(milliseconds: 260),
-                    ),
-                    curve: Curves.easeInOutCubic,
-                    key: const ValueKey('entry-panel'),
-                    decoration: BoxDecoration(
-                      color: panel,
-                      borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(24),
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onVerticalDragStart: busy ? null : (_) => _history.stop(),
+                  onVerticalDragUpdate: busy
+                      ? null
+                      : (detail) {
+                          _history.value =
+                              (_history.value +
+                                      detail.delta.dy /
+                                          math.max(1.0, _panelTravel))
+                                  .clamp(0.0, 1.0);
+                        },
+                  onVerticalDragCancel: busy
+                      ? null
+                      : () => _showHistory(_historyOpen),
+                  onVerticalDragEnd: busy
+                      ? null
+                      : (detail) {
+                          final velocity = detail.primaryVelocity ?? 0;
+                          _showHistory(
+                            velocity > 200 ||
+                                (velocity >= -200 && _history.value > 0.5),
+                          );
+                        },
+                  child: Semantics(
+                    liveRegion: true,
+                    label: _saving
+                        ? 'Saving'
+                        : _error ??
+                              (_lastId == null ? '' : 'Saved $_lastLabel'),
+                    child: AnimatedContainer(
+                      duration: AppMotion.duration(
+                        context,
+                        const Duration(milliseconds: 260),
                       ),
-                    ),
-                    child: AnimatedBuilder(
-                      animation: _history,
-                      builder: (_, child) => Opacity(
-                        key: const ValueKey('entry-reveal'),
-                        opacity: (1 - _history.value / 0.5).clamp(0.0, 1.0),
-                        child: Transform.translate(
-                          offset: Offset(0, _panelTravel * _history.value),
-                          child: child,
+                      curve: Curves.easeInOutCubic,
+                      key: const ValueKey('entry-panel'),
+                      decoration: BoxDecoration(
+                        color: panel,
+                        borderRadius: const BorderRadius.vertical(
+                          bottom: Radius.circular(PullDownSurface.cornerRadius),
                         ),
                       ),
-                      child: Stack(
-                        children: [
-                          Column(
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  24,
-                                  24,
-                                  16,
-                                  0,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: ModeSummary(
-                                        income: income,
-                                        amount: projectedAmount,
-                                        color: summaryColor,
-                                        height: 68 * math.min(scale, 1.8),
-                                      ),
-                                    ),
-                                    IconButton(
-                                      key: const ValueKey('toggle-entry-mode'),
-                                      tooltip: income
-                                          ? 'Switch to expenses'
-                                          : 'Switch to income',
-                                      onPressed: busy
-                                          ? null
-                                          : () => setState(() {
-                                              _kind = income
-                                                  ? EntryKind.expense
-                                                  : EntryKind.income;
-                                              _category = null;
-                                            }),
-                                      icon: const Icon(
-                                        Icons.swap_vert,
-                                        size: 28,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 28,
-                                    vertical: 12,
-                                  ),
-                                  child: Align(
-                                    alignment: Alignment.centerRight,
-                                    child: Semantics(
-                                      label:
-                                          '${_kind.name} amount ${_input.text} pesos',
-                                      excludeSemantics: true,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            VerticalModeTransition(
-                                              income: income,
-                                              revision: _input.text,
-                                              child: Text(
-                                                '${income ? '+' : '−'}₱${_input.text}',
-                                                key: const ValueKey(
-                                                  'keypad-amount',
-                                                ),
-                                                style: const TextStyle(
-                                                  fontSize: 76,
-                                                  height: 1,
-                                                  fontWeight: FontWeight.w800,
-                                                  letterSpacing: -1,
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 4),
-                                            EntryCaret(
-                                              key: const ValueKey(
-                                                'amount-caret',
-                                              ),
-                                              revision:
-                                                  '${_kind.name}:${_input.text}',
-                                              color: scheme.onSurface,
-                                              active:
-                                                  !busy &&
-                                                  !_historyOpen &&
-                                                  !_detailsOpen,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              SizedBox(height: 48, child: _receipt()),
-                              if (_error != null)
+                      child: AnimatedBuilder(
+                        animation: _history,
+                        builder: (_, child) => Opacity(
+                          key: const ValueKey('entry-reveal'),
+                          opacity: (1 - _history.value / 0.5).clamp(0.0, 1.0),
+                          child: Transform.translate(
+                            offset: Offset(0, _panelTravel * _history.value),
+                            child: child,
+                          ),
+                        ),
+                        child: Stack(
+                          children: [
+                            Column(
+                              children: [
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 24,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    24,
+                                    24,
+                                    16,
+                                    0,
                                   ),
-                                  child: Text(
-                                    _error!,
-                                    style: TextStyle(
-                                      color: scheme.error,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  24,
-                                  0,
-                                  24,
-                                  0,
-                                ),
-                                child: SizedBox(
-                                  height:
-                                      (scale > 1.2
-                                          ? 144
-                                          : presets.any(
-                                              (preset) =>
-                                                  preset.walletId != activeId,
-                                            )
-                                          ? 112
-                                          : 96) *
-                                      math.min(scale, 1.8),
                                   child: Row(
                                     children: [
                                       Expanded(
-                                        child: SingleChildScrollView(
-                                          scrollDirection: Axis.horizontal,
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            spacing: 8,
-                                            children: [
-                                              if (!income && presets.isEmpty)
-                                                SizedBox.square(
-                                                  dimension:
-                                                      64 * math.min(scale, 1.8),
-                                                  child: IconButton.filled(
-                                                    tooltip:
-                                                        'Add expense shortcut',
-                                                    onPressed: busy
-                                                        ? null
-                                                        : _presets,
-                                                    icon: const Icon(
-                                                      Icons.bolt_rounded,
-                                                    ),
-                                                  ),
-                                                ),
-                                              for (final preset in presets)
-                                                SizedBox(
-                                                  width:
-                                                      88 * math.min(scale, 1.8),
-                                                  height:
-                                                      112 *
-                                                      math.min(scale, 1.8),
-                                                  child: _PresetCircle(
-                                                    preset: preset,
-                                                    wallet:
-                                                        data.wallets
-                                                            .where(
-                                                              (w) =>
-                                                                  w.id ==
-                                                                  preset
-                                                                      .walletId,
-                                                            )
-                                                            .firstOrNull
-                                                            ?.name ??
-                                                        'Unavailable',
-                                                    showWallet:
-                                                        preset.walletId !=
-                                                        activeId,
-                                                    color: scheme
-                                                        .secondaryContainer,
-                                                    onPressed: busy
-                                                        ? null
-                                                        : () => _usePreset(
-                                                            preset,
-                                                          ),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
+                                        child: ModeSummary(
+                                          income: income,
+                                          amount: projectedAmount,
+                                          color: summaryColor,
+                                          height: 68 * math.min(scale, 1.8),
                                         ),
                                       ),
-                                      const SizedBox(width: 12),
-                                      EntryIndicators(
-                                        key: const ValueKey('entry-indicators'),
-                                        visible: _input.text != '0',
-                                        child: scale > 1.2
-                                            ? Column(
-                                                mainAxisAlignment:
-                                                    MainAxisAlignment.center,
-                                                children: [
-                                                  tagControl,
-                                                  walletControl,
-                                                ],
-                                              )
-                                            : Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  walletControl,
-                                                  const SizedBox(width: 8),
-                                                  tagControl,
-                                                ],
-                                              ),
+                                      IconButton(
+                                        key: const ValueKey(
+                                          'toggle-entry-mode',
+                                        ),
+                                        tooltip: income
+                                            ? 'Switch to expenses'
+                                            : 'Switch to income',
+                                        onPressed: busy
+                                            ? null
+                                            : () => setState(() {
+                                                _kind = income
+                                                    ? EntryKind.expense
+                                                    : EntryKind.income;
+                                                _category = null;
+                                              }),
+                                        icon: const Icon(
+                                          Icons.swap_vert,
+                                          size: 28,
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
-                              ),
-                              const SizedBox(height: 48),
-                            ],
-                          ),
-                          if (_burst > 0)
-                            Positioned(
-                              key: const ValueKey('top-save-effect'),
-                              top: 0,
-                              left: 0,
-                              right: 0,
-                              height: 180,
-                              child: PixelBurst(
-                                key: ValueKey(_burst),
-                                label: _burstLabel,
-                                income: _burstIncome,
-                                reducedMotion: MediaQuery.disableAnimationsOf(
-                                  context,
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 28,
+                                      vertical: 12,
+                                    ),
+                                    child: Align(
+                                      alignment: Alignment.centerRight,
+                                      child: Semantics(
+                                        label:
+                                            '${_kind.name} amount ${_input.text} pesos',
+                                        excludeSemantics: true,
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              VerticalModeTransition(
+                                                income: income,
+                                                revision: _input.text,
+                                                child: Text(
+                                                  '${income ? '+' : '−'}₱${_input.text}',
+                                                  key: const ValueKey(
+                                                    'keypad-amount',
+                                                  ),
+                                                  style: const TextStyle(
+                                                    fontSize: 76,
+                                                    height: 1,
+                                                    fontWeight: FontWeight.w800,
+                                                    letterSpacing: -1,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 4),
+                                              EntryCaret(
+                                                key: const ValueKey(
+                                                  'amount-caret',
+                                                ),
+                                                revision:
+                                                    '${_kind.name}:${_input.text}',
+                                                color: scheme.onSurface,
+                                                active:
+                                                    !busy &&
+                                                    !_historyOpen &&
+                                                    !_detailsOpen,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(height: 48, child: _receipt()),
+                                if (_error != null)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 24,
+                                    ),
+                                    child: Text(
+                                      _error!,
+                                      style: TextStyle(
+                                        color: scheme.error,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    24,
+                                    0,
+                                    24,
+                                    0,
+                                  ),
+                                  child: SizedBox(
+                                    height:
+                                        (scale > 1.2
+                                            ? 144
+                                            : presets.any(
+                                                (preset) =>
+                                                    preset.walletId != activeId,
+                                              )
+                                            ? 112
+                                            : 96) *
+                                        math.min(scale, 1.8),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: AnimatedBuilder(
+                                            animation: _history,
+                                            builder: (_, child) =>
+                                                Transform.translate(
+                                                  offset: Offset(
+                                                    0,
+                                                    -math.max(
+                                                      0.0,
+                                                      _panelTravel *
+                                                              _history.value -
+                                                          24,
+                                                    ),
+                                                  ),
+                                                  child: child,
+                                                ),
+                                            child: SingleChildScrollView(
+                                              scrollDirection: Axis.horizontal,
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                spacing: 8,
+                                                children: [
+                                                  if (!income &&
+                                                      presets.isEmpty)
+                                                    SizedBox.square(
+                                                      dimension:
+                                                          64 *
+                                                          math.min(scale, 1.8),
+                                                      child: IconButton.filled(
+                                                        tooltip: 'Add expense shortcut',
+                                                        onPressed: busy
+                                                            ? null
+                                                            : _presets,
+                                                        icon: const Icon(
+                                                          Icons.bolt_rounded,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  for (final preset in presets)
+                                                    SizedBox(
+                                                      width:
+                                                          88 *
+                                                          math.min(scale, 1.8),
+                                                      height:
+                                                          112 *
+                                                          math.min(scale, 1.8),
+                                                      child: _PresetCircle(
+                                                        preset: preset,
+                                                        wallet:
+                                                            data.wallets
+                                                                .where(
+                                                                  (w) =>
+                                                                      w.id ==
+                                                                      preset
+                                                                          .walletId,
+                                                                )
+                                                                .firstOrNull
+                                                                ?.name ??
+                                                            'Unavailable',
+                                                        showWallet:
+                                                            preset.walletId !=
+                                                            activeId,
+                                                        color: scheme
+                                                            .secondaryContainer,
+                                                        onPressed: busy
+                                                            ? null
+                                                            : () => _usePreset(
+                                                                preset,
+                                                              ),
+                                                      ),
+                                                    ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        EntryIndicators(
+                                          key: const ValueKey(
+                                            'entry-indicators',
+                                          ),
+                                          visible: _input.text != '0',
+                                          child: scale > 1.2
+                                              ? Column(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    tagControl,
+                                                    walletControl,
+                                                  ],
+                                                )
+                                              : Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    walletControl,
+                                                    const SizedBox(width: 8),
+                                                    tagControl,
+                                                  ],
+                                                ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 48),
+                              ],
+                            ),
+                            if (_burst > 0)
+                              Positioned(
+                                key: const ValueKey('top-save-effect'),
+                                top: 0,
+                                left: 0,
+                                right: 0,
+                                height: 180,
+                                child: PixelBurst(
+                                  key: ValueKey(_burst),
+                                  label: _burstLabel,
+                                  income: _burstIncome,
+                                  reducedMotion: MediaQuery.disableAnimationsOf(
+                                    context,
+                                  ),
                                 ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -81,7 +81,7 @@ void main() {
         tester
             .widget<ClipRRect>(find.byKey(const ValueKey('pull-surface')))
             .borderRadius,
-        const BorderRadius.vertical(bottom: Radius.circular(24)),
+        const BorderRadius.vertical(bottom: Radius.circular(36)),
       );
       expect(
         tester

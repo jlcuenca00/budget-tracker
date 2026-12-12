@@ -348,8 +348,8 @@ void main() {
     'entry content travels with handle and finishes fading before history appears',
     (tester) async {
       await showDashboard(tester);
-      final handle = find.byKey(const ValueKey('history-handle'));
-      final drag = await tester.startGesture(tester.getCenter(handle));
+      final amount = find.byKey(const ValueKey('keypad-amount'));
+      final drag = await tester.startGesture(tester.getCenter(amount));
       await drag.moveBy(const Offset(0, 24));
       await tester.pump();
       final amountTop = tester
