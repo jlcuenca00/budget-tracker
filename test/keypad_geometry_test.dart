@@ -124,10 +124,24 @@ void main() {
       final preset = find.byKey(const ValueKey('direct-parking'));
       final presetRect = tester.getRect(preset);
       expect(presetRect.left, closeTo(24, 0.1));
-      expect(presetRect.width, closeTo(presetRect.height, 0.1));
+      final circle = tester.getRect(
+        find.byKey(const ValueKey('preset-circle-parking')),
+      );
+      expect(circle.width, 72);
+      expect(circle.width, circle.height);
+      expect(presetRect.height, greaterThan(circle.height));
+      final caption = find.descendant(
+        of: preset,
+        matching: find.text('Parking'),
+      );
+      expect(tester.getRect(caption).top, greaterThanOrEqualTo(circle.bottom));
       expect(
-        tester.widget<OutlinedButton>(preset).style!.shape!.resolve({}),
-        isA<CircleBorder>(),
+        tester
+            .widget<DecoratedBox>(
+              find.byKey(const ValueKey('preset-circle-parking')),
+            )
+            .decoration,
+        isA<BoxDecoration>(),
       );
       for (final label in [
         '0',

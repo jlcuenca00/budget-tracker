@@ -1,3 +1,5 @@
+import '../test/sketch_helpers.dart';
+
 // Generate design previews with: flutter test tool/preview_test.dart --update-goldens
 import 'dart:io';
 
@@ -182,16 +184,23 @@ void main() {
         ),
       );
       if (size.width == 390 && theme == PreferredTheme.light) {
-        await tester.drag(
-          find.byKey(const ValueKey('history-handle')),
-          const Offset(0, 340),
+        final pulling = await tester.startGesture(
+          tester.getCenter(find.byKey(const ValueKey('history-handle'))),
         );
+        await pulling.moveBy(const Offset(0, 240));
+        await tester.pump();
+        await expectLater(
+          find.byType(MoneyTrackerApp),
+          matchesGoldenFile('../docs/pull-partial-390-light.png'),
+        );
+        await pulling.moveBy(const Offset(0, 120));
+        await pulling.up();
         await tester.pumpAndSettle();
         await expectLater(
           find.byType(MoneyTrackerApp),
           matchesGoldenFile('../docs/sketch-history-390-light.png'),
         );
-        await tester.tap(find.byTooltip('Close transactions'));
+        await closeHistory(tester);
         await tester.pumpAndSettle();
         await tester.tap(find.byTooltip('Category'));
         await tester.pump();

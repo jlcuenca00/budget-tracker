@@ -89,3 +89,6 @@ The tag panel contains categories only. Tap the neighboring wallet name to open 
 
 ### Draft controls and full-screen history · 2026-12-12
 Wallet/tag controls appear during amount entry with a 120ms eased fade and 6px travel; they hide after clearing or saving and stay inaccessible when hidden. The row keeps its space so typing never shifts the keypad. Parking remains accessible at rest with a 14px label and 19px amount. The top summary is now 68px high with 18px/26px typography. History pulls down over the entire entry screen; its header supports upward dismissal and retains close/Back. Entry background extends behind the status bar while controls respect SafeArea. D045/D046 supersede the earlier always-visible indicators and keypad-only history descriptions.
+
+### Physical expanding panel · 2026-12-12
+D047 replaces the translated history page: the upper panel's bottom edge and handle follow the finger down/up. Summary/input fade away as same-color transactions appear. Bottom corners stay rounded; at full expansion a 5-logical-pixel dimmed keypad strip remains below. Use the same handle to reverse or close, with no pointer close button. Presets now use a softer outlined amount circle with the name outside below it; circle and caption share one button target.

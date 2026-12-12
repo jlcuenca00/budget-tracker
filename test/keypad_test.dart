@@ -82,7 +82,7 @@ void main() {
       expect(find.text('−₱0'), findsOneWidget);
       await openHistory(tester);
       expect(find.textContaining('Expense ₱125.50 · Maya'), findsOneWidget);
-      await tester.tap(find.byTooltip('Close transactions'));
+      await closeHistory(tester);
       await tester.pumpAndSettle();
       expect(find.text('Save'), findsNothing);
       expect(find.byTooltip('Save expense'), findsOneWidget);
@@ -118,7 +118,7 @@ void main() {
       );
       await openHistory(tester);
       expect(find.textContaining('Income ₱20.00 · Maya'), findsOneWidget);
-      await tester.tap(find.byTooltip('Close transactions'));
+      await closeHistory(tester);
       await tester.pumpAndSettle();
       // Later editing comes from Activity; the keypad needs no title/category steps.
       await openSetup(tester);

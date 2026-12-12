@@ -32,3 +32,11 @@ Future<void> chooseWallet(WidgetTester tester, String id) async {
     await tester.pumpAndSettle();
   }
 }
+
+Future<void> closeHistory(WidgetTester tester) async {
+  await tester.drag(
+    find.byKey(const ValueKey('history-handle')),
+    const Offset(0, -600),
+  );
+  await tester.pumpAndSettle();
+}

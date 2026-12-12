@@ -52,7 +52,12 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('key-7')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('direct-parking')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('direct-parking')));
+      await tester.tap(
+        find.descendant(
+          of: find.byKey(const ValueKey('direct-parking')),
+          matching: find.text('Parking'),
+        ),
+      );
       await tester.tap(find.byKey(const ValueKey('direct-parking')));
       final saved = await tester.runAsync(
         () => ledger

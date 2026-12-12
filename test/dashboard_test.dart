@@ -153,6 +153,12 @@ void main() {
       final partial = await tester.startGesture(tester.getCenter(handle));
       await partial.moveBy(const Offset(0, 70));
       await tester.pump();
+      expect(
+        tester
+            .widget<Opacity>(find.byKey(const ValueKey('entry-reveal')))
+            .opacity,
+        inExclusiveRange(0, 1),
+      );
       await partial.cancel();
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('history-panel')), findsNothing);
@@ -162,12 +168,19 @@ void main() {
       await openHistory(tester);
       expect(find.text('Recent transactions'), findsOneWidget);
       expect(find.text('Move money'), findsOneWidget);
-      final panel = tester.getRect(find.byKey(const ValueKey('history-panel')));
+      final panel = tester.getRect(find.byKey(const ValueKey('pull-surface')));
       final top = tester.getRect(find.byKey(const ValueKey('entry-panel')));
       expect(panel.top, closeTo(0, 0.1));
       expect(panel.height, greaterThan(top.height));
+      expect(
+        tester
+            .widget<Opacity>(find.byKey(const ValueKey('entry-reveal')))
+            .opacity,
+        0,
+      );
+      expect(find.byTooltip('Close transactions'), findsNothing);
       await tester.drag(
-        find.byKey(const ValueKey('history-drag-handle')),
+        find.byKey(const ValueKey('history-handle')),
         const Offset(0, -600),
       );
       await tester.pumpAndSettle();
@@ -283,9 +296,11 @@ void main() {
   ) async {
     await showDashboard(tester, width: 320, scale: 2, reduceMotion: true);
     await tester.ensureVisible(find.byKey(const ValueKey('key-1')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('key-1')));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const ValueKey('entry-category')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('entry-category')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -323,7 +338,7 @@ void main() {
   );
 
   testWidgets(
-    'entry fills status area safely and history covers the whole viewport',
+    'entry respects system insets and expanded surface leaves 5px keypad',
     (tester) async {
       await showDashboard(
         tester,
@@ -340,14 +355,15 @@ void main() {
       expect(summary.height, 68);
       await openHistory(tester);
       final history = tester.getRect(
-        find.byKey(const ValueKey('history-panel')),
+        find.byKey(const ValueKey('pull-surface')),
       );
-      expect(history, background);
+      expect(history.top, background.top);
+      expect(history.bottom, closeTo(background.bottom - 5, 0.1));
       expect(
-        tester.getRect(find.byKey(const ValueKey('history-close'))).top,
+        tester.getRect(find.byKey(const ValueKey('history-panel'))).top,
         greaterThanOrEqualTo(44),
       );
-      await tester.tap(find.byTooltip('Close transactions'));
+      await closeHistory(tester);
       await tester.pumpAndSettle();
     },
   );
