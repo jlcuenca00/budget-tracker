@@ -35,6 +35,8 @@ void main() {
       input.press('9');
       await show();
       expect(tester.widget<Text>(digits).data, '9123');
+      expect(tester.widget<Text>(digits).style!.fontFamily, 'Manrope');
+      expect(tester.widget<Text>(digits).style!.fontWeight, FontWeight.w800);
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('amount-currency')))

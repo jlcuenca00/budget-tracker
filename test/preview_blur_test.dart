@@ -4,7 +4,7 @@ import 'package:money_tracker/app/widgets/rolling_amount.dart';
 
 void main() {
   testWidgets(
-    'only moving digits receive blur; reduced motion skips the effect',
+    'moving digits fade without blur and reduced motion settles immediately',
     (tester) async {
       Future<void> show(int amount, {bool reduced = false}) =>
           tester.pumpWidget(
@@ -21,12 +21,12 @@ void main() {
       expect(find.byType(ImageFiltered), findsNothing);
       await show(200);
       await tester.pump(const Duration(milliseconds: 90));
-      expect(
-        tester
-            .widgetList<ImageFiltered>(find.byType(ImageFiltered))
-            .any((filter) => filter.enabled),
-        isTrue,
-      );
+      expect(find.byType(ImageFiltered), findsNothing);
+      final rollingInk = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((text) => text.style?.color?.a)
+          .whereType<double>();
+      expect(rollingInk.any((alpha) => alpha > 0 && alpha < 1), isTrue);
       await tester.pumpAndSettle();
       expect(find.byType(ImageFiltered), findsNothing);
       await show(300, reduced: true);

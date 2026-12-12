@@ -1,5 +1,3 @@
-import 'dart:ui' as ui;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
@@ -54,7 +52,11 @@ class _RollingAmountState extends State<RollingAmount>
     final current = Money.format(widget.amount);
     final previous = Money.format(_previous).padLeft(current.length);
     final offset = previous.length - current.length;
-    const style = TextStyle(fontSize: 26, fontWeight: FontWeight.w800);
+    const style = TextStyle(
+      fontFamily: 'Manrope',
+      fontSize: 26,
+      fontWeight: FontWeight.w800,
+    );
     final painter = TextPainter(
       text: TextSpan(
         text: current,
@@ -113,13 +115,16 @@ class _RollingAmountState extends State<RollingAmount>
     );
   }
 
-  Widget _blurred(Widget child, double progress) {
-    if (AppMotion.reduced(context)) return child;
-    final speed = 4 * progress * (1 - progress);
-    return ImageFiltered(
-      imageFilter: ui.ImageFilter.blur(sigmaX: 0, sigmaY: 1.8 * speed),
-      enabled: speed > 0.01,
-      child: child,
+  Widget _fadedGlyph(String value, TextStyle style, double opacity) {
+    final ink =
+        style.color ??
+        DefaultTextStyle.of(context).style.color ??
+        Theme.of(context).colorScheme.onSurface;
+    return Text(
+      value,
+      style: style.copyWith(color: ink.withValues(alpha: ink.a * opacity)),
+      softWrap: false,
+      overflow: TextOverflow.visible,
     );
   }
 
@@ -136,27 +141,11 @@ class _RollingAmountState extends State<RollingAmount>
       children: [
         Transform.translate(
           offset: Offset(0, -direction * progress * widget.travelDistance),
-          child: _blurred(
-            Text(
-              before,
-              style: style,
-              softWrap: false,
-              overflow: TextOverflow.visible,
-            ),
-            progress,
-          ),
+          child: _fadedGlyph(before, style, 1 - progress),
         ),
         Transform.translate(
           offset: Offset(0, direction * (1 - progress) * widget.travelDistance),
-          child: _blurred(
-            Text(
-              after,
-              style: style,
-              softWrap: false,
-              overflow: TextOverflow.visible,
-            ),
-            progress,
-          ),
+          child: _fadedGlyph(after, style, progress),
         ),
       ],
     );

@@ -45,6 +45,7 @@ class _AmountEditorState extends State<AmountEditor> {
     final color = Theme.of(context).colorScheme.onSurface;
     final style = DefaultTextStyle.of(context).style.merge(
       TextStyle(
+        fontFamily: 'Manrope',
         fontSize: 76,
         height: 1,
         fontWeight: FontWeight.w800,

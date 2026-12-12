@@ -59,6 +59,7 @@ class ModeSummary extends StatelessWidget {
                         label,
                         maxLines: 2,
                         style: const TextStyle(
+                          fontFamily: 'Manrope',
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
                         ),
