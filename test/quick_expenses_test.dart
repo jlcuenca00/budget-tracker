@@ -102,6 +102,8 @@ void main() {
       expect(undone.entries.single.id, saved.entries.single.id);
       expect(find.text('₱12.00'), findsWidgets);
       expect(find.byTooltip('Redo'), findsOneWidget);
+      final recovery = find.byKey(const ValueKey('entry-recovery'));
+      expect(tester.getSize(recovery).width, lessThan(140));
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
       expect(find.byTooltip('Redo'), findsNothing);

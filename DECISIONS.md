@@ -202,3 +202,7 @@ Paint the moving shortcut preview above the panel continuation and anchor it jus
 ## D061 · Keep history content aligned with the pull · 2026-12-12
 
 Anchor the transaction viewport to the moving bottom edge during the drag. The content translates by the remaining distance to the open position and blends in after entry fades, so reversing the gesture moves the rows back with the panel.
+
+## D062 · Limit recovery animation to the icon group · 2026-12-12
+
+The recovery reveal painted a panel-width row while its buttons also transitioned out of their disabled style. Move alignment outside the reveal, size its layer to the button group, and skip the overlapping button style transition. Use a local visibility notifier so the timer does not rebuild the entry screen. Keep the fade, slide, and fixed slot. Physical-device frame timing remains unverified.

@@ -65,13 +65,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   String _lastLabel = '';
   bool _undone = false;
   Timer? _recoveryTimer;
-  bool _showRecovery = false;
+  final _recoveryVisible = ValueNotifier(false);
 
   void _offerRecovery() {
     _recoveryTimer?.cancel();
-    setState(() => _showRecovery = true);
+    _recoveryVisible.value = true;
     _recoveryTimer = Timer(const Duration(seconds: 6), () {
-      if (mounted) setState(() => _showRecovery = false);
+      _recoveryVisible.value = false;
     });
   }
 
@@ -184,8 +184,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
     _recoveryTimer?.cancel();
+    _recoveryVisible.value = false;
     setState(() {
-      _showRecovery = false;
       _input.press(key);
       _error = _input.message;
     });
@@ -374,38 +374,48 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   @override
   void dispose() {
     _recoveryTimer?.cancel();
+    _recoveryVisible.dispose();
     _history.dispose();
     _entryScroll.dispose();
     super.dispose();
   }
 
-  Widget _receipt() => EntryIndicators(
-    visible: _showRecovery && _lastId != null,
-    collapse: true,
-    child: Padding(
-      key: const ValueKey('entry-recovery'),
-      padding: const EdgeInsets.only(right: 24),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          IconButton.filledTonal(
-            tooltip: 'Edit last entry',
-            onPressed: _lastId == null || _undone || _saving || _reversing
-                ? null
-                : () => editSavedEntry(
-                    Navigator.of(context).context,
-                    ref.read(ledgerRepositoryProvider),
-                    _lastId!,
-                  ),
-            icon: const Icon(Icons.edit_outlined, size: 20),
-          ),
-          const SizedBox(width: 8),
-          IconButton.filledTonal(
-            tooltip: _undone ? 'Redo' : 'Undo',
-            onPressed: _saving || _reversing ? null : _reverse,
-            icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
-          ),
-        ],
+  Widget _receipt() => Padding(
+    padding: const EdgeInsets.only(right: 24),
+    child: Align(
+      alignment: Alignment.centerRight,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _recoveryVisible,
+        builder: (_, visible, child) => EntryIndicators(
+          visible: visible && _lastId != null,
+          collapse: true,
+          child: child!,
+        ),
+        child: Row(
+          key: const ValueKey('entry-recovery'),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            IconButton.filledTonal(
+              style: const ButtonStyle(animationDuration: Duration.zero),
+              tooltip: 'Edit last entry',
+              onPressed: _lastId == null || _undone || _saving || _reversing
+                  ? null
+                  : () => editSavedEntry(
+                      Navigator.of(context).context,
+                      ref.read(ledgerRepositoryProvider),
+                      _lastId!,
+                    ),
+              icon: const Icon(Icons.edit_outlined, size: 20),
+            ),
+            const SizedBox(width: 8),
+            IconButton.filledTonal(
+              style: const ButtonStyle(animationDuration: Duration.zero),
+              tooltip: _undone ? 'Redo' : 'Undo',
+              onPressed: _saving || _reversing ? null : _reverse,
+              icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
+            ),
+          ],
+        ),
       ),
     ),
   );
