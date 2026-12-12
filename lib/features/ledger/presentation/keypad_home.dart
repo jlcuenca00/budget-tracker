@@ -158,7 +158,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   int _burstSequence = 0;
-  final _burst = ValueNotifier<(int, String, bool)?>(null);
+  final _burst = ValueNotifier<(int, String, bool, int)?>(null);
 
   AppPreferences get _prefs =>
       ref.read(preferencesProvider).asData?.value ?? const AppPreferences();
@@ -214,6 +214,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       ++_burstSequence,
       '${income ? '+' : '−'}${Money.format(amount)}',
       income,
+      amount,
     );
   }
 
@@ -974,7 +975,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                             Positioned.fill(
                               key: const ValueKey('top-save-effect'),
                               child:
-                                  ValueListenableBuilder<(int, String, bool)?>(
+                                  ValueListenableBuilder<
+                                    (int, String, bool, int)?
+                                  >(
                                     valueListenable: _burst,
                                     builder: (context, event, _) =>
                                         event == null
@@ -984,6 +987,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             key: ValueKey(event.$1),
                                             label: event.$2,
                                             income: event.$3,
+                                            amount: event.$4,
                                             reducedMotion:
                                                 MediaQuery.disableAnimationsOf(
                                                   context,
