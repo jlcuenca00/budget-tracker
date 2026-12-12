@@ -206,3 +206,7 @@ Anchor the transaction viewport to the moving bottom edge during the drag. The c
 ## D062 · Limit recovery animation to the icon group · 2026-12-12
 
 The recovery reveal painted a panel-width row while its buttons also transitioned out of their disabled style. Move alignment outside the reveal, size its layer to the button group, and skip the overlapping button style transition. Use a local visibility notifier so the timer does not rebuild the entry screen. Keep the fade, slide, and fixed slot. Physical-device frame timing remains unverified.
+
+## D063 · Reduce work on mode switches and preset saves · 2026-12-12
+
+Slide only the incoming mode content, using a retained child and no opacity layer. Keep the per-digit roll for amount changes within a mode. Return the preset re-read and the created entry ID from the same transaction, so acknowledgement can use the committed inputs without a follow-up database query. Recompute the entry summary in one pass when the ledger changes, instead of scanning the full ledger for each wallet. This follows Flutter’s performance guidance on avoiding redundant opacity and reusing animation children. Actual frame timing still needs device profiling.

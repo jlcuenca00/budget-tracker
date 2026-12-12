@@ -58,26 +58,24 @@ void main() {
             ),
           ),
         );
-    double opacity() => tester
-        .widget<Opacity>(
-          find.descendant(
-            of: find.byType(ModeSummary),
-            matching: find.byKey(const ValueKey('mode-current-opacity')),
-          ),
+    double offset() => tester
+        .widget<FractionalTranslation>(
+          find.byKey(const ValueKey('mode-current-slide')),
         )
-        .opacity;
+        .translation
+        .dy;
     await show(false, 100);
     await show(false, 200);
-    expect(opacity(), 1);
+    expect(offset(), 0);
     expect(find.byKey(const ValueKey('summary-amount')), findsNothing);
     await tester.pumpAndSettle();
     expect(find.text('₱2.00'), findsOneWidget);
     await show(true, 200);
-    expect(opacity(), 0);
+    expect(offset(), greaterThan(0));
     await tester.pump(const Duration(milliseconds: 90));
-    expect(opacity(), inExclusiveRange(0, 1));
+    expect(offset(), inExclusiveRange(0, 0.45));
     await tester.pumpAndSettle();
     await show(false, 200, reduced: true);
-    expect(opacity(), 1);
+    expect(offset(), 0);
   });
 }

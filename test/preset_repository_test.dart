@@ -47,9 +47,13 @@ void main() {
       walletId: 'gcash',
       categoryId: 'other-expense',
     );
-    await presets.use('parking');
+    final saved = await presets.useWithDetails('parking');
     final state = await ledger.watch().first;
     expect(state.entries.firstWhere((e) => e.id == first).title, 'Parking');
+    final entry = state.entries.singleWhere((e) => e.id == saved.id);
+    expect(saved.preset.name, entry.title);
+    expect(saved.preset.amount, entry.amount);
+    expect(saved.preset.walletId, entry.walletId);
     expect(state.balance('cash'), -500);
     expect(state.balance('gcash'), -1000);
     for (final category in ['salary', 'missing']) {

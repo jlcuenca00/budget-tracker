@@ -54,7 +54,7 @@ class ModeSummary extends StatelessWidget {
                 child: FittedBox(
                   alignment: Alignment.centerRight,
                   fit: BoxFit.scaleDown,
-                  child: RollingAmount(amount: amount),
+                  child: RollingAmount(key: ValueKey(income), amount: amount),
                 ),
               ),
             ],

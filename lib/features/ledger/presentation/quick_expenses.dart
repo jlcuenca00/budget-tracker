@@ -24,7 +24,7 @@ Future<void> showPresetManager(BuildContext context, LedgerSnapshot data) =>
 
 class QuickExpenses extends ConsumerStatefulWidget {
   const QuickExpenses({super.key, required this.data, this.onSaved});
-  final Future<void> Function(String id, int amount)? onSaved;
+  final Future<void> Function(String id, QuickExpensePreset preset)? onSaved;
   final LedgerSnapshot data;
   @override
   ConsumerState<QuickExpenses> createState() => _QuickExpensesState();
@@ -40,9 +40,12 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
     final routeContext = Navigator.of(context).context;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final id = await ref.read(presetRepositoryProvider).use(preset.id);
+      final saved = await ref
+          .read(presetRepositoryProvider)
+          .useWithDetails(preset.id);
+      final id = saved.id;
       if (widget.onSaved != null) {
-        await widget.onSaved!(id, preset.amount);
+        await widget.onSaved!(id, saved.preset);
         return;
       }
       if (!mounted) return;
@@ -53,7 +56,7 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
             children: [
               Expanded(
                 child: Text(
-                  '${preset.name} · ${Money.format(preset.amount)} saved',
+                  '${saved.preset.name} · ${Money.format(saved.preset.amount)} saved',
                 ),
               ),
               TextButton(

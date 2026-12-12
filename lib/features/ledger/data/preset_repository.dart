@@ -67,13 +67,19 @@ class PresetRepository {
   Future<void> remove(String id) =>
       (db.delete(db.quickExpensePresets)..where((p) => p.id.equals(id))).go();
 
-  Future<String> use(String id, {DateTime? now}) => db.transaction(() async {
+  Future<String> use(String id, {DateTime? now}) async =>
+      (await useWithDetails(id, now: now)).id;
+
+  Future<({String id, QuickExpensePreset preset})> useWithDetails(
+    String id, {
+    DateTime? now,
+  }) => db.transaction(() async {
     // Re-read rather than trusting a stale dashboard after an edit/removal.
     final preset = await (db.select(
       db.quickExpensePresets,
     )..where((p) => p.id.equals(id))).getSingleOrNull();
     if (preset == null) throw StateError('Preset no longer exists.');
-    return ledger.create(
+    final entryId = await ledger.create(
       EntryDraft(
         kind: EntryKind.expense,
         walletId: preset.walletId,
@@ -89,5 +95,6 @@ class PresetRepository {
         ],
       ),
     );
+    return (id: entryId, preset: preset);
   });
 }

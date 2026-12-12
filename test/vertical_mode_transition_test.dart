@@ -17,15 +17,9 @@ void main() {
           ),
         ),
       );
-      Finder incoming() => find.byKey(const ValueKey('mode-current-opacity'));
       double y() => tester
           .widget<FractionalTranslation>(
-            find
-                .ancestor(
-                  of: incoming(),
-                  matching: find.byType(FractionalTranslation),
-                )
-                .first,
+            find.byKey(const ValueKey('mode-current-slide')),
           )
           .translation
           .dy;
@@ -34,7 +28,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 80));
       expect(y(), greaterThan(0));
       await show(true, '56');
-      expect(tester.widget<Opacity>(incoming()).opacity, 1);
       expect(y(), 0);
       expect(find.text('5'), findsNothing);
       await show(false, '56');

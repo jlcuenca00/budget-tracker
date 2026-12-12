@@ -113,38 +113,21 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
   }
 
-  Future<void> _saved(String id, int amount, EntryKind kind) async {
-    // Acknowledgment failure must never turn a committed save into a reported failure.
-    String label = 'Entry saved · details in Activity';
-    var actualAmount = amount;
-    var actualKind = kind;
-    var hasRecord = false;
-    try {
-      final entry = await ref.read(ledgerRepositoryProvider).findActive(id);
-      if (entry != null) {
-        hasRecord = true;
-        actualAmount = entry.amount;
-        actualKind = EntryKind.values.firstWhere((k) => k.name == entry.kind);
-        final wallet =
-            widget.data.wallets
-                .where((w) => w.id == entry.walletId)
-                .firstOrNull
-                ?.name ??
-            'Wallet';
-        label =
-            '${actualKind == EntryKind.income ? 'Income' : 'Expense'} ${Money.format(actualAmount)} · $wallet';
-      }
-    } catch (_) {}
-    if (!mounted) return;
+  void _saved(String id, int amount, EntryKind kind, String walletId) {
+    final wallet =
+        widget.data.wallets
+            .where((wallet) => wallet.id == walletId)
+            .firstOrNull
+            ?.name ??
+        'Wallet';
     setState(() {
       _lastId = id;
-      _lastLabel = label;
+      _lastLabel =
+          '${kind == EntryKind.income ? 'Income' : 'Expense'} ${Money.format(amount)} · $wallet';
       _undone = false;
     });
     _offerRecovery();
-    if (hasRecord) {
-      _celebrate(actualAmount, actualKind);
-    }
+    _celebrate(amount, kind);
   }
 
   int _burst = 0;
@@ -247,7 +230,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         _category = null;
         _wallet = wallet.id;
       });
-      await _saved(id, amount, kind);
+      _saved(id, amount, kind, wallet.id);
     } catch (_) {
       if (mounted) {
         setState(
@@ -289,11 +272,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
               ),
               QuickExpenses(
                 data: widget.data,
-                onSaved: (id, amount) async {
+                onSaved: (id, preset) async {
                   if (!mounted) {
                     return;
                   }
-                  await _saved(id, amount, EntryKind.expense);
+                  _saved(id, preset.amount, EntryKind.expense, preset.walletId);
                   if (sheetContext.mounted) Navigator.pop(sheetContext);
                 },
               ),
@@ -314,9 +297,16 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _error = null;
     });
     try {
-      final id = await ref.read(presetRepositoryProvider).use(preset.id);
+      final saved = await ref
+          .read(presetRepositoryProvider)
+          .useWithDetails(preset.id);
       if (mounted) {
-        await _saved(id, preset.amount, EntryKind.expense);
+        _saved(
+          saved.id,
+          saved.preset.amount,
+          EntryKind.expense,
+          saved.preset.walletId,
+        );
       }
     } catch (_) {
       if (mounted) {
@@ -490,21 +480,31 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (!identical(_summaryData, data) || _summaryDay != day) {
       _summaryData = data;
       _summaryDay = day;
-      _balance = data.wallets.fold<int>(0, (v, w) => v + data.balance(w.id));
+      final walletIds = data.wallets.map((wallet) => wallet.id).toSet();
       final start = day.millisecondsSinceEpoch;
       final end = DateTime(
         now.year,
         now.month,
         now.day + 1,
       ).millisecondsSinceEpoch;
-      _today = data.entries
-          .where(
-            (e) =>
-                e.kind == 'expense' &&
-                e.occurredAt >= start &&
-                e.occurredAt < end,
-          )
-          .fold<int>(0, (v, e) => v + e.amount);
+      var balance = 0;
+      var today = 0;
+      for (final entry in data.entries) {
+        if (entry.kind == 'transfer' &&
+            walletIds.contains(entry.destinationId)) {
+          balance += entry.amount;
+        }
+        if (walletIds.contains(entry.walletId)) {
+          balance += entry.kind == 'income' ? entry.amount : -entry.amount;
+        }
+        if (entry.kind == 'expense' &&
+            entry.occurredAt >= start &&
+            entry.occurredAt < end) {
+          today += entry.amount;
+        }
+      }
+      _balance = balance;
+      _today = today;
     }
     final accent = scheme.primaryContainer;
     final panel = dark ? const Color(0xFF39312C) : const Color(0xFFF9F2E9);
