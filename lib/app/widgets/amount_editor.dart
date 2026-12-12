@@ -105,13 +105,10 @@ class _AmountEditorState extends State<AmountEditor> {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (!widget.empty) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 22),
-              child: Text(
-                '${widget.income ? '+' : '−'}₱',
-                key: const ValueKey('amount-currency'),
-                style: style.copyWith(fontSize: 38, letterSpacing: 0),
-              ),
+            Text(
+              '${widget.income ? '+' : '−'}₱',
+              key: const ValueKey('amount-currency'),
+              style: style.copyWith(fontSize: 38, letterSpacing: 0),
             ),
             const SizedBox(width: 12),
           ],

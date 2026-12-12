@@ -278,3 +278,7 @@ Replace D074's blur trial with fading. Remove ImageFiltered and blur helpers ent
 Sources: https://github.com/danilkinkin/buckwheat/blob/master/app/src/main/java/com/danilkinkin/buckwheat/ui/Typography.kt and https://github.com/google/fonts/tree/main/ofl/manrope.
 
 Validation: fontTools confirmed the resulting asset is static, OS/2 weight 800, with a peso glyph. Font manifest and explicit family declarations inspected; formatting and whitespace checks passed. Regression expectations cover explicit font selection and fading without ImageFiltered. Widget/rendered/device checks remain unexecuted under the prior automatic-review restriction. No claim of an exact screenshot match or measured performance improvement.
+
+## D076 · Center the signed currency beside the amount · 2026-12-12
+
+Remove the currency prefix's 22px top padding. The existing Row now vertically centers its smaller signed peso text beside the digit area, retaining font sizes, spacing and caret behavior. Formatting and whitespace checks passed; physical-device appearance is unverified.
