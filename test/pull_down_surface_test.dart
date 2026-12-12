@@ -62,6 +62,11 @@ void main() {
       controller.forward();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 90));
+      // A touch that never becomes a drag must not stop the running snap.
+      final nearTap = await tester.startGesture(tester.getCenter(handle));
+      await nearTap.up();
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(controller.isAnimating, isTrue);
       final interruption = await tester.startGesture(tester.getCenter(handle));
       await interruption.moveBy(const Offset(0, -24));
       await tester.pump();
@@ -76,7 +81,8 @@ void main() {
       controller.value = 1;
       await tester.pump();
       expect(surface().bottom, 740);
-      expect(tester.getRect(handle).bottom, 740);
+      expect(tester.getRect(handle).bottom, 752);
+      expect(tester.getRect(handle).height, 60);
       expect(
         tester
             .widget<ClipRRect>(find.byKey(const ValueKey('pull-surface')))

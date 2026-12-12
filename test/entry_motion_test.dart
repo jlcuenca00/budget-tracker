@@ -67,9 +67,15 @@ void main() {
     await show(false, 100);
     await show(false, 200);
     expect(offset(), 0);
-    expect(find.byKey(const ValueKey('summary-amount')), findsNothing);
+    expect(find.byKey(const ValueKey('summary-amount')), findsOneWidget);
+    final rollingWidth = tester
+        .getSize(find.byKey(const ValueKey('summary-amount')))
+        .width;
     await tester.pumpAndSettle();
-    expect(find.text('₱2.00'), findsOneWidget);
+    expect(
+      tester.getSize(find.byKey(const ValueKey('summary-amount'))).width,
+      rollingWidth,
+    );
     await show(true, 200);
     expect(offset(), greaterThan(0));
     await tester.pump(const Duration(milliseconds: 90));

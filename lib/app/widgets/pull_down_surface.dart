@@ -231,79 +231,76 @@ class _PullDownSurfaceState extends State<PullDownSurface> {
                               ),
                             ),
                           ),
-                        Positioned(
-                          bottom: 0,
-                          left: 0,
-                          right: 0,
-                          height: 48,
-                          child: ColoredBox(
-                            color: widget.color,
-                            child: Focus(
-                              child: Semantics(
-                                label: 'Recent transactions',
-                                value: widget.expanded
-                                    ? 'Expanded'
-                                    : 'Collapsed',
-                                increasedValue: 'Expanded',
-                                decreasedValue: 'Collapsed',
-                                hint: 'Drag down to show transactions. Drag up to return to the keypad.',
-                                onIncrease: widget.enabled
-                                    ? () => widget.onSettle(true)
-                                    : null,
-                                onDecrease: widget.enabled
-                                    ? () => widget.onSettle(false)
-                                    : null,
-                                child: GestureDetector(
-                                  key: const ValueKey('history-handle'),
-                                  behavior: HitTestBehavior.opaque,
-                                  onVerticalDragDown: widget.enabled
-                                      ? (_) => widget.controller.stop()
-                                      : null,
-                                  onVerticalDragUpdate: widget.enabled
-                                      ? (detail) {
-                                          widget.controller.value =
-                                              (widget.controller.value +
-                                                      detail.delta.dy / travel)
-                                                  .clamp(0.0, 1.0);
-                                        }
-                                      : null,
-                                  onVerticalDragCancel: widget.enabled
-                                      ? () => widget.onSettle(widget.expanded)
-                                      : null,
-                                  onVerticalDragEnd: widget.enabled
-                                      ? (detail) {
-                                          final velocity =
-                                              detail.primaryVelocity ?? 0;
-                                          widget.onSettle(
-                                            velocity > 200 ||
-                                                (velocity >= -200 &&
-                                                    widget.controller.value >
-                                                        0.5),
-                                          );
-                                        }
-                                      : null,
-                                  child: Center(
-                                    child: Container(
-                                      key: const ValueKey(
-                                        'history-handle-line',
-                                      ),
-                                      width: 36,
-                                      height: 5,
-                                      decoration: BoxDecoration(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant
-                                            .withValues(alpha: 0.5),
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                    ),
-                                  ),
+                      ],
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: extent - 48,
+                  left: 0,
+                  right: 0,
+                  height: 60,
+                  child: ColoredBox(
+                    color: Colors.transparent,
+                    child: Focus(
+                      child: Semantics(
+                        label: 'Recent transactions',
+                        value: widget.expanded ? 'Expanded' : 'Collapsed',
+                        increasedValue: 'Expanded',
+                        decreasedValue: 'Collapsed',
+                        hint: 'Drag down to show transactions. Drag up to return to the keypad.',
+                        onIncrease: widget.enabled
+                            ? () => widget.onSettle(true)
+                            : null,
+                        onDecrease: widget.enabled
+                            ? () => widget.onSettle(false)
+                            : null,
+                        child: GestureDetector(
+                          key: const ValueKey('history-handle'),
+                          behavior: HitTestBehavior.opaque,
+                          onVerticalDragStart: widget.enabled
+                              ? (_) => widget.controller.stop()
+                              : null,
+                          onVerticalDragUpdate: widget.enabled
+                              ? (detail) {
+                                  widget.controller.value =
+                                      (widget.controller.value +
+                                              detail.delta.dy / travel)
+                                          .clamp(0.0, 1.0);
+                                }
+                              : null,
+                          onVerticalDragCancel: widget.enabled
+                              ? () => widget.onSettle(widget.expanded)
+                              : null,
+                          onVerticalDragEnd: widget.enabled
+                              ? (detail) {
+                                  final velocity = detail.primaryVelocity ?? 0;
+                                  widget.onSettle(
+                                    velocity > 200 ||
+                                        (velocity >= -200 &&
+                                            widget.controller.value > 0.5),
+                                  );
+                                }
+                              : null,
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Center(
+                              child: Container(
+                                key: const ValueKey('history-handle-line'),
+                                width: 36,
+                                height: 5,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant
+                                      .withValues(alpha: 0.5),
+                                  borderRadius: BorderRadius.circular(8),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                 ),

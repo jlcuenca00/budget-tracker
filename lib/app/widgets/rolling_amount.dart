@@ -53,6 +53,16 @@ class _RollingAmountState extends State<RollingAmount>
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
+    // Keep digit cells stable without changing the proportional typeface.
+    var digitWidth = 0.0;
+    for (final digit in '0123456789'.split('')) {
+      painter.text = TextSpan(
+        text: digit,
+        style: DefaultTextStyle.of(context).style.merge(style),
+      );
+      painter.layout();
+      if (painter.width > digitWidth) digitWidth = painter.width;
+    }
     final widths = <double>[];
     for (final character in current.split('')) {
       painter.text = TextSpan(
@@ -60,21 +70,17 @@ class _RollingAmountState extends State<RollingAmount>
         style: DefaultTextStyle.of(context).style.merge(style),
       );
       painter.layout();
-      widths.add(painter.width);
+      widths.add(int.tryParse(character) == null ? painter.width : digitWidth);
     }
     painter.dispose();
     return AnimatedBuilder(
       animation: _motion,
       builder: (context, _) {
-        if (_motion.isCompleted || AppMotion.reduced(context)) {
-          return Text(
-            current,
-            key: const ValueKey('summary-amount'),
-            style: style,
-          );
-        }
-        final progress = Curves.easeInOutCubic.transform(_motion.value);
+        final progress = AppMotion.reduced(context)
+            ? 1.0
+            : Curves.easeInOutCubic.transform(_motion.value);
         return Row(
+          key: const ValueKey('summary-amount'),
           mainAxisSize: MainAxisSize.min,
           children: [
             for (var i = 0; i < current.length; i++)

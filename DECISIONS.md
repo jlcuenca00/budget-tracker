@@ -222,3 +222,9 @@ Restore proportional figures in the top pill. Start preset press styling on poin
 ## D066 · Linear closing and stable preview glyph layout · 2026-12-12
 
 Close history with a linear curve. Give each animated preview character its current glyph width so a wider outgoing glyph cannot expand the row and snap it back on completion. Pause recovery expiry during a repeated save and keep its icon styling steady during quick-preset writes, with action guards still blocking concurrent changes.
+
+## D067 · Stable preview layout and forgiving panel drag · 2026-12-12
+
+Use the same preview glyph layout during animation and at rest, eliminating the switch back to whole-text layout. Reserve equal digit-cell widths while retaining the existing proportional font. Keep the tag visually enabled during save while its handler guards writes. Blank the committed amount display, preserve its projected total, and begin the burst 160 ms after commit to allow key release feedback to finish. Keep the line in place and extend its 48px handle region by 12px below the panel and stop a snap only after a vertical drag is recognized, avoiding a frozen panel after a near-handle tap.
+
+Validation: Dart formatting and whitespace checks completed. Flutter widget tests could not start because the available SDK reports “Failed to update packages”; these changes still require widget-test and physical-device validation. The supplied screenshot confirms a blank intermediate panel, but does not by itself establish its runtime cause.

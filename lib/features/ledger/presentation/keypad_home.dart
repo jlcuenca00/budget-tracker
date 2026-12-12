@@ -134,7 +134,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     });
     _recoveryTimer?.cancel();
     _feedbackTimer?.cancel();
-    _feedbackTimer = Timer(const Duration(milliseconds: 70), () {
+    _feedbackTimer = Timer(const Duration(milliseconds: 160), () {
       if (mounted) _celebrate(amount, kind);
     });
   }
@@ -599,10 +599,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         final walletControl = PopupMenuButton<String>(
           key: const ValueKey('wallet-selector'),
           tooltip: 'Choose wallet',
-          enabled: !busy,
+          enabled: true,
           popUpAnimationStyle: AppMotion.overlay(context),
           initialValue: activeId,
           onSelected: (id) {
+            if (_saving || _reversing) return;
             setState(() => _wallet = id);
             _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
           },
@@ -661,7 +662,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
               foregroundColor: scheme.onSurface,
               shape: const CircleBorder(),
             ),
-            onPressed: busy ? null : _pickDetails,
+            onPressed: _pickDetails,
             icon: const Icon(Icons.sell_outlined, size: 25),
           ),
         );
@@ -778,8 +779,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                     child: Align(
                                       alignment: Alignment.centerRight,
                                       child: Semantics(
-                                        label:
-                                            '${_kind.name} amount ${_input.text} pesos',
+                                        label: _committedInput != null
+                                            ? 'Enter amount'
+                                            : '${_kind.name} amount ${_input.text} pesos',
                                         excludeSemantics: true,
                                         child: FittedBox(
                                           fit: BoxFit.scaleDown,
@@ -788,9 +790,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             children: [
                                               VerticalModeTransition(
                                                 income: income,
-                                                revision: _input.text,
+                                                revision:
+                                                    _committedInput ??
+                                                    _input.text,
                                                 child: Text(
-                                                  '${income ? '+' : '−'}₱${_input.text}',
+                                                  _committedInput != null
+                                                      ? ''
+                                                      : '${income ? '+' : '−'}₱${_input.text}',
                                                   key: const ValueKey(
                                                     'keypad-amount',
                                                   ),
@@ -811,6 +817,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                     '${_kind.name}:${_input.text}',
                                                 color: scheme.onSurface,
                                                 active:
+                                                    _committedInput == null &&
                                                     !busy &&
                                                     !_historyOpen &&
                                                     !_detailsOpen,
