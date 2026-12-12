@@ -620,7 +620,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(
                                   24,
-                                  36,
+                                  24,
                                   16,
                                   0,
                                 ),

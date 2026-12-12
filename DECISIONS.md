@@ -182,3 +182,7 @@ After a report of lag, keep the recovery row at full height during the fade and 
 ## D056 · Soft entry colors and a live summary preview · 2026-12-12
 
 Use warm paper and oat in light mode, warm charcoal in dark mode, and muted terracotta or pine accents on the relevant controls. The summary previews today's spending plus the draft expense or overall balance plus the draft income. Changed digits roll from the bottom when rising and from the top when falling, with a single 115 ms animation and reduced-motion support. Reserve a fixed recovery row so the main amount stays anchored. Edit and Undo share the wallet and tag's rightward slide and fade, shortened to 105 ms.
+
+## D057 · Raise the mode pill · 2026-12-12
+
+Reduce the space between the safe area and mode pill from 36 to 24 logical pixels.
