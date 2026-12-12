@@ -1170,79 +1170,116 @@ class _PresetCircle extends StatelessWidget {
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
-      child: OutlinedButton(
-        key: ValueKey('direct-${preset.id}'),
-        style: OutlinedButton.styleFrom(
-          foregroundColor: Theme.of(context).colorScheme.onSurface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          padding: EdgeInsets.zero,
-          side: BorderSide.none,
-        ),
-        onPressed: onPressed,
-        child: Semantics(
-          label: 'Record expense: $label',
-          excludeSemantics: true,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox.square(
-                dimension:
-                    72 *
-                    math.min(
-                      MediaQuery.textScalerOf(context).scale(14) / 14,
-                      1.8,
+      child: _PresetFeedback(
+        builder: (states) => OutlinedButton(
+          statesController: states,
+          key: ValueKey('direct-${preset.id}'),
+          style:
+              OutlinedButton.styleFrom(
+                splashFactory: NoSplash.splashFactory,
+                animationDuration: const Duration(milliseconds: 80),
+                foregroundColor: Theme.of(context).colorScheme.onSurface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                padding: EdgeInsets.zero,
+                side: BorderSide.none,
+              ).copyWith(
+                backgroundColor: WidgetStateProperty.resolveWith(
+                  (values) => values.contains(WidgetState.pressed)
+                      ? Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.07)
+                      : Colors.transparent,
+                ),
+              ),
+          onPressed: onPressed,
+          child: Semantics(
+            label: 'Record expense: $label',
+            excludeSemantics: true,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox.square(
+                  dimension:
+                      72 *
+                      math.min(
+                        MediaQuery.textScalerOf(context).scale(14) / 14,
+                        1.8,
+                      ),
+                  child: DecoratedBox(
+                    key: ValueKey('preset-circle-${preset.id}'),
+                    decoration: BoxDecoration(
+                      color: color,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: 0.25),
+                      ),
                     ),
-                child: DecoratedBox(
-                  key: ValueKey('preset-circle-${preset.id}'),
-                  decoration: BoxDecoration(
-                    color: color,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.primary
-                          .withValues(alpha: 0.25),
-                    ),
-                  ),
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '−${preset.amount % 100 == 0 ? Money.format(preset.amount).replaceFirst(RegExp(r'\.00$'), '') : Money.format(preset.amount)}',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w800,
+                    child: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            '−${preset.amount % 100 == 0 ? Money.format(preset.amount).replaceFirst(RegExp(r'\.00$'), '') : Money.format(preset.amount)}',
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                preset.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  height: 1.1,
-                ),
-              ),
-              if (showWallet)
+                const SizedBox(height: 4),
                 Text(
-                  wallet,
+                  preset.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, height: 1.1),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    height: 1.1,
+                  ),
                 ),
-            ],
+                if (showWallet)
+                  Text(
+                    wallet,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 11, height: 1.1),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class _PresetFeedback extends StatefulWidget {
+  const _PresetFeedback({required this.builder});
+  final Widget Function(WidgetStatesController) builder;
+  @override
+  State<_PresetFeedback> createState() => _PresetFeedbackState();
+}
+
+class _PresetFeedbackState extends State<_PresetFeedback> {
+  final _states = WidgetStatesController();
+  @override
+  void dispose() {
+    _states.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerDown: (_) => _states.update(WidgetState.pressed, true),
+    onPointerUp: (_) => _states.update(WidgetState.pressed, false),
+    onPointerCancel: (_) => _states.update(WidgetState.pressed, false),
+    child: widget.builder(_states),
+  );
 }

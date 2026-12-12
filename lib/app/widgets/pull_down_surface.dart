@@ -42,8 +42,8 @@ class _PullDownSurfaceState extends State<PullDownSurface> {
   void _finish() {
     if (_distance == 0) return;
     final close = _distance >= 24;
-    _distance = 0;
     widget.onSettle(!close);
+    _distance = 0;
   }
 
   @override
@@ -190,7 +190,11 @@ class _PullDownSurfaceState extends State<PullDownSurface> {
                               child: ExcludeSemantics(
                                 excluding: t < 1,
                                 child: IgnorePointer(
-                                  ignoring: t < 1 && _distance == 0,
+                                  ignoring:
+                                      t < 1 &&
+                                      _distance == 0 &&
+                                      widget.controller.status !=
+                                          AnimationStatus.reverse,
                                   child: Transform.translate(
                                     offset: Offset(0, extent - end),
                                     child: Opacity(

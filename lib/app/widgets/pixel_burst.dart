@@ -24,18 +24,24 @@ class _PixelBurstState extends State<PixelBurst>
     with SingleTickerProviderStateMixin {
   late final _controller =
       AnimationController(
-          vsync: this,
-          duration: Duration(milliseconds: widget.reducedMotion ? 180 : 420),
-        )
-        ..addStatusListener((status) {
-          if (status == AnimationStatus.completed && mounted) {
-            _painter?.text.dispose();
-            _painter = null;
-            setState(() => _finished = true);
-            widget.onCompleted?.call();
-          }
-        })
-        ..forward();
+        vsync: this,
+        duration: Duration(milliseconds: widget.reducedMotion ? 180 : 420),
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && mounted) {
+          _painter?.text.dispose();
+          _painter = null;
+          setState(() => _finished = true);
+          widget.onCompleted?.call();
+        }
+      });
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _controller.forward();
+    });
+  }
+
   _SavePixels? _painter;
   bool _finished = false;
 
@@ -166,15 +172,10 @@ class _SavePixels extends CustomPainter {
         }
       }
     }
-    final pop = reducedMotion
-        ? 1.0
-        : Curves.easeOutCubic.transform((t / 0.35).clamp(0.0, 1.0));
-    final scale = reducedMotion ? 1.0 : 0.9 + 0.1 * pop;
     final y =
         center.dy - (reducedMotion ? 0 : 24 * Curves.easeOutCubic.transform(t));
     canvas.save();
     canvas.translate(center.dx, y);
-    canvas.scale(scale);
     text.paint(canvas, Offset(-text.width / 2, -text.height / 2));
     canvas.restore();
   }

@@ -214,3 +214,7 @@ Slide only the incoming mode content, using a retained child and no opacity laye
 ## D064 · Sequence save feedback and retain the confirmed amount · 2026-12-12
 
 Restore the previous mode-switch presentation because the report concerns save bursts. Hold the submitted amount and projected summary after a successful save, blocking a second submission until new input starts a fresh draft. Start the burst 70 ms after commit acknowledgement, then reveal recovery when the burst completes. This sequences feedback without delaying database writes. Flutter guidance identifies compositing and frame workload as costs, while device profiling is still needed to establish the source of the reported dropped frames.
+
+## D065 · Prompt preset feedback and stable popup text · 2026-12-12
+
+Restore proportional figures in the top pill. Start preset press styling on pointer down through the native button state controller. Keep burst text at its final scale to avoid changing glyph scale on every frame, and start its ticker after the initial frame has painted. Keep the history scrollable mounted and hit-testable during dismissal so gesture cancellation does not interrupt the upward pull.

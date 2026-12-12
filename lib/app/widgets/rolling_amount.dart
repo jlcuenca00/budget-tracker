@@ -1,5 +1,3 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/money.dart';
@@ -46,11 +44,7 @@ class _RollingAmountState extends State<RollingAmount>
     final current = Money.format(widget.amount);
     final previous = Money.format(_previous).padLeft(current.length);
     final offset = previous.length - current.length;
-    const style = TextStyle(
-      fontSize: 26,
-      fontWeight: FontWeight.w700,
-      fontFeatures: [FontFeature.tabularFigures()],
-    );
+    const style = TextStyle(fontSize: 26, fontWeight: FontWeight.w700);
     return AnimatedBuilder(
       animation: _motion,
       builder: (context, _) {
