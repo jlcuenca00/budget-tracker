@@ -75,8 +75,8 @@ void main() {
       await tester.pumpAndSettle();
       controller.value = 1;
       await tester.pump();
-      expect(surface().bottom, 700);
-      expect(tester.getRect(handle).bottom, 700);
+      expect(surface().bottom, 740);
+      expect(tester.getRect(handle).bottom, 740);
       expect(
         tester
             .widget<ClipRRect>(find.byKey(const ValueKey('pull-surface')))

@@ -158,3 +158,7 @@ Use coordinated expense coral and income green surface/control palettes within t
 ## D050 · Icon-only recovery and taller transaction panel · 2026-12-12
 
 Keep Edit and Undo/Redo in a matching pair of tonal icon buttons on Entry. Remove the visible saved-entry message and keep accessible tooltips and save announcements. The transaction panel now leaves about 100 logical pixels of dimmed keypad below it, superseding D048’s 150px gap.
+
+## D051 · Extend the transaction panel · 2026-12-12
+
+The open panel leaves 60 logical pixels of dimmed keypad on typical screens, down from 100 in D050. On constrained layouts it can leave as little as 40 to preserve room for the list.
