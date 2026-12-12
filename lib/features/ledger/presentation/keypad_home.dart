@@ -63,6 +63,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   String? _committedInput;
   int? _previewFloor;
   Timer? _feedbackTimer;
+  Stopwatch? _confirmRelease;
   String? _error;
   String? _lastId;
   String _lastLabel = '';
@@ -134,7 +135,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     });
     _recoveryTimer?.cancel();
     _feedbackTimer?.cancel();
-    _feedbackTimer = Timer(const Duration(milliseconds: 160), () {
+    // The database write and key release run together. Never add a fresh
+    // post-commit pause if the release transition already finished.
+    final remaining = !AppMotion.reduced(context) && _confirmRelease != null
+        ? math.max(0, 140 - _confirmRelease!.elapsedMilliseconds)
+        : 0;
+    _confirmRelease = null;
+    _feedbackTimer = Timer(Duration(milliseconds: remaining), () {
       if (mounted) _celebrate(amount, kind);
     });
   }
@@ -205,6 +212,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         _input.minor == null) {
       return;
     }
+    _confirmRelease = Stopwatch()..start();
     final amount = _input.minor!;
     final previewAfterSave =
         (_kind == EntryKind.income ? _balance : _today) + amount;
@@ -253,6 +261,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       });
       _saved(id, amount, kind, wallet.id);
     } catch (_) {
+      _confirmRelease = null;
       if (mounted) {
         setState(
           () => _error = 'Not saved. Your amount is still here. Try again.',
@@ -312,6 +321,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (_saving || _reversing || _kind != EntryKind.expense) {
       return;
     }
+    _confirmRelease = null;
     setState(() {
       _saving = true;
       _savingPreset = true;

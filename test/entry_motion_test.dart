@@ -68,14 +68,25 @@ void main() {
     await show(false, 200);
     expect(offset(), 0);
     expect(find.byKey(const ValueKey('summary-amount')), findsOneWidget);
-    final rollingWidth = tester
-        .getSize(find.byKey(const ValueKey('summary-amount')))
-        .width;
+    double width() =>
+        tester.getSize(find.byKey(const ValueKey('summary-amount'))).width;
     await tester.pumpAndSettle();
-    expect(
-      tester.getSize(find.byKey(const ValueKey('summary-amount'))).width,
-      rollingWidth,
-    );
+    final startWidth = width();
+    await show(false, 1234567);
+    expect(width(), closeTo(startWidth, 0.01));
+    var previousWidth = width();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(width(), greaterThanOrEqualTo(previousWidth - 0.01));
+      previousWidth = width();
+    }
+    await show(false, 100);
+    previousWidth = width();
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(width(), lessThanOrEqualTo(previousWidth + 0.01));
+      previousWidth = width();
+    }
     await show(true, 200);
     expect(offset(), greaterThan(0));
     await tester.pump(const Duration(milliseconds: 90));

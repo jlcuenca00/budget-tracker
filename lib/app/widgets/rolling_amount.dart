@@ -20,11 +20,14 @@ class _RollingAmountState extends State<RollingAmount>
     value: 1,
   );
   late int _previous = widget.amount;
+  double? _widthFrom;
+  double? _displayWidth;
 
   @override
   void didUpdateWidget(RollingAmount oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.amount == widget.amount) return;
+    _widthFrom = _displayWidth;
     _previous = oldWidget.amount;
     if (AppMotion.reduced(context)) {
       _motion.value = 1;
@@ -53,16 +56,6 @@ class _RollingAmountState extends State<RollingAmount>
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
     )..layout();
-    // Keep digit cells stable without changing the proportional typeface.
-    var digitWidth = 0.0;
-    for (final digit in '0123456789'.split('')) {
-      painter.text = TextSpan(
-        text: digit,
-        style: DefaultTextStyle.of(context).style.merge(style),
-      );
-      painter.layout();
-      if (painter.width > digitWidth) digitWidth = painter.width;
-    }
     final widths = <double>[];
     for (final character in current.split('')) {
       painter.text = TextSpan(
@@ -70,30 +63,46 @@ class _RollingAmountState extends State<RollingAmount>
         style: DefaultTextStyle.of(context).style.merge(style),
       );
       painter.layout();
-      widths.add(int.tryParse(character) == null ? painter.width : digitWidth);
+      widths.add(painter.width);
     }
+    final textHeight = painter.height;
     painter.dispose();
+    final targetWidth = widths.fold<double>(0, (sum, width) => sum + width);
+    final startWidth = _widthFrom ?? targetWidth;
     return AnimatedBuilder(
       animation: _motion,
       builder: (context, _) {
         final progress = AppMotion.reduced(context)
             ? 1.0
             : Curves.easeInOutCubic.transform(_motion.value);
-        return Row(
+        final width = startWidth + (targetWidth - startWidth) * progress;
+        _displayWidth = width;
+        return SizedBox(
           key: const ValueKey('summary-amount'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (var i = 0; i < current.length; i++)
-              SizedBox(
-                width: widths[i],
-                child: _digit(
-                  previous[i + offset],
-                  current[i],
-                  progress,
-                  style,
-                ),
+          width: width,
+          height: textHeight,
+          child: ClipRect(
+            child: OverflowBox(
+              alignment: Alignment.centerRight,
+              minWidth: targetWidth,
+              maxWidth: targetWidth,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < current.length; i++)
+                    SizedBox(
+                      width: widths[i],
+                      child: _digit(
+                        previous[i + offset],
+                        current[i],
+                        progress,
+                        style,
+                      ),
+                    ),
+                ],
               ),
-          ],
+            ),
+          ),
         );
       },
     );
