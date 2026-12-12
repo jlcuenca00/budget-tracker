@@ -162,3 +162,7 @@ Keep Edit and Undo/Redo in a matching pair of tonal icon buttons on Entry. Remov
 ## D051 · Extend the transaction panel · 2026-12-12
 
 The open panel leaves 60 logical pixels of dimmed keypad on typical screens, down from 100 in D050. On constrained layouts it can leave as little as 40 to preserve room for the list.
+
+## D052 · Temporary entry recovery controls · 2026-12-12
+
+Show Edit and Undo for six seconds after a save. Undo and Redo refresh the window after the operation finishes. The next keypad input hides both icons to clear the entry area.

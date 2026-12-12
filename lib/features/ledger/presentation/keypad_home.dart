@@ -63,6 +63,17 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   String? _lastId;
   String _lastLabel = '';
   bool _undone = false;
+  Timer? _recoveryTimer;
+  bool _showRecovery = false;
+
+  void _offerRecovery() {
+    _recoveryTimer?.cancel();
+    setState(() => _showRecovery = true);
+    _recoveryTimer = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _showRecovery = false);
+    });
+  }
+
   bool _reversing = false;
   LedgerSnapshot? _summaryData;
   DateTime? _summaryDay;
@@ -78,6 +89,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _reversing = true;
       _error = null;
     });
+    _recoveryTimer?.cancel();
     try {
       final repository = ref.read(ledgerRepositoryProvider);
       if (_undone) {
@@ -95,6 +107,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     } finally {
       if (mounted) {
         setState(() => _reversing = false);
+        _offerRecovery();
       }
     }
   }
@@ -127,6 +140,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _lastLabel = label;
       _undone = false;
     });
+    _offerRecovery();
     if (hasRecord) {
       _celebrate(actualAmount, actualKind);
     }
@@ -168,11 +182,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   void _press(String key) {
-    if (_saving) {
+    if (_saving || _reversing) {
       return;
     }
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
+    _recoveryTimer?.cancel();
     setState(() {
+      _showRecovery = false;
       _input.press(key);
       _error = _input.message;
     });
@@ -356,12 +372,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   @override
   void dispose() {
+    _recoveryTimer?.cancel();
     _history.dispose();
     _entryScroll.dispose();
     super.dispose();
   }
 
-  Widget _receipt() => _lastId == null
+  Widget _receipt() => !_showRecovery || _lastId == null
       ? const SizedBox.shrink()
       : Padding(
           key: const ValueKey('entry-recovery'),
