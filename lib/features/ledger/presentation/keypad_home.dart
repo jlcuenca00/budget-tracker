@@ -361,54 +361,34 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     super.dispose();
   }
 
-  Widget _receipt(ColorScheme scheme) => Column(
-    key: const ValueKey('entry-recovery'),
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      if (_lastId != null || _saving || _reversing)
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+  Widget _receipt() => _lastId == null
+      ? const SizedBox.shrink()
+      : Padding(
+          key: const ValueKey('entry-recovery'),
+          padding: const EdgeInsets.only(right: 24),
           child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              Expanded(
-                child: Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    _saving
-                        ? 'Saving…'
-                        : _reversing
-                        ? 'Updating entry…'
-                        : '${_undone ? 'Undone' : 'Saved'} · $_lastLabel',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
+              IconButton.filledTonal(
+                tooltip: 'Edit last entry',
+                onPressed: _undone || _saving || _reversing
+                    ? null
+                    : () => editSavedEntry(
+                        Navigator.of(context).context,
+                        ref.read(ledgerRepositoryProvider),
+                        _lastId!,
+                      ),
+                icon: const Icon(Icons.edit_outlined, size: 20),
               ),
-              if (_lastId != null) ...[
-                IconButton(
-                  tooltip: 'Edit last entry',
-                  onPressed: _undone || _saving || _reversing
-                      ? null
-                      : () => editSavedEntry(
-                          Navigator.of(context).context,
-                          ref.read(ledgerRepositoryProvider),
-                          _lastId!,
-                        ),
-                  icon: const Icon(Icons.edit_outlined, size: 20),
-                ),
-                const SizedBox(width: 8),
-                TextButton.icon(
-                  onPressed: _saving || _reversing ? null : _reverse,
-                  icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
-                  label: Text(_undone ? 'Redo' : 'Undo'),
-                ),
-              ],
+              const SizedBox(width: 8),
+              IconButton.filledTonal(
+                tooltip: _undone ? 'Redo' : 'Undo',
+                onPressed: _saving || _reversing ? null : _reverse,
+                icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
+              ),
             ],
           ),
-        ),
-    ],
-  );
+        );
 
   Widget _historyContents(ColorScheme scheme) => Material(
     type: MaterialType.transparency,
@@ -683,7 +663,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                   ),
                                 ),
                               ),
-                              _receipt(scheme),
+                              _receipt(),
                               if (_error != null)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(

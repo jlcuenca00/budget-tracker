@@ -86,7 +86,7 @@ void main() {
       updates.add(twice!);
       await tester.pumpAndSettle();
       expect(find.text('₱10.00'), findsWidgets);
-      await tester.tap(find.text('Undo'));
+      await tester.tap(find.byTooltip('Undo'));
       final undone = await tester.runAsync(
         () => ledger
             .watch()

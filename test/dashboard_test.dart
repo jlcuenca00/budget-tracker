@@ -445,7 +445,7 @@ void main() {
   );
 
   testWidgets(
-    'entry respects system insets and expanded surface leaves 150px keypad',
+    'entry respects system insets and expanded surface leaves 100px keypad',
     (tester) async {
       await showDashboard(
         tester,
@@ -465,7 +465,7 @@ void main() {
         find.byKey(const ValueKey('pull-surface')),
       );
       expect(history.top, background.top);
-      expect(history.bottom, closeTo(background.bottom - 150, 0.1));
+      expect(history.bottom, closeTo(background.bottom - 100, 0.1));
       expect(
         tester.getRect(find.byKey(const ValueKey('history-panel'))).top,
         greaterThanOrEqualTo(44),

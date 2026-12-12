@@ -81,10 +81,12 @@ void main() {
       expect(saved.items.single.categoryId, isNull);
       expect(find.text('−₱0'), findsOneWidget);
       await openHistory(tester);
-      expect(find.textContaining('Expense ₱125.50 · Maya'), findsOneWidget);
+      expect(find.textContaining('Expense ₱125.50 · Maya'), findsNothing);
       await closeHistory(tester);
       await tester.pumpAndSettle();
       expect(find.text('Save'), findsNothing);
+      expect(find.byTooltip('Edit last entry'), findsOneWidget);
+      expect(find.byTooltip('Undo'), findsOneWidget);
       expect(find.byTooltip('Save expense'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
@@ -117,7 +119,7 @@ void main() {
         ),
       );
       await openHistory(tester);
-      expect(find.textContaining('Income ₱20.00 · Maya'), findsOneWidget);
+      expect(find.textContaining('Income ₱20.00 · Maya'), findsNothing);
       await closeHistory(tester);
       await tester.pumpAndSettle();
       // Later editing comes from Activity; the keypad needs no title/category steps.

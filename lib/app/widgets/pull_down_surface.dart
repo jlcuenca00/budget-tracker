@@ -26,7 +26,7 @@ class PullDownSurface extends StatefulWidget {
   final bool enabled;
   final ValueChanged<bool> onSettle;
   static double openExtent(double height, double closed) =>
-      math.max(height - 150, math.min(height - 100, closed + 64));
+      math.max(height - 100, math.min(height - 64, closed + 64));
 
   @override
   State<PullDownSurface> createState() => _PullDownSurfaceState();
