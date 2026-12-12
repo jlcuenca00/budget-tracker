@@ -62,6 +62,17 @@ void main() {
     await gesture.up();
     expect(saved, 1);
     expect(released, 0);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+    expect(released, 1);
+    final decoration =
+        tester
+                .widget<DecoratedBox>(
+                  find.byKey(const ValueKey('soft-key-highlight')),
+                )
+                .decoration
+            as BoxDecoration;
+    expect((decoration.gradient! as RadialGradient).colors.first.a, 0);
     await tester.pumpAndSettle();
     expect(released, 1);
     final cancelled = await tester.startGesture(

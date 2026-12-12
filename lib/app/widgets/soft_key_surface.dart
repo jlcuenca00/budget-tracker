@@ -37,6 +37,28 @@ class _SoftKeySurfaceState extends State<SoftKeySurface> {
   final _owned = WidgetStatesController();
   bool _touch = false;
   Offset? _origin;
+  // A pointer release owns its visual state; a native pressed state may
+  // outlive contact. Keyboard-only presses still use the native state.
+  bool _pressed(Set<WidgetState> states) {
+    if (_origin != null) {
+      final pressed = _touch;
+      if (!_touch && !states.contains(WidgetState.pressed)) _origin = null;
+      return pressed;
+    }
+    return states.contains(WidgetState.pressed);
+  }
+
+  Duration _response(BuildContext context, bool pressed) => AppMotion.duration(
+    context,
+    Duration(
+      milliseconds: widget.onReleaseComplete == null
+          ? 140
+          : pressed
+          ? 45
+          : 80,
+    ),
+  );
+
   bool _releasePending = false;
   double _paintLevel = 0;
   void _released() {
@@ -110,15 +132,11 @@ class _SoftKeySurfaceState extends State<SoftKeySurface> {
             visualDensity: VisualDensity.standard,
             enableFeedback: false,
             splashFactory: NoSplash.splashFactory,
-            animationDuration: AppMotion.duration(
-              context,
-              const Duration(milliseconds: 140),
-            ),
+            animationDuration: _response(context, _pressed(states.value)),
             shape: WidgetStateProperty.resolveWith(
               (s) => RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(
-                  (_touch || s.contains(WidgetState.pressed)) &&
-                          !s.contains(WidgetState.disabled)
+                  _pressed(s) && !s.contains(WidgetState.disabled)
                       ? math.min(22, radius * 0.55)
                       : radius,
                 ),
@@ -151,20 +169,14 @@ class _SoftKeySurfaceState extends State<SoftKeySurface> {
                 builder: (context, s, _) => TweenAnimationBuilder<double>(
                   tween: Tween(
                     begin: 0,
-                    end:
-                        (_touch || s.contains(WidgetState.pressed)) &&
-                            !s.contains(WidgetState.disabled)
+                    end: _pressed(s) && !s.contains(WidgetState.disabled)
                         ? 1
                         : 0,
                   ),
-                  duration: AppMotion.duration(
-                    context,
-                    const Duration(milliseconds: 140),
-                  ),
+                  duration: _response(context, _pressed(s)),
                   curve: Curves.easeOutCubic,
                   onEnd: () {
-                    if (!_touch && !states.value.contains(WidgetState.pressed))
-                      _released();
+                    if (!_pressed(states.value)) _released();
                   },
                   builder: (context, level, _) {
                     _paintLevel = level;
