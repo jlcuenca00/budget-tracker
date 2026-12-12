@@ -9,10 +9,12 @@ class PixelBurst extends StatefulWidget {
     required this.label,
     required this.income,
     required this.reducedMotion,
+    this.onCompleted,
   });
   final String label;
   final bool income;
   final bool reducedMotion;
+  final VoidCallback? onCompleted;
 
   @override
   State<PixelBurst> createState() => _PixelBurstState();
@@ -30,6 +32,7 @@ class _PixelBurstState extends State<PixelBurst>
             _painter?.text.dispose();
             _painter = null;
             setState(() => _finished = true);
+            widget.onCompleted?.call();
           }
         })
         ..forward();

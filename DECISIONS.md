@@ -210,3 +210,7 @@ The recovery reveal painted a panel-width row while its buttons also transitione
 ## D063 · Reduce work on mode switches and preset saves · 2026-12-12
 
 Slide only the incoming mode content, using a retained child and no opacity layer. Keep the per-digit roll for amount changes within a mode. Return the preset re-read and the created entry ID from the same transaction, so acknowledgement can use the committed inputs without a follow-up database query. Recompute the entry summary in one pass when the ledger changes, instead of scanning the full ledger for each wallet. This follows Flutter’s performance guidance on avoiding redundant opacity and reusing animation children. Actual frame timing still needs device profiling.
+
+## D064 · Sequence save feedback and retain the confirmed amount · 2026-12-12
+
+Restore the previous mode-switch presentation because the report concerns save bursts. Hold the submitted amount and projected summary after a successful save, blocking a second submission until new input starts a fresh draft. Start the burst 70 ms after commit acknowledgement, then reveal recovery when the burst completes. This sequences feedback without delaying database writes. Flutter guidance identifies compositing and frame workload as costs, while device profiling is still needed to establish the source of the reported dropped frames.

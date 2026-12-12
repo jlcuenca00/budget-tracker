@@ -60,6 +60,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   EntryKind _kind = EntryKind.expense;
   bool _saving = false;
   bool _savingPreset = false;
+  String? _committedInput;
+  int? _previewFloor;
+  Timer? _feedbackTimer;
   String? _error;
   String? _lastId;
   String _lastLabel = '';
@@ -99,7 +102,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         await repository.delete(id);
       }
       if (mounted) {
-        setState(() => _undone = !_undone);
+        setState(() {
+          _undone = !_undone;
+          _previewFloor = null;
+        });
       }
     } catch (_) {
       if (mounted) {
@@ -126,8 +132,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           '${kind == EntryKind.income ? 'Income' : 'Expense'} ${Money.format(amount)} · $wallet';
       _undone = false;
     });
-    _offerRecovery();
-    _celebrate(amount, kind);
+    _feedbackTimer?.cancel();
+    _feedbackTimer = Timer(const Duration(milliseconds: 70), () {
+      if (mounted) _celebrate(amount, kind);
+    });
   }
 
   int _burst = 0;
@@ -169,6 +177,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     _recoveryTimer?.cancel();
     _recoveryVisible.value = false;
     setState(() {
+      if (_committedInput != null) {
+        _input.clear();
+        _committedInput = null;
+      }
+      _previewFloor = null;
       _input.press(key);
       _error = _input.message;
     });
@@ -185,10 +198,15 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _save() async {
-    if (_saving || _reversing || _input.minor == null) {
+    if (_saving ||
+        _reversing ||
+        _committedInput != null ||
+        _input.minor == null) {
       return;
     }
     final amount = _input.minor!;
+    final previewAfterSave =
+        (_kind == EntryKind.income ? _balance : _today) + amount;
     final wallet =
         widget.data.activeWallets.where((w) => w.id == _wallet).firstOrNull ??
         widget.data.activeWallets.firstOrNull;
@@ -196,6 +214,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       setState(() => _error = 'Add a wallet first.');
       return;
     }
+    _previewFloor = previewAfterSave;
     final kind = _kind;
     final title =
         widget.data.categories
@@ -226,7 +245,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         return;
       }
       setState(() {
-        _input.clear();
+        _committedInput = _input.text;
+        _previewFloor = previewAfterSave;
         _category = null;
         _wallet = wallet.id;
       });
@@ -364,6 +384,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   @override
   void dispose() {
     _recoveryTimer?.cancel();
+    _feedbackTimer?.cancel();
     _recoveryVisible.dispose();
     _history.dispose();
     _entryScroll.dispose();
@@ -510,9 +531,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final panel = dark ? const Color(0xFF39312C) : const Color(0xFFF9F2E9);
     final keypadColor = scheme.surface;
     final summaryColor = scheme.primaryContainer;
-    final projectedAmount =
-        (income ? _balance : _today) +
-        (_saving && !_savingPreset ? 0 : (_input.minor ?? 0));
+    final currentTotal = income ? _balance : _today;
+    final projectedAmount = _saving && !_savingPreset
+        ? (_previewFloor ?? currentTotal)
+        : _committedInput != null
+        ? math.max(currentTotal, _previewFloor ?? currentTotal)
+        : currentTotal + (_input.minor ?? 0);
     double shortcutHeight(double scale) =>
         (scale > 1.2
             ? 144
@@ -549,7 +573,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                     'Unavailable',
                 showWallet: preset.walletId != activeId,
                 color: scheme.secondaryContainer,
-                onPressed: busy ? null : () => _usePreset(preset),
+                onPressed: () => _usePreset(preset),
               ),
             ),
         ],
@@ -725,6 +749,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                     ? EntryKind.expense
                                                     : EntryKind.income;
                                                 _category = null;
+                                                _previewFloor = null;
                                               }),
                                         icon: const Icon(
                                           Icons.swap_vert,
@@ -865,6 +890,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                 right: 0,
                                 height: 180,
                                 child: PixelBurst(
+                                  onCompleted: _offerRecovery,
                                   key: ValueKey(_burst),
                                   label: _burstLabel,
                                   income: _burstIncome,
@@ -945,6 +971,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             saving: _saving && !_savingPreset,
                                             onPressed:
                                                 (busy && !_savingPreset) ||
+                                                    _committedInput != null ||
                                                     _input.minor == null ||
                                                     activeId == null
                                                 ? null

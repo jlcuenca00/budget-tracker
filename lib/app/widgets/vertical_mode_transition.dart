@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../motion.dart';
 
-/// Slides the current mode without painting an outgoing copy.
+/// Keeps at most one outgoing mode and never replays for ordinary typing.
 class VerticalModeTransition extends StatefulWidget {
   const VerticalModeTransition({
     super.key,
@@ -19,25 +19,34 @@ class VerticalModeTransition extends StatefulWidget {
 
 class _VerticalModeTransitionState extends State<VerticalModeTransition>
     with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 260),
-    value: 1,
-  );
+  late final _controller =
+      AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 260),
+        value: 1,
+      )..addStatusListener((s) {
+        if (s == AnimationStatus.completed && mounted && _previous != null) {
+          setState(() => _previous = null);
+        }
+      });
   late final _curve = CurvedAnimation(
     parent: _controller,
     curve: Curves.easeInOutCubic,
   );
+  Widget? _previous;
   @override
   void didUpdateWidget(VerticalModeTransition old) {
     super.didUpdateWidget(old);
     if (old.income == widget.income && old.revision != widget.revision) {
+      _previous = null;
       _controller.value = 1;
     }
     if (old.income != widget.income) {
       if (AppMotion.reduced(context)) {
+        _previous = null;
         _controller.value = 1;
       } else {
+        _previous = old.child;
         _controller.forward(from: 0);
       }
     }
@@ -47,6 +56,7 @@ class _VerticalModeTransitionState extends State<VerticalModeTransition>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (AppMotion.reduced(context)) {
+      _previous = null;
       _controller.value = 1;
     }
   }
@@ -63,16 +73,28 @@ class _VerticalModeTransitionState extends State<VerticalModeTransition>
     final direction = widget.income ? 1.0 : -1.0;
     return AnimatedBuilder(
       animation: _curve,
-      child: RepaintBoundary(child: widget.child),
-      builder: (context, child) {
-        return ClipRect(
-          child: FractionalTranslation(
-            key: const ValueKey('mode-current-slide'),
-            translation: Offset(0, direction * 0.45 * (1 - _curve.value)),
-            child: child,
-          ),
-        );
-      },
+      builder: (context, _) => ClipRect(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (_previous != null)
+              ExcludeSemantics(
+                child: FractionalTranslation(
+                  translation: Offset(0, -direction * _curve.value),
+                  child: Opacity(opacity: 1 - _curve.value, child: _previous),
+                ),
+              ),
+            FractionalTranslation(
+              translation: Offset(0, direction * (1 - _curve.value)),
+              child: Opacity(
+                key: const ValueKey('mode-current-opacity'),
+                opacity: _curve.value,
+                child: widget.child,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
