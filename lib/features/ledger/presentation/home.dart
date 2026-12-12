@@ -675,7 +675,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      Money.format(data.balance(wallet.id)),
+                      Money.formatBalance(data.balance(wallet.id)),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 17,
@@ -961,7 +961,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           if (total > 0) ...[
             Text(
-              Money.format(total),
+              Money.formatBalance(total),
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w600,
@@ -987,7 +987,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           ),
                         ),
                         Text(
-                          Money.format(item.value),
+                          Money.formatBalance(item.value),
                           style: TextStyle(fontSize: 12),
                         ),
                       ],
@@ -1002,7 +1002,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       builder: (context, value, child) => LinearProgressIndicator(
                         value: value,
                         semanticsLabel:
-                            '${data.categories.where((c) => c.id == item.key).firstOrNull?.name ?? 'No category'}: ${Money.format(item.value)}',
+                            '${data.categories.where((c) => c.id == item.key).firstOrNull?.name ?? 'No category'}: ${Money.formatBalance(item.value)}',
                         minHeight: 8,
                         color: Theme.of(context).colorScheme.primary,
                         borderRadius: BorderRadius.circular(8),

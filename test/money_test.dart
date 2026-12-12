@@ -9,6 +9,17 @@ void main() {
     expect(Money.format(0), '₱0.00');
   });
   test(
+    'summary balances omit zero cents and preserve real fractional money',
+    () {
+      expect(Money.formatBalance(0), '₱0');
+      expect(Money.formatBalance(50000), '₱500');
+      expect(Money.formatBalance(-50000), '−₱500');
+      expect(Money.formatBalance(50050), '₱500.50');
+      expect(Money.formatBalance(50001), '₱500.01');
+      expect(Money.format(50000), '₱500.00');
+    },
+  );
+  test(
     'rejects ambiguous, negative, zero, overprecise and excessive inputs',
     () {
       for (final input in [

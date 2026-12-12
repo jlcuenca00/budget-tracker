@@ -25,6 +25,12 @@ abstract final class Money {
     return amount;
   }
 
+  /// Summary balances omit .00, but never hide meaningful centavos.
+  static String formatBalance(int minor) {
+    final value = format(minor);
+    return minor % 100 == 0 ? value.substring(0, value.length - 3) : value;
+  }
+
   static String format(int minor) {
     final absolute = minor.abs();
     final whole = (absolute ~/ 100).toString().replaceAllMapped(

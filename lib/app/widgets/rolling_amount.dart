@@ -52,8 +52,8 @@ class _RollingAmountState extends State<RollingAmount>
 
   @override
   Widget build(BuildContext context) {
-    final current = Money.format(widget.amount);
-    final previous = Money.format(_previous).padLeft(current.length);
+    final current = Money.formatBalance(widget.amount);
+    final previous = Money.formatBalance(_previous).padLeft(current.length);
     final offset = previous.length - current.length;
     const style = AppTypography.pillValue;
     final painter = TextPainter(

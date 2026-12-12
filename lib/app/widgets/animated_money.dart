@@ -12,7 +12,7 @@ class AnimatedMoney extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = Money.format(amount);
+    final label = Money.formatBalance(amount);
     final text = Text(label, key: ValueKey(amount), style: style);
     return Semantics(
       label: label,

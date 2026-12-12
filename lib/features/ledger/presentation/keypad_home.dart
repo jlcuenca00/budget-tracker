@@ -490,7 +490,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Widget _receipt() => Padding(
-    padding: const EdgeInsets.only(right: 24),
+    padding: EdgeInsets.zero,
     child: Align(
       alignment: Alignment.centerRight,
       child: ValueListenableBuilder<bool>(
@@ -908,29 +908,44 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           ),
                                         ),
                                         const SizedBox(width: 12),
-                                        EntryIndicators(
-                                          key: const ValueKey(
-                                            'entry-indicators',
-                                          ),
-                                          visible: _input.text != '0',
-                                          child: scale > 1.2
-                                              ? Column(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.center,
-                                                  children: [
-                                                    tagControl,
-                                                    walletControl,
-                                                  ],
-                                                )
-                                              : Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    walletControl,
-                                                    const SizedBox(width: 8),
-                                                    tagControl,
-                                                  ],
+                                        ValueListenableBuilder<bool>(
+                                          valueListenable: _recoveryVisible,
+                                          builder: (_, recovering, _) => Stack(
+                                            alignment: Alignment.centerRight,
+                                            children: [
+                                              EntryIndicators(
+                                                key: const ValueKey(
+                                                  'entry-indicators',
                                                 ),
+                                                visible:
+                                                    !recovering &&
+                                                    _committedInput == null &&
+                                                    _input.text != '0',
+                                                child: scale > 1.2
+                                                    ? Column(
+                                                        mainAxisAlignment:
+                                                            MainAxisAlignment
+                                                                .center,
+                                                        children: [
+                                                          tagControl,
+                                                          walletControl,
+                                                        ],
+                                                      )
+                                                    : Row(
+                                                        mainAxisSize:
+                                                            MainAxisSize.min,
+                                                        children: [
+                                                          walletControl,
+                                                          const SizedBox(
+                                                            width: 8,
+                                                          ),
+                                                          tagControl,
+                                                        ],
+                                                      ),
+                                              ),
+                                              _receipt(),
+                                            ],
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -965,13 +980,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                   ),
                                 ),
                               ),
-                            ),
-                            Positioned(
-                              top: 24 + 68 * math.min(scale, 1.8) + 8,
-                              left: 0,
-                              right: 0,
-                              height: 48,
-                              child: _receipt(),
                             ),
                             Positioned.fill(
                               key: const ValueKey('top-save-effect'),

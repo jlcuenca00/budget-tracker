@@ -346,3 +346,11 @@ Align the smaller signed currency prefix on the digits' alphabetic baseline, rep
 The user asked why Edit/Undo moved upward: D078 deliberately placed their fixed band below the pill to avoid overlap when the amount began using the entire panel as its center reference. Their position is left unchanged in this patch; no further relocation was requested explicitly.
 
 Validation: standalone Dart checks passed across positive/negative sample amounts and burst formatting, including real cents. Formatting and whitespace checks passed. Added default-effect/label cases and a currency-vs-number baseline regression assertion. Widget execution and phone appearance remain unverified under D071.
+
+## D084 · Optional balance decimals and lower recovery actions · 2026-12-13
+
+Add Money.formatBalance for summary display: omit .00 only when the integer-centavo amount has no fractional remainder. Preserve actual fractional balances exactly, including when existing centavos remain while the next draft is a whole amount. Apply it to the live mode pill, animated overview summaries, wallet balances and insight totals. Keep main keypad decimal input, burst-label rules, fixed transaction-detail formatting and persisted integer money unchanged. Do not round or silently hide real centavos.
+
+Move Edit/Undo from D078's above-amount band into the existing lower-right action area below the value. Share that stable area with tag/wallet controls: recovery actions appear after acknowledgement; draft controls return when typing resumes (or after recovery expires with an unfinished preset draft). Keep both groups mounted with their existing fade/slide and pointer/semantics gating, avoid adding footer height, and retain absolute whole-panel centering for the value. This explicitly corrects the relocation the user flagged. Settings are not changed in this patch; their content and styling remain a discussion item.
+
+Validation: standalone Dart checks passed for whole, fractional, zero and negative summary display and unchanged transaction formatting. Formatting/whitespace checks passed. Added summary-format and below-value recovery geometry regression assertions. Flutter widget/device execution remains unverified under D071; verify short-screen action spacing and recovery/control transitions on the phone.

@@ -592,8 +592,8 @@ void main() {
       await amount(100000, false);
       await amount(85000, false);
       await tester.pumpAndSettle();
-      expect(find.text('₱850.00'), findsOneWidget);
-      expect(find.text('₱1,000.00'), findsNothing);
+      expect(find.text('₱850'), findsOneWidget);
+      expect(find.text('₱1,000'), findsNothing);
       await amount(-12345, true);
       await tester.pump();
       expect(find.text('−₱123.45'), findsOneWidget);

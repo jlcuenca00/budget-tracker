@@ -25,7 +25,7 @@ class ModeSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = income ? 'Overall balance' : 'Spent today';
     return Semantics(
-      label: '$label ${Money.format(amount)}',
+      label: '$label ${Money.formatBalance(amount)}',
       button: onTap != null,
       onTap: onTap,
       excludeSemantics: true,

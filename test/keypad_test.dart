@@ -110,6 +110,12 @@ void main() {
       expect(find.text('Save'), findsNothing);
       expect(find.byTooltip('Edit last entry'), findsOneWidget);
       expect(find.byTooltip('Undo'), findsOneWidget);
+      expect(
+        tester.getRect(find.byKey(const ValueKey('entry-recovery'))).top,
+        greaterThan(
+          tester.getRect(find.byKey(const ValueKey('keypad-amount'))).bottom,
+        ),
+      );
       expect(find.byTooltip('Save expense'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
