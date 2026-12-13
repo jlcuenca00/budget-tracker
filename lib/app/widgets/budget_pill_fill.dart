@@ -169,10 +169,9 @@ class _FillPainter extends CustomPainter {
     }
     if (marker() > 0) {
       _mark.color = color.withValues(alpha: .42 * marker().clamp(0.0, 1.0));
-      final x = (size.width * saved()).clamp(
-        1.0,
-        math.max(1.0, size.width - 1),
-      );
+      final x = (size.width * saved())
+          .clamp(1.0, math.max(1.0, size.width - 1))
+          .toDouble();
       for (var y = 6.0; y < size.height - 4; y += 9) {
         canvas.drawLine(
           Offset(x, y),
