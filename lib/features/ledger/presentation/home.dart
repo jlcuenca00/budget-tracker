@@ -229,7 +229,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   top: 0,
                   left: 0,
                   right: 0,
-                  height: 12,
+                  height: 32,
                   child: IgnorePointer(
                     child: ExcludeSemantics(
                       child: DecoratedBox(
@@ -238,8 +238,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
+                            stops: const [0, 0.25, 0.5, 0.75, 1],
                             colors: [
                               panelColor,
+                              panelColor.withValues(alpha: 0.844),
+                              panelColor.withValues(alpha: 0.5),
+                              panelColor.withValues(alpha: 0.156),
                               panelColor.withValues(alpha: 0),
                             ],
                           ),
@@ -252,7 +256,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   bottom: 0,
                   left: 0,
                   right: 0,
-                  height: 12,
+                  height: 32,
                   child: IgnorePointer(
                     child: ExcludeSemantics(
                       child: DecoratedBox(
@@ -261,8 +265,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           gradient: LinearGradient(
                             begin: Alignment.bottomCenter,
                             end: Alignment.topCenter,
+                            stops: const [0, 0.25, 0.5, 0.75, 1],
                             colors: [
                               panelColor,
+                              panelColor.withValues(alpha: 0.844),
+                              panelColor.withValues(alpha: 0.5),
+                              panelColor.withValues(alpha: 0.156),
                               panelColor.withValues(alpha: 0),
                             ],
                           ),

@@ -80,6 +80,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('finance-sheet')), findsNothing);
       await open();
+      final insightTile = tester.widget<ListTile>(
+        find
+            .ancestor(
+              of: find.text('Insights').last,
+              matching: find.byType(ListTile),
+            )
+            .first,
+      );
+      expect(insightTile.trailing, isNull);
       await tester.tap(find.text('Insights').last);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('insights-sheet')), findsOneWidget);

@@ -644,7 +644,7 @@ void main() {
       for (final side in ['top', 'bottom']) {
         final finder = find.byKey(ValueKey('recent-fade-$side'));
         final rect = tester.getRect(finder);
-        expect(rect.height, 12);
+        expect(rect.height, 32);
         expect(
           side == 'top' ? rect.top : rect.bottom,
           closeTo(side == 'top' ? list.top : list.bottom, 0.01),

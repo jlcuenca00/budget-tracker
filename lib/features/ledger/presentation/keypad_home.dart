@@ -328,7 +328,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
               leading: const Icon(Icons.bar_chart_rounded),
               title: const Text('Insights'),
               subtitle: const Text('Explore income and spending'),
-              trailing: const Icon(Icons.chevron_right),
               onTap: widget.onOpenInsights == null
                   ? null
                   : widget.onOpenInsights,
