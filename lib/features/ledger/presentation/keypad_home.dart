@@ -99,6 +99,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     EntryKind kind,
     String? wallet,
     String? category,
+    String? destination,
     String? committed,
     int? floor,
     String? error,
@@ -137,6 +138,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       kind: _kind,
       wallet: _wallet,
       category: _category,
+      destination: _destination,
       committed: _committedInput,
       floor: _previewFloor,
       error: _error,
@@ -190,6 +192,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _kind = draft.kind;
       _wallet = draft.wallet;
       _category = draft.category;
+      _destination = draft.destination;
       _committedInput = draft.committed;
       _previewFloor = draft.floor;
       _error = draft.error;
@@ -303,7 +306,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     setState(() {
       _lastId = id;
       _lastLabel =
-          '${kind == EntryKind.income ? 'Income' : 'Expense'} ${Money.format(amount)} · $wallet';
+          '${kind.name[0].toUpperCase()}${kind.name.substring(1)} ${Money.format(amount)} · $wallet';
     });
     if (!_confirmReleaseDone) {
       _pendingCelebration = (amount, kind);
@@ -385,8 +388,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       return;
     }
     final amount = _input.minor!;
-    final previewAfterSave =
-        (_kind == EntryKind.income ? _balance : _today) + amount;
+    final previewAfterSave = _kind == EntryKind.transfer
+        ? _balance
+        : (_kind == EntryKind.income ? _balance : _today) + amount;
     final wallet =
         widget.data.activeWallets.where((w) => w.id == _wallet).firstOrNull ??
         widget.data.activeWallets.firstOrNull;
@@ -403,7 +407,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             .where((c) => c.id == _category)
             .firstOrNull
             ?.name ??
-        (kind == EntryKind.expense ? 'Expense' : 'Income');
+        (kind == EntryKind.expense
+            ? 'Expense'
+            : kind == EntryKind.income
+            ? 'Income'
+            : 'Transfer');
     setState(() {
       _saving = true;
       _error = null;
@@ -415,12 +423,19 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             EntryDraft(
               kind: kind,
               walletId: wallet.id,
+              destinationId: kind == EntryKind.transfer ? _destination : null,
               amount: amount,
               title: title,
               occurredAt: DateTime.now(),
-              items: [
-                SplitItem(name: title, amount: amount, categoryId: _category),
-              ],
+              items: kind == EntryKind.transfer
+                  ? const []
+                  : [
+                      SplitItem(
+                        name: title,
+                        amount: amount,
+                        categoryId: _category,
+                      ),
+                    ],
             ),
           );
       if (!mounted) {
@@ -602,11 +617,14 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final box = _typeAnchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final data = widget.data;
-    final wallets = data.wallets
-        .where(
-          (w) => w.archived == 0 || w.id == _wallet || w.id == _destination,
-        )
-        .toList();
+    final wallets = _editing == null
+        ? data.activeWallets
+        : data.wallets
+              .where(
+                (w) =>
+                    w.archived == 0 || w.id == _wallet || w.id == _destination,
+              )
+              .toList();
     setState(() => _typeOpen = true);
     try {
       await showEntryTypeOverlay(
@@ -617,7 +635,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             .primaryContainer,
         kind: _kind,
         wallets: wallets,
-        sourceId: _wallet,
+        sourceId: _wallet ?? wallets.firstOrNull?.id,
         destinationId: _destination,
         onKind: (kind) {
           if (mounted)
@@ -625,10 +643,14 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
               _kind = kind;
               _category = null;
               _categoryChanged = true;
+              _previewFloor = null;
             });
         },
         onSource: (id) {
-          if (mounted) setState(() => _wallet = id);
+          if (!mounted) return;
+          setState(() => _wallet = id);
+          if (_editing == null)
+            _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
         },
         onDestination: (id) {
           if (mounted) setState(() => _destination = id);
@@ -660,7 +682,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         context: _walletAnchor.currentContext ?? context,
         anchor: anchor,
         wallets: wallets,
-        selectedId: _wallet,
+        selectedId: _wallet ?? wallets.firstOrNull?.id,
         title: _kind == EntryKind.transfer ? 'From wallet' : 'Wallet',
         accent: Theme.of(_walletAnchor.currentContext ?? context)
             .colorScheme
@@ -791,7 +813,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final emptyAmount = _committedInput != null || _input.text == '0';
     final prefs =
         ref.watch(preferencesProvider).asData?.value ?? const AppPreferences();
-    final presets = income || _editing != null
+    final presets = _kind != EntryKind.expense || _editing != null
         ? const <QuickExpensePreset>[]
         : ref.watch(presetsProvider).asData?.value ??
               const <QuickExpensePreset>[];
@@ -857,8 +879,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final panel = dark ? const Color(0xFF39312C) : const Color(0xFFF9F2E9);
     final keypadColor = scheme.surface;
     final summaryColor = scheme.primaryContainer;
-    final currentTotal = income ? _balance : _today;
-    final projectedAmount = _saving && !_savingPreset
+    final currentTotal = _kind == EntryKind.expense ? _today : _balance;
+    final projectedAmount = _kind == EntryKind.transfer
+        ? currentTotal
+        : _saving && !_savingPreset
         ? (_previewFloor ?? currentTotal)
         : _committedInput != null
         ? math.max(currentTotal, _previewFloor ?? currentTotal)
@@ -876,7 +900,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         mainAxisSize: MainAxisSize.min,
         spacing: 8,
         children: [
-          if (!income && _editing == null && presets.isEmpty)
+          if (_kind == EntryKind.expense && _editing == null && presets.isEmpty)
             SizedBox.square(
               dimension: 64 * math.min(scale, 1.8),
               child: IconButton.filled(
@@ -917,7 +941,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           dimension: 64 * math.min(scale, 1.8),
           child: IconButton.filled(
             key: const ValueKey('wallet-selector'),
-            tooltip: _editing != null && _kind == EntryKind.transfer
+            tooltip: _kind == EntryKind.transfer
                 ? 'From wallet: $walletName'
                 : 'Choose wallet: $walletName',
             style: IconButton.styleFrom(
@@ -1032,34 +1056,34 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                               : _editing != null
                                               ? _cancelEditing
                                               : _openFinance,
-                                          income: income,
+                                          income: _kind != EntryKind.expense,
                                           amount: projectedAmount,
                                           color: summaryColor,
                                           height: 68 * math.min(scale, 1.8),
                                         ),
                                       ),
-                                      if (_editing == null)
-                                        IconButton(
+                                      const SizedBox(width: 8),
+                                      SizedBox.square(
+                                        key: _typeAnchor,
+                                        dimension: 64 * math.min(scale, 1.8),
+                                        child: IconButton.filled(
                                           key: const ValueKey(
-                                            'toggle-entry-mode',
+                                            'keypad-edit-type',
                                           ),
-                                          tooltip: income
-                                              ? 'Switch to expenses'
-                                              : 'Switch to income',
-                                          onPressed: busy
-                                              ? null
-                                              : () => setState(() {
-                                                  _kind = income
-                                                      ? EntryKind.expense
-                                                      : EntryKind.income;
-                                                  _category = null;
-                                                  _previewFloor = null;
-                                                }),
-                                          icon: const Icon(
-                                            Icons.swap_vert,
-                                            size: 28,
+                                          tooltip:
+                                              'Type: ${_kind.name[0].toUpperCase()}${_kind.name.substring(1)}',
+                                          style: IconButton.styleFrom(
+                                            backgroundColor: accent,
+                                            foregroundColor: scheme.onSurface,
+                                            shape: const CircleBorder(),
+                                          ),
+                                          onPressed: _pickType,
+                                          icon: TransactionTypeSymbol(
+                                            kind: _kind,
+                                            color: scheme.onSurface,
                                           ),
                                         ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -1153,44 +1177,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             animation: _history,
                                             child: _editing == null
                                                 ? presetStrip(scale)
-                                                : Align(
-                                                    alignment:
-                                                        Alignment.centerLeft,
-                                                    child: SizedBox.square(
-                                                      key: _typeAnchor,
-                                                      dimension:
-                                                          64 *
-                                                          math.min(scale, 1.8),
-                                                      child: IconButton.filled(
-                                                        key: const ValueKey(
-                                                          'keypad-edit-type',
-                                                        ),
-                                                        tooltip:
-                                                            'Type: ${_kind.name[0].toUpperCase()}${_kind.name.substring(1)}',
-                                                        style: IconButton.styleFrom(
-                                                          backgroundColor:
-                                                              accent,
-                                                          foregroundColor:
-                                                              scheme.onSurface,
-                                                          shape:
-                                                              const CircleBorder(),
-                                                        ),
-                                                        onPressed: _pickType,
-                                                        icon: Text(
-                                                          entryTypeSymbol(
-                                                            _kind,
-                                                          ),
-                                                          style: TextStyle(
-                                                            color: scheme
-                                                                .onSurface,
-                                                            fontSize: 28,
-                                                            fontWeight:
-                                                                FontWeight.w700,
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ),
+                                                : const SizedBox.shrink(),
                                             builder: (_, child) => Visibility(
                                               visible: _history.value == 0,
                                               maintainState: true,
@@ -1378,8 +1365,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                     _committedInput != null ||
                                                     _input.minor == null ||
                                                     activeId == null ||
-                                                    (_editing != null &&
-                                                        _kind ==
+                                                    (_kind ==
                                                             EntryKind
                                                                 .transfer &&
                                                         (_destination == null ||
@@ -1492,7 +1478,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                     color: surface!,
                     entry: child!,
                     history: history,
-                    trailingPreview: income || _editing != null
+                    trailingPreview:
+                        _kind != EntryKind.expense || _editing != null
                         ? null
                         : SizedBox(
                             height: shortcutHeight(scale),

@@ -125,7 +125,7 @@ void main() {
         '5',
       );
       expect(find.text('₱155.00'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+      await chooseType(tester, 'income');
       await tester.pumpAndSettle();
       expect(find.text('Overall balance'), findsOneWidget);
       expect(find.byKey(const ValueKey('direct-parking')), findsNothing);
@@ -246,7 +246,7 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         '5',
       );
-      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+      await chooseType(tester, 'income');
       await tester.pumpAndSettle();
       expect(find.byTooltip('Category'), findsOneWidget);
     },
@@ -405,7 +405,7 @@ void main() {
       final brightness = Theme.of(
         tester.element(find.byKey(const ValueKey('key-7'))),
       ).brightness;
-      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+      await chooseType(tester, 'income');
       await tester.pumpAndSettle();
       expect(panel(), beforePanel);
       expect(keyColor(), beforeKey);
@@ -425,7 +425,7 @@ void main() {
             .fontSize,
         80,
       );
-      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+      await chooseType(tester, 'expense');
       await tester.pumpAndSettle();
       expect(panel(), beforePanel);
       expect(keyColor(), beforeKey);
@@ -544,7 +544,7 @@ void main() {
       tester,
     ) async {
       await showDashboard(tester, width: width, scale: 2, reduceMotion: true);
-      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+      await chooseType(tester, 'income');
       await tester.pumpAndSettle();
       expect(find.text('₱850.00'), findsOneWidget);
       await tester.scrollUntilVisible(

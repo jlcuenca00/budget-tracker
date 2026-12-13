@@ -122,7 +122,7 @@ void main() {
       expect(find.byKey(const ValueKey('entry-recovery')), findsNothing);
       expect(find.byTooltip('Save expense'), findsOneWidget);
       expect(find.byTooltip('Choose wallet: Maya'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+      await chooseType(tester, 'income');
       for (final key in ['2', '0']) {
         await tester.tap(find.byKey(ValueKey('key-$key')));
       }

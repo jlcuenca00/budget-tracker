@@ -153,11 +153,58 @@ Future<void> showWalletPickerOverlay({
   },
 );
 
-String entryTypeSymbol(EntryKind kind) => switch (kind) {
-  EntryKind.expense => '−',
-  EntryKind.income => '+',
-  EntryKind.transfer => '=',
-};
+/// Geometric marks share an exact center; no font baseline offsets.
+class TransactionTypeSymbol extends StatelessWidget {
+  const TransactionTypeSymbol({
+    super.key,
+    required this.kind,
+    this.size = 28,
+    this.color,
+  });
+  final EntryKind kind;
+  final double size;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: _TypeSymbolPainter(
+        kind,
+        color ??
+            IconTheme.of(context).color ??
+            Theme.of(context).colorScheme.onSurface,
+      ),
+    ),
+  );
+}
+
+class _TypeSymbolPainter extends CustomPainter {
+  const _TypeSymbolPainter(this.kind, this.color);
+  final EntryKind kind;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = size.shortestSide * .09
+      ..strokeCap = StrokeCap.round;
+    final cx = size.width / 2, cy = size.height / 2;
+    final half = size.shortestSide * .26;
+    if (kind == EntryKind.transfer) {
+      final gap = size.shortestSide * .13;
+      for (final y in [cy - gap, cy + gap])
+        canvas.drawLine(Offset(cx - half, y), Offset(cx + half, y), paint);
+    } else {
+      canvas.drawLine(Offset(cx - half, cy), Offset(cx + half, cy), paint);
+      if (kind == EntryKind.income)
+        canvas.drawLine(Offset(cx, cy - half), Offset(cx, cy + half), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TypeSymbolPainter old) =>
+      old.kind != kind || old.color != color;
+}
 
 Future<void> showEntryTypeOverlay({
   required BuildContext context,
@@ -177,13 +224,9 @@ Future<void> showEntryTypeOverlay({
   panelKey: 'entry-type-panel',
   closeKey: 'close-entry-type',
   closeLabel: 'Close type',
-  sourceBuilder: () => Text(
-    entryTypeSymbol(kind),
-    style: TextStyle(
-      fontSize: 28,
-      fontWeight: FontWeight.w700,
-      color: Theme.of(context).colorScheme.onSurface,
-    ),
+  sourceBuilder: () => TransactionTypeSymbol(
+    kind: kind,
+    color: Theme.of(context).colorScheme.onSurface,
   ),
   contentBuilder: (context, update) {
     final theme = Theme.of(context);
@@ -260,10 +303,8 @@ Future<void> showEntryTypeOverlay({
               ChoiceChip(
                 key: ValueKey('type-${item.name}'),
                 materialTapTargetSize: MaterialTapTargetSize.padded,
-                avatar: Text(
-                  entryTypeSymbol(item),
-                  style: const TextStyle(fontSize: 20),
-                ),
+                showCheckmark: false,
+                avatar: TransactionTypeSymbol(kind: item, size: 20),
                 label: Text(
                   '${item.name[0].toUpperCase()}${item.name.substring(1)}',
                 ),
@@ -395,20 +436,21 @@ Future<void> _showEntryChoiceOverlay({
                             : AppMotion.enter.transform(animation.value);
                         return Transform.rotate(
                           angle: t * math.pi / 2,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Opacity(
-                                opacity: 1 - t,
-                                child:
-                                    sourceBuilder?.call() ??
-                                    Icon(sourceIcon, size: 25),
-                              ),
-                              Opacity(
-                                opacity: t,
-                                child: const Icon(Icons.close, size: 25),
-                              ),
-                            ],
+                          child: SizedBox.square(
+                            dimension: 28,
+                            child: Center(
+                              child: t < .5
+                                  ? Opacity(
+                                      opacity: 1 - t * 2,
+                                      child:
+                                          sourceBuilder?.call() ??
+                                          Icon(sourceIcon, size: 25),
+                                    )
+                                  : Opacity(
+                                      opacity: (t - .5) * 2,
+                                      child: const Icon(Icons.close, size: 25),
+                                    ),
+                            ),
                           ),
                         );
                       },

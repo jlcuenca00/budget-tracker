@@ -42,3 +42,14 @@ Future<void> closeHistory(WidgetTester tester) async {
   );
   await tester.pumpAndSettle();
 }
+
+Future<void> chooseType(WidgetTester tester, String kind) async {
+  await tester.tap(find.byKey(const ValueKey('keypad-edit-type')));
+  await tester.pumpAndSettle();
+  final choice = find.byKey(ValueKey('type-$kind'));
+  await tester.ensureVisible(choice);
+  await tester.tap(choice);
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('close-entry-type')));
+  await tester.pumpAndSettle();
+}

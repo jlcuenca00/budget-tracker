@@ -185,7 +185,7 @@ void main() {
       await tester.drag(preset, const Offset(-100, 0));
       await tester.pumpAndSettle();
       expect(await tester.runAsync(() => db.select(db.entries).get()), isEmpty);
-      await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
+      await chooseType(tester, 'income');
       await tester.pumpAndSettle();
       expect(find.text('Overall balance'), findsOneWidget);
       expect(find.byTooltip('Save income'), findsOneWidget);

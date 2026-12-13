@@ -100,15 +100,34 @@ void main() {
       expect(kind, EntryKind.income);
       expect(find.text('From wallet'), findsNothing);
       expect(find.text('To wallet'), findsNothing);
-      // The rotating close button's source face follows the newly selected kind.
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('close-entry-type')),
-          matching: find.text('+'),
-        ),
-        findsOneWidget,
-      );
+      for (final chip in tester.widgetList<ChoiceChip>(
+        find.byType(ChoiceChip),
+      )) {
+        expect(chip.showCheckmark, isFalse);
+      }
       await tester.tap(find.byKey(const ValueKey('close-entry-type')));
+      for (final step in [20, 40, 40, 40, 40, 40]) {
+        await tester.pump(Duration(milliseconds: step));
+        final close = find.byKey(const ValueKey('close-entry-type'));
+        if (close.evaluate().isEmpty) break;
+        final symbols = find.descendant(
+          of: close,
+          matching: find.byType(TransactionTypeSymbol),
+        );
+        final crosses = find.descendant(
+          of: close,
+          matching: find.byIcon(Icons.close),
+        );
+        expect(
+          symbols.evaluate().length + crosses.evaluate().length,
+          lessThanOrEqualTo(1),
+        );
+        if (symbols.evaluate().isNotEmpty)
+          expect(
+            tester.widget<TransactionTypeSymbol>(symbols).kind,
+            EntryKind.income,
+          );
+      }
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('entry-type-panel')), findsNothing);
       expect(tester.takeException(), isNull);
