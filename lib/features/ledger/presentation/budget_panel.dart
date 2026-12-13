@@ -1,3 +1,6 @@
+import '../../../app/widgets/budget_pill_fill.dart';
+import '../../../core/budget_fill.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -170,7 +173,7 @@ class BudgetPanel extends ConsumerWidget {
                     );
                 }
               },
-              child: const Text('Stop tracking · keep history'),
+              child: const Text('Stop tracking'),
             ),
           ] else ...[
             Padding(
@@ -196,41 +199,6 @@ class BudgetPanel extends ConsumerWidget {
               ),
             ),
           ],
-          if (book.requireValue.plans.any((p) => p.archived))
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: const Text('Past budgets'),
-              children: [
-                for (final past in book.requireValue.plans.reversed.where(
-                  (p) => p.archived,
-                ))
-                  Builder(
-                    builder: (context) {
-                      final p = status(past);
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${_date(context, past.start)} – ${_date(context, past.end)}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              'Spent ${currency.formatBalance(p.spent)} of ${currency.formatBalance(past.amount)}',
-                            ),
-                            Text(
-                              'Remaining ${currency.formatBalance(p.remaining)}',
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-              ],
-            ),
         ],
       ],
     );
@@ -246,7 +214,8 @@ class BudgetOverview extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final currency = CurrencyScope.of(context);
     final p = progress;
-    Widget tile(Widget child) => Container(
+    Widget tile(Widget child, String id) => Container(
+      key: ValueKey(id),
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: colors.surfaceContainerLow,
@@ -270,10 +239,12 @@ class BudgetOverview extends StatelessWidget {
           ),
         ],
       ),
+      'budget-starting-card',
     );
     final days = tile(
       Column(
         crossAxisAlignment: CrossAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             '${p.upcoming ? p.plan.start - p.today : p.daysLeft}',
@@ -285,45 +256,65 @@ class BudgetOverview extends StatelessWidget {
           ),
         ],
       ),
+      'budget-days-card',
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
           key: const ValueKey('budget-spent-card'),
-          padding: const EdgeInsets.all(22),
+          clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: colors.primaryContainer,
             borderRadius: BorderRadius.circular(26),
           ),
-          child: DefaultTextStyle.merge(
-            style: TextStyle(color: colors.onPrimaryContainer),
-            child: Column(
-              children: [
-                if (p.completed || p.upcoming) ...[
-                  Text(p.completed ? 'Period complete' : 'Upcoming budget'),
-                  const SizedBox(height: 12),
-                ],
-                Text(
-                  currency.formatBalance(p.spent),
-                  style: Theme.of(context).textTheme.headlineLarge
-                      ?.copyWith(color: colors.onPrimaryContainer),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: BudgetPillFill(
+                  key: const ValueKey('budget-main-fill'),
+                  values: BudgetFillValues.forAmounts(
+                    allowance: p.plan.amount,
+                    remaining: p.remaining,
+                    draft: 0,
+                  ),
                 ),
-                const Text('Spent'),
-                const SizedBox(height: 20),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  spacing: 20,
-                  runSpacing: 6,
-                  children: [
-                    Text(
-                      '${(p.spent / p.plan.amount * 100).toStringAsFixed(0)}% of budget',
-                    ),
-                    Text('${currency.formatBalance(p.remaining)} left'),
-                  ],
+              ),
+              Padding(
+                padding: const EdgeInsets.all(22),
+                child: DefaultTextStyle.merge(
+                  style: TextStyle(color: colors.onPrimaryContainer),
+                  child: Column(
+                    children: [
+                      if (p.completed || p.upcoming) ...[
+                        Text(
+                          p.completed ? 'Period complete' : 'Upcoming budget',
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      Text(
+                        currency.formatBalance(p.spent),
+                        style: Theme.of(context).textTheme.headlineLarge
+                            ?.copyWith(color: colors.onPrimaryContainer),
+                      ),
+                      const Text('Spent'),
+                      const SizedBox(height: 20),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        spacing: 20,
+                        runSpacing: 6,
+                        children: [
+                          Text(
+                            '${(p.spent / p.plan.amount * 100).toStringAsFixed(0)}% of budget',
+                          ),
+                          Text('${currency.formatBalance(p.remaining)} left'),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
@@ -336,32 +327,18 @@ class BudgetOverview extends StatelessWidget {
                 children: [period, const SizedBox(height: 12), days],
               );
             }
-            return Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 3, child: period),
-                const SizedBox(width: 12),
-                Expanded(flex: 2, child: days),
-              ],
+            return IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 3, child: period),
+                  const SizedBox(width: 12),
+                  Expanded(flex: 2, child: days),
+                ],
+              ),
             );
           },
         ),
-        if (p.active)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 16,
-              runSpacing: 6,
-              children: [
-                Text(p.pillPreview(0).label),
-                Text(
-                  currency.formatBalance(p.pillPreview(0).amount),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ],
-            ),
-          ),
       ],
     );
   }
@@ -387,10 +364,23 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
   late int _start = widget.plan?.start ?? budgetDay(DateTime.now());
   late int _end = widget.plan?.end ?? _start + 6;
   late final String _id = widget.plan?.id ?? const Uuid().v4();
+  final _amountFocus = FocusNode();
   bool _saving = false;
   String? _error;
+  void _focusChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _amountFocus.addListener(_focusChanged);
+  }
+
   @override
   void dispose() {
+    _amountFocus.removeListener(_focusChanged);
+    _amountFocus.dispose();
     _amount.dispose();
     super.dispose();
   }
@@ -492,6 +482,7 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
               child: TextField(
                 key: const ValueKey('budget-amount'),
                 controller: _amount,
+                focusNode: _amountFocus,
                 enabled: !_saving,
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.displayLarge,
@@ -505,7 +496,7 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
                 ],
                 decoration: InputDecoration(
                   filled: false,
-                  hintText: '0',
+                  hintText: _amountFocus.hasFocus ? null : '0',
                   hintStyle: Theme.of(context).textTheme.displayLarge?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),

@@ -7,6 +7,8 @@ import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/budget_repository.dart';
 import 'package:money_tracker/features/ledger/presentation/budget_panel.dart';
 import 'package:money_tracker/features/ledger/domain/budget.dart';
+import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
+import 'package:money_tracker/app/widgets/budget_pill_fill.dart';
 
 void main() {
   testWidgets(
@@ -61,6 +63,13 @@ void main() {
       expect(amountField.decoration!.border, InputBorder.none);
       expect(find.byKey(const ValueKey('budget-date-range')), findsOneWidget);
       expect(find.text('Apply budget'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('budget-amount')));
+      await tester.pump();
+      final focusedAmount = tester.widget<TextField>(
+        find.byKey(const ValueKey('budget-amount')),
+      );
+      expect(focusedAmount.decoration!.hintText, isNull);
+      expect(focusedAmount.controller!.text, isEmpty);
       await tester.enterText(find.byKey(const ValueKey('budget-amount')), '0');
       await tester.ensureVisible(find.byKey(const ValueKey('save-budget')));
       await tester.tap(find.byKey(const ValueKey('save-budget')));
@@ -121,5 +130,87 @@ void main() {
           .trailing,
       isNull,
     );
+  });
+  testWidgets(
+    'overview cards align and hero fills from period remainder only',
+    (tester) async {
+      final day = budgetDay(DateTime(2026, 12, 14));
+      final plan = BudgetPlan(
+        id: 'p',
+        amount: 100000,
+        start: day,
+        end: day + 9,
+        rollover: BudgetRollover.spread,
+      );
+      final progress = BudgetProgress.calculate(plan, [
+        BudgetExpense('expense', 25000, day),
+      ], budgetDate(day));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(
+              child: SizedBox(
+                width: 360,
+                child: BudgetOverview(progress: progress),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('budget-starting-card')))
+            .height,
+        closeTo(
+          tester.getSize(find.byKey(const ValueKey('budget-days-card'))).height,
+          .01,
+        ),
+      );
+      final fill = tester.widget<BudgetPillFill>(
+        find.byKey(const ValueKey('budget-main-fill')),
+      );
+      expect(fill.values.saved, .75);
+      expect(fill.values.preview, .75);
+      expect(fill.values.hasDraft, isFalse);
+      expect(find.text('Left today'), findsNothing);
+      expect(find.text('New daily'), findsNothing);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+  testWidgets('archived budgets stay hidden before a new budget exists', (
+    tester,
+  ) async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final snapshot = await tester.runAsync(
+      () => LedgerRepository(db).watch().first,
+    );
+    final day = budgetDay(DateTime(2026, 12, 14));
+    final archived = BudgetPlan(
+      id: 'old',
+      amount: 10000,
+      start: day - 10,
+      end: day - 1,
+      rollover: BudgetRollover.spread,
+      archived: true,
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          budgetProvider.overrideWith(
+            (ref) => Stream.value(BudgetBook([archived])),
+          ),
+          ledgerProvider.overrideWith((ref) => Stream.value(snapshot!)),
+        ],
+        child: const MaterialApp(home: Scaffold(body: BudgetPanel())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No budget yet'), findsOneWidget);
+    expect(find.text('Past budgets'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }

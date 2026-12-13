@@ -178,13 +178,15 @@ class _FillPainter extends CustomPainter {
           .toDouble();
       const spacing = 8.0;
       final shift = quiet ? 0.0 : (phase() * spacing * 3) % spacing;
+      double markerX(double y) =>
+          x +
+          (quiet
+              ? 0.0
+              : math.sin(y / 30 * math.pi * 2 + phase() * math.pi * 2) * 1.25);
       for (var y = -spacing + shift; y < size.height + spacing; y += spacing) {
-        final sway = quiet
-            ? 0.0
-            : math.sin(y / 30 * math.pi * 2 + phase() * math.pi * 2) * 1.25;
         canvas.drawLine(
-          Offset(x + sway - 2.5, y),
-          Offset(x + sway + 2.5, y),
+          Offset(markerX(y - 2.5), y - 2.5),
+          Offset(markerX(y + 2.5), y + 2.5),
           _mark,
         );
       }
