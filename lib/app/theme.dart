@@ -1,36 +1,48 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/app_palette.dart';
 import 'motion.dart';
 import 'typography.dart';
 
-abstract final class AppColors {
-  static const background = Color(0xFFFAF7F2);
-  static const ink = Color(0xFF29241F);
-  static const muted = Color(0xFF6F655B);
-  static const primary = Color(0xFFA8473A);
-  static const green = Color(0xFF28654B);
-  static const pale = Color(0xFFE1EDE3);
-  static const peach = Color(0xFFF3E3DD);
-  static const lavender = Color(0xFFE9E1F5);
-  static const border = Color(0xFFE5DCD2);
-  static const expense = Color(0xFF9B3F29);
+/// Shared surfaces stay neutral; only financial actions use semantic accents.
+ColorScheme appColorScheme({bool dark = false}) {
+  final p = dark ? AppPalette.dark : AppPalette.light;
+  return ColorScheme.fromSeed(
+    seedColor: Color(p.brand),
+    brightness: dark ? Brightness.dark : Brightness.light,
+  ).copyWith(
+    primary: Color(p.brand),
+    onPrimary: Color(p.onBrand),
+    primaryContainer: Color(p.brandTint),
+    onPrimaryContainer: Color(p.onBrandTint),
+    secondary: Color(p.brand),
+    onSecondary: Color(p.onBrand),
+    secondaryContainer: Color(p.brandTint),
+    onSecondaryContainer: Color(p.onBrandTint),
+    tertiary: Color(p.transfer),
+    onTertiary: dark ? const Color(0xFF211F28) : Colors.white,
+    tertiaryContainer: Color(p.transferTint),
+    onTertiaryContainer: Color(p.ink),
+    error: Color(p.expense),
+    onError: dark ? const Color(0xFF3B1515) : Colors.white,
+    errorContainer: Color(p.expenseTint),
+    onErrorContainer: Color(p.ink),
+    surface: Color(p.panel),
+    onSurface: Color(p.ink),
+    onSurfaceVariant: Color(p.muted),
+    surfaceContainerLowest: Color(p.canvas),
+    surfaceContainerLow: Color(p.layer),
+    surfaceContainer: Color(p.layer),
+    surfaceContainerHigh: Color(p.layer),
+    surfaceContainerHighest: Color(p.layer),
+    surfaceTint: Color(p.brand),
+    outline: Color(p.muted),
+    outlineVariant: Color(p.layer),
+  );
 }
 
 ThemeData buildTheme({bool dark = false}) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.primary,
-    brightness: dark ? Brightness.dark : Brightness.light,
-    primary: dark ? const Color(0xFFFFA799) : AppColors.primary,
-    onPrimary: dark ? const Color(0xFF3A1D0B) : Colors.white,
-    surface: dark ? const Color(0xFF292522) : AppColors.background,
-    onSurface: dark ? const Color(0xFFF1EEE8) : AppColors.ink,
-    secondaryContainer: dark ? const Color(0xFF2E4238) : AppColors.pale,
-    onSecondaryContainer: dark ? const Color(0xFFDDECB3) : AppColors.ink,
-    tertiaryContainer: dark ? const Color(0xFF49332D) : AppColors.peach,
-    onTertiaryContainer: dark ? const Color(0xFFFFD9C5) : AppColors.ink,
-    primaryContainer: dark ? const Color(0xFF373448) : AppColors.lavender,
-    onPrimaryContainer: dark ? const Color(0xFFEAE1FA) : AppColors.ink,
-  );
+  final scheme = appColorScheme(dark: dark);
   final textTheme = AppTypography.theme(scheme.onSurface);
   return ThemeData(
     useMaterial3: true,

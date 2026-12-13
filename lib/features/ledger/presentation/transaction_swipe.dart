@@ -151,12 +151,8 @@ class _TransactionSwipeState extends State<TransactionSwipe>
     return _ActionFill(
       edit: edit,
       progress: Curves.fastOutSlowIn.transform(_reveal.value),
-      base: edit ? colors.secondaryContainer : colors.errorContainer,
-      active: edit
-          ? (colors.brightness == Brightness.dark
-                ? const Color(0xFF93CBAA)
-                : const Color(0xFF28654B))
-          : colors.error,
+      base: edit ? colors.primaryContainer : colors.errorContainer,
+      active: edit ? colors.primary : colors.error,
       horizontalOffset: horizontalOffset,
     );
   }
@@ -179,9 +175,9 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                   'swipe-${edit ? 'edit' : 'delete'}-icon-${widget.id}',
                 ),
                 color: _drag.value.$3
-                    ? (edit ? colors.onSecondary : colors.onError)
+                    ? (edit ? colors.onPrimary : colors.onError)
                     : (edit
-                          ? colors.onSecondaryContainer
+                          ? colors.onPrimaryContainer
                           : colors.onErrorContainer),
               ),
             ),

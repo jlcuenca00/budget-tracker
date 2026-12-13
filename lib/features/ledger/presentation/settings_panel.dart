@@ -38,11 +38,7 @@ class SettingsPanel extends ConsumerWidget {
               ),
             ),
             Material(
-              color: Color.lerp(
-                Theme.of(context).colorScheme.surface,
-                Theme.of(context).colorScheme.onSurface,
-                .045,
-              ),
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
               borderRadius: BorderRadius.circular(24),
               clipBehavior: Clip.antiAlias,
               child: Padding(

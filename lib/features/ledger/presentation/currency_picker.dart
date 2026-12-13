@@ -12,9 +12,7 @@ Future<void> showCurrencyPicker(BuildContext context) =>
       useSafeArea: true,
       showDragHandle: true,
       sheetAnimationStyle: AppMotion.overlay(context, sheet: true),
-      backgroundColor: Theme.of(context).brightness == Brightness.dark
-          ? const Color(0xFF39312C)
-          : const Color(0xFFF9F2E9),
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),

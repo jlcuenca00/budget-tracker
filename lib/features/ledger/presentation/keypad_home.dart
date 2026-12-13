@@ -1,3 +1,5 @@
+import '../../../app/theme.dart';
+import '../../../core/app_palette.dart';
 import '../../../app/currency_scope.dart';
 
 import 'dart:async';
@@ -817,33 +819,31 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final brightness = Theme.of(context).brightness;
     final scheme = _modeSchemes.putIfAbsent((_kind, brightness), () {
       final dark = brightness == Brightness.dark;
-      final accent = income
-          ? (dark ? const Color(0xFF90D5AF) : const Color(0xFF28654B))
-          : (dark ? const Color(0xFFFFA799) : const Color(0xFFA8473A));
-      final tint = income
-          ? (dark ? const Color(0xFF304137) : const Color(0xFFE1EDE3))
-          : (dark ? const Color(0xFF493734) : const Color(0xFFF3E3DD));
-      return ColorScheme.fromSeed(
-        seedColor: accent,
-        brightness: brightness,
-      ).copyWith(
+      final palette = dark ? AppPalette.dark : AppPalette.light;
+      final transfer = _kind == EntryKind.transfer;
+      final accent = Color(
+        transfer
+            ? palette.transfer
+            : income
+            ? palette.income
+            : palette.expense,
+      );
+      final tint = Color(
+        transfer
+            ? palette.transferTint
+            : income
+            ? palette.incomeTint
+            : palette.expenseTint,
+      );
+      return appColorScheme(dark: dark).copyWith(
         primary: accent,
+        secondary: Color(palette.brand),
+        onPrimary: dark ? const Color(0xFF211F28) : Colors.white,
         primaryContainer: tint,
         secondaryContainer: tint,
-        onPrimaryContainer: dark
-            ? const Color(0xFFF2EAE3)
-            : const Color(0xFF332C27),
-        onSecondaryContainer: dark
-            ? const Color(0xFFF2EAE3)
-            : const Color(0xFF332C27),
-        surface: dark ? const Color(0xFF23201E) : const Color(0xFFE9DED1),
-        surfaceContainerLow: dark
-            ? const Color(0xFF302B28)
-            : const Color(0xFFEFE8DF),
-        surfaceContainerHighest: dark
-            ? const Color(0xFF3A3430)
-            : const Color(0xFFE8DFD4),
-        onSurface: dark ? const Color(0xFFF2EAE3) : const Color(0xFF332C27),
+        onPrimaryContainer: Color(palette.ink),
+        onSecondaryContainer: Color(palette.ink),
+        surface: Color(palette.canvas),
       );
     });
     final dark = scheme.brightness == Brightness.dark;
@@ -914,7 +914,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _today = today;
     }
     final accent = scheme.primaryContainer;
-    final panel = dark ? const Color(0xFF39312C) : const Color(0xFFF9F2E9);
+    final panel = Color((dark ? AppPalette.dark : AppPalette.light).panel);
     final keypadColor = scheme.surface;
     final summaryColor = scheme.primaryContainer;
     final currentTotal = _kind == EntryKind.expense ? _today : _balance;

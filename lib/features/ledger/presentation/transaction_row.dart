@@ -1,3 +1,4 @@
+import '../../../core/app_palette.dart';
 import '../../../app/currency_scope.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -54,9 +55,9 @@ class TransactionRow extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final surface = panel;
     final amountColor = e.kind == 'income'
-        ? (dark ? const Color(0xFF9CCFB0) : const Color(0xFF28654B))
+        ? Color((dark ? AppPalette.dark : AppPalette.light).income)
         : e.kind == 'expense'
-        ? (dark ? const Color(0xFFE8A398) : const Color(0xFF9B493F))
+        ? Color((dark ? AppPalette.dark : AppPalette.light).expense)
         : colors.onSurface;
     return TransactionSwipe(
       id: e.id,

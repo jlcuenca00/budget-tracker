@@ -57,10 +57,7 @@ class _TopPanelState extends State<_TopPanel> {
         final topInset = MediaQuery.viewPaddingOf(context).top;
         final height = topInset + (constraints.maxHeight - topInset) * 0.78;
         final panelColor =
-            widget.color ??
-            (Theme.of(context).brightness == Brightness.dark
-                ? const Color(0xFF39312C)
-                : const Color(0xFFF9F2E9));
+            widget.color ?? Theme.of(context).colorScheme.surface;
         final darkPanel =
             ThemeData.estimateBrightnessForColor(panelColor) == Brightness.dark;
         final content = AnnotatedRegion<SystemUiOverlayStyle>(

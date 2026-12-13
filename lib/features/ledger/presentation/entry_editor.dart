@@ -1,3 +1,4 @@
+import '../../../core/app_palette.dart';
 import '../../../app/currency_scope.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -333,9 +334,9 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     final colors = Theme.of(context).colorScheme;
     final dark = colors.brightness == Brightness.dark;
     final amountColor = _kind == EntryKind.expense
-        ? (dark ? const Color(0xFFE8A398) : const Color(0xFF9B493F))
+        ? Color((dark ? AppPalette.dark : AppPalette.light).expense)
         : _kind == EntryKind.income
-        ? (dark ? const Color(0xFF9CCFB0) : const Color(0xFF28654B))
+        ? Color((dark ? AppPalette.dark : AppPalette.light).income)
         : colors.onSurface;
     return PopScope(
       canPop: !_saving && !_dirty,

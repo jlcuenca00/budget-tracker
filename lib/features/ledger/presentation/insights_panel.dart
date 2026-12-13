@@ -1,3 +1,4 @@
+import '../../../core/app_palette.dart';
 import '../../../app/currency_scope.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -146,12 +147,22 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
               _TotalCard(
                 label: 'Income',
                 total: stats.totalIncome,
-                background: colors.primaryContainer,
+                background: Color(
+                  (colors.brightness == Brightness.dark
+                          ? AppPalette.dark
+                          : AppPalette.light)
+                      .incomeTint,
+                ),
               ),
               _TotalCard(
                 label: 'Expenses',
                 total: stats.totalExpense,
-                background: colors.tertiaryContainer,
+                background: Color(
+                  (colors.brightness == Brightness.dark
+                          ? AppPalette.dark
+                          : AppPalette.light)
+                      .expenseTint,
+                ),
               ),
             ];
             if (constraints.maxWidth < 300 ||
