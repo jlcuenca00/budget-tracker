@@ -12,6 +12,16 @@ class EntryEditPlan {
   final int? originalAmount;
   final String? originalTitle;
   final List<SplitItem> originalItems;
+
+  /// Storage needs a title, but the editor need not echo its generic type.
+  String get initialNote {
+    final title = originalTitle;
+    if (title == null ||
+        EntryKind.values.any((kind) => kind.name == title.trim().toLowerCase()))
+      return '';
+    return title;
+  }
+
   bool get hasBreakdown =>
       originalItems.length > 1 ||
       (originalItems.length == 1 && originalItems.single.name != originalTitle);
@@ -38,7 +48,11 @@ class EntryEditPlan {
     String? categoryId,
     required bool categoryChanged,
   }) {
-    final name = title.trim().isEmpty ? kind.name : title.trim();
+    final keepDefault =
+        kind == originalKind && originalTitle != null && initialNote.isEmpty;
+    final name = title.trim().isEmpty
+        ? (keepDefault ? originalTitle! : kind.name)
+        : title.trim();
     final preserve =
         hasBreakdown &&
         !replacesBreakdown(

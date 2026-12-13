@@ -77,4 +77,30 @@ void main() {
       throwsArgumentError,
     );
   });
+  test('type defaults stay out of notes without rewriting stored labels', () {
+    for (final kind in EntryKind.values) {
+      final label = '${kind.name[0].toUpperCase()}${kind.name.substring(1)}';
+      final plan = EntryEditPlan(
+        originalKind: kind,
+        originalAmount: 500,
+        originalTitle: label,
+      );
+      expect(plan.initialNote, '');
+      final draft = plan.draft(
+        kind: kind,
+        walletId: 'cash',
+        destinationId: 'maya',
+        amount: 500,
+        title: '',
+        date: DateTime(2026),
+        categoryChanged: true,
+      );
+      expect(draft.title, label);
+    }
+    final custom = EntryEditPlan(
+      originalKind: EntryKind.expense,
+      originalTitle: 'Bus fare',
+    );
+    expect(custom.initialNote, 'Bus fare');
+  });
 }

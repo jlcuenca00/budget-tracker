@@ -89,7 +89,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     );
     if (e != null) {
       _kind = EntryKind.values.byName(e.kind);
-      _title.text = e.title;
+      _title.text = _plan.initialNote;
       _amount.text = e.amount % 100 == 0
           ? '${e.amount ~/ 100}'
           : '${e.amount ~/ 100}.${(e.amount % 100).toString().padLeft(2, '0')}';
