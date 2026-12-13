@@ -51,15 +51,12 @@ class TransactionRow extends StatelessWidget {
         '${date.day} ${months[date.month - 1]}${date.year == DateTime.now().year ? '' : ' ${date.year}'}';
     final panel = TransactionSwipeSurface.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final tint = e.kind == 'income'
-        ? const Color(0xFF4D9D73)
+    final surface = panel;
+    final amountColor = e.kind == 'income'
+        ? (dark ? const Color(0xFF9CCFB0) : const Color(0xFF28654B))
         : e.kind == 'expense'
-        ? const Color(0xFFC46C62)
-        : colors.onSurfaceVariant;
-    final surface = Color.alphaBlend(
-      tint.withValues(alpha: dark ? 0.17 : 0.12),
-      panel,
-    );
+        ? (dark ? const Color(0xFFE8A398) : const Color(0xFF9B493F))
+        : colors.onSurface;
     return TransactionSwipe(
       id: e.id,
       surfaceColor: surface,
@@ -106,7 +103,7 @@ class TransactionRow extends StatelessWidget {
                       fontSize: 28,
                       height: 1.15,
                       fontWeight: FontWeight.w800,
-                      color: colors.onSurface,
+                      color: amountColor,
                     ),
                   );
                   final large =

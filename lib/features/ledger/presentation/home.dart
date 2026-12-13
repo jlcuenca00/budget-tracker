@@ -9,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/widgets/page_transition.dart';
-import '../../../app/widgets/scroll_edge_shadows.dart';
 import '../../../app/widgets/balance_motif.dart';
 import '../../../core/money.dart';
 import '../data/database.dart';
@@ -206,23 +205,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               return const Center(
                 child: Text('No transactions yet. Enter an amount to begin.'),
               );
-            return ScrollEdgeShadows(
+            return ListView.builder(
+              key: const ValueKey('recent-transactions'),
               controller: _recentController,
-              child: ListView.builder(
-                key: const ValueKey('recent-transactions'),
-                controller: _recentController,
-                reverse: true,
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: ClampingScrollPhysics(),
-                ),
-                padding: EdgeInsets.zero,
-                itemCount: data.entries.length,
-                itemBuilder: (_, index) => _entryRow(
-                  data.entries[index],
-                  data,
-                  minHeight: rowHeight,
-                  contentInset: 20,
-                ),
+              reverse: true,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              padding: EdgeInsets.zero,
+              itemCount: data.entries.length,
+              itemBuilder: (_, index) => _entryRow(
+                data.entries[index],
+                data,
+                minHeight: rowHeight,
+                contentInset: 20,
               ),
             );
           },

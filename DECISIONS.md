@@ -458,3 +458,13 @@ Remove the list's former 8px bottom padding so colored content and its fixed-sur
 Guidance: https://m3.material.io/components/app-bars/guidelines; https://github.com/material-components/material-components-android/blob/master/docs/components/TopAppBar.md. The 6px extent and restrained opacity (.12 light/.24 dark) are our design choices, not mandated dimensions.
 
 Validation: formatting/whitespace checks; replaced obsolete wide-fade regression with dedicated reverse-scroll, top/bottom/middle, content-resize, reduced-motion and scrolling tests. Flutter widget/render tests remain blocked by the earlier D071 automatic-review restriction. Phone checks remain necessary for the intended solid-layer appearance, shadow restraint and touch/scroll comfort; no device-render or performance claim is made.
+
+## D097 · Continuous neutral transaction surface and colored amounts · 2026-12-13
+
+Implement the approved alternative to repeated edge treatments: every transaction row uses the same inherited warm panel background as the recent header/handle. Move the visible type distinction into the amount text: coral/red for expenses, soft green for income, normal on-surface text for transfers. Use separate light/dark text colors; keep unsigned values, neutral right-side wallet/category/date metadata, explicit kind semantics, square resting geometry and the eleven-row target. No plus/minus/type icons are reintroduced.
+
+Remove D096's scroll-edge shadow wrapper and dedicated tests entirely; no list-edge fade or shadow remains. Retain the prior approved colored swipe reveals, 28% acceptance threshold, 6px inset, icon/haptic feedback, cancellation handling and left-reveal/one-tap deletion. No financial model, storage or gesture changes.
+
+Reference rationale: Material separates neutral surface roles from content color roles (https://github.com/material-components/material-components-android/blob/master/docs/theming/Color.md). Using financial type color on the amount is this app's design choice rather than a prescribed component layout.
+
+Validation: formatting and whitespace checks; source search confirms removed edge widgets have no remaining references. Updated light/dark row regression coverage to require one shared surface, three distinct amount text colors and no visible markers. Standalone sRGB relative-luminance calculations against the actual warm panels give light expense 5.53:1, light income 6.19:1, dark expense 6.14:1 and dark income 7.25:1. These pair calculations are not a full accessibility assessment. Flutter widget/render execution remains blocked by D071's previous automatic-review restriction; the continuous surface and amount colors still need physical-device review.

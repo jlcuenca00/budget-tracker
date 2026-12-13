@@ -217,45 +217,54 @@ void main() {
     );
   }
   for (final brightness in Brightness.values) {
-    testWidgets('type surfaces differ without visible markers in $brightness', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(brightness: brightness),
-          home: Scaffold(
-            body: Column(
-              children: [
-                for (final kind in ['expense', 'income', 'transfer'])
-                  TransactionRow(
-                    entry: Entry(
-                      id: kind,
-                      kind: kind,
-                      walletId: 'cash',
-                      amount: 500,
-                      title: kind,
-                      occurredAt: 1,
-                      createdAt: 1,
+    testWidgets(
+      'one surface with distinct amount colors and no markers in $brightness',
+      (tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData(brightness: brightness),
+            home: Scaffold(
+              body: Column(
+                children: [
+                  for (final kind in ['expense', 'income', 'transfer'])
+                    TransactionRow(
+                      entry: Entry(
+                        id: kind,
+                        kind: kind,
+                        walletId: 'cash',
+                        amount: 500,
+                        title: kind,
+                        occurredAt: 1,
+                        createdAt: 1,
+                      ),
+                      wallet: 'Cash',
+                      onEdit: () {},
+                      onDetails: () {},
+                      onDelete: () async {},
                     ),
-                    wallet: 'Cash',
-                    onEdit: () {},
-                    onDetails: () {},
-                    onDelete: () async {},
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      );
-      final colors = tester
-          .widgetList<TransactionSwipe>(find.byType(TransactionSwipe))
-          .map((row) => row.surfaceColor)
-          .toSet();
-      expect(colors.length, 3);
-      expect(find.text('+'), findsNothing);
-      expect(find.text('−'), findsNothing);
-      expect(find.byIcon(Icons.swap_horiz_rounded), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+        );
+        final colors = tester
+            .widgetList<TransactionSwipe>(find.byType(TransactionSwipe))
+            .map((row) => row.surfaceColor)
+            .toSet();
+        expect(colors.length, 1);
+        final amountColors = [
+          for (final kind in ['expense', 'income', 'transfer'])
+            tester
+                .widget<Text>(find.byKey(ValueKey('transaction-amount-$kind')))
+                .style!
+                .color,
+        ].toSet();
+        expect(amountColors.length, 3);
+        expect(find.text('+'), findsNothing);
+        expect(find.text('−'), findsNothing);
+        expect(find.byIcon(Icons.swap_horiz_rounded), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 }
