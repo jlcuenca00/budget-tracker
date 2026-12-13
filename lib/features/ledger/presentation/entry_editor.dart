@@ -9,6 +9,7 @@ import '../data/database.dart';
 import '../data/ledger_repository.dart';
 import '../domain/ledger.dart';
 import '../domain/entry_edit_plan.dart';
+import 'editor_picker.dart';
 
 Future<void> showEntryEditor(
   BuildContext context,
@@ -260,83 +261,70 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       });
   }
 
-  Widget _walletPicker({bool destination = false}) {
-    final value = destination ? _destination : _wallet;
-    return DropdownButtonFormField<String>(
-      key: ValueKey(destination ? 'entry-destination' : 'entry-wallet'),
-      initialValue: value.isEmpty ? null : value,
-      isExpanded: true,
-      decoration: InputDecoration(
-        labelText: destination
-            ? 'To wallet'
-            : _kind == EntryKind.transfer
-            ? 'From wallet'
-            : 'Wallet',
-        prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
-      ),
-      items: widget.data.wallets
-          .where(
-            (w) => w.archived == 0 || w.id == _wallet || w.id == _destination,
-          )
-          .map(
-            (w) => DropdownMenuItem(
-              value: w.id,
-              child: Text(w.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          )
-          .toList(),
-      onChanged: _saving
-          ? null
-          : (v) => setState(() {
-              if (destination) {
-                _destination = v!;
-              } else {
-                _wallet = v!;
-              }
-              _dirty = true;
-            }),
-    );
-  }
-
-  Widget _categoryPicker() => DropdownButtonFormField<String>(
-    key: ValueKey('category-${_kind.name}-$_category'),
-    initialValue: _category,
-    isExpanded: true,
-    decoration: const InputDecoration(
-      labelText: 'Category (optional)',
-      prefixIcon: Icon(Icons.sell_outlined),
-    ),
-    items: [
-      if (_plan.hasBreakdown && _kind == _plan.originalKind)
-        DropdownMenuItem(
-          value: _keep,
-          child: Text(
-            !_combining
-                ? 'Keep existing categories'
-                : _plan.commonCategory == null
-                ? 'No category after combining'
-                : 'Keep ${widget.data.categories.where((c) => c.id == _plan.commonCategory).firstOrNull?.name ?? 'existing category'}',
+  Widget _walletPicker({bool destination = false}) => EditorPicker(
+    key: ValueKey(destination ? 'entry-destination' : 'entry-wallet'),
+    label: destination
+        ? 'To wallet'
+        : _kind == EntryKind.transfer
+        ? 'From wallet'
+        : 'Wallet',
+    prefix: _kind == EntryKind.transfer
+        ? (destination ? 'To · ' : 'From · ')
+        : '',
+    value: destination ? _destination : _wallet,
+    enabled: !_saving,
+    options: widget.data.wallets
+        .where(
+          (w) => w.archived == 0 || w.id == _wallet || w.id == _destination,
+        )
+        .map(
+          (w) => EditorPickerOption(
+            w.id,
+            w.name,
+            w.name.toLowerCase() == 'cash'
+                ? Icons.payments_outlined
+                : Icons.account_balance_wallet_outlined,
           ),
+        )
+        .toList(),
+    onChanged: (value) => setState(() {
+      if (destination) {
+        _destination = value;
+      } else {
+        _wallet = value;
+      }
+      _dirty = true;
+    }),
+  );
+
+  Widget _categoryPicker() => EditorPicker(
+    key: const ValueKey('entry-category'),
+    label: 'Category',
+    value: _category,
+    enabled: !_saving,
+    options: [
+      if (_plan.hasBreakdown && _kind == _plan.originalKind)
+        EditorPickerOption(
+          _keep,
+          !_combining
+              ? 'Keep categories'
+              : _plan.commonCategory == null
+              ? 'No category (combined)'
+              : 'Keep ${widget.data.categories.where((c) => c.id == _plan.commonCategory).firstOrNull?.name ?? 'category'}',
+          Icons.layers_outlined,
         ),
-      const DropdownMenuItem(value: '', child: Text('No category')),
+      const EditorPickerOption('', 'No category', Icons.label_off_outlined),
       ...widget.data.categories
           .where(
             (c) =>
                 c.kind == _kind.name && (c.archived == 0 || c.id == _category),
           )
-          .map(
-            (c) => DropdownMenuItem(
-              value: c.id,
-              child: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          ),
+          .map((c) => EditorPickerOption(c.id, c.name, Icons.sell_outlined)),
     ],
-    onChanged: _saving
-        ? null
-        : (v) => setState(() {
-            _category = v!;
-            _dirty = true;
-          }),
+    onChanged: (value) => setState(() {
+      _category = value;
+      _dirty = true;
+    }),
   );
   @override
   Widget build(BuildContext context) {
@@ -459,8 +447,8 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                     maxLength: 120,
                     textCapitalization: TextCapitalization.sentences,
                     decoration: const InputDecoration(
-                      labelText: 'Note (optional)',
-                      hintText: 'What was it for?',
+                      labelText: 'Note',
+                      counterText: '',
                       prefixIcon: Icon(Icons.notes_rounded),
                     ),
                   ),
@@ -503,7 +491,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                       child: Text(
                         _combining
                             ? 'Combining replaces the old item names and category breakdown with one total and the category selected above.'
-                            : 'This older entry has an item breakdown. It will be kept when changing only the note, wallet or date.',
+                            : 'Existing item breakdown kept.',
                         style: TextStyle(
                           fontSize: 13,
                           color: _combining

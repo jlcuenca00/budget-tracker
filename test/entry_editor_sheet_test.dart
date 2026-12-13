@@ -67,6 +67,38 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(tester.getRect(save).top, closeTo(before.top, 0.01));
+        await tester.ensureVisible(find.byKey(const ValueKey('entry-wallet')));
+        await tester.tap(find.byKey(const ValueKey('entry-wallet')));
+        await tester.pumpAndSettle();
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.text('Discard changes?'), findsNothing);
+        expect(
+          find.byKey(const ValueKey('entry-editor-sheet')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const ValueKey('entry-wallet')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('editor-option-maya')));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('entry-category')),
+        );
+        await tester.tap(find.byKey(const ValueKey('entry-category')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('editor-option-food')));
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<TextField>(find.byKey(const ValueKey('entry-amount')))
+              .controller!
+              .text,
+          '5',
+        );
+        expect(
+          await tester.runAsync(() => db.select(db.entries).get()),
+          isEmpty,
+        );
         await tester.tap(find.byTooltip('Close editor'));
         await tester.pumpAndSettle();
         expect(find.text('Discard changes?'), findsOneWidget);

@@ -74,7 +74,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Transfer').last);
       await tester.pumpAndSettle();
-      expect(find.text('To wallet'), findsOneWidget);
+      expect(find.byKey(const ValueKey('entry-destination')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
