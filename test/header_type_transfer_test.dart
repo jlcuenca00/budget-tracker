@@ -12,6 +12,8 @@ import 'package:money_tracker/main.dart';
 
 import 'sketch_helpers.dart';
 
+import 'package:money_tracker/features/ledger/presentation/entry_details_overlay.dart';
+
 void main() {
   testWidgets(
     'header type control is centered beside the pill and creates a valid transfer',
@@ -62,7 +64,27 @@ void main() {
       final pill = tester.getRect(find.byKey(const ValueKey('summary-pill')));
       expect(button.center.dy, closeTo(pill.center.dy, .1));
       expect(button.left, greaterThanOrEqualTo(pill.right + 7));
+      final control = find.byKey(const ValueKey('keypad-edit-type'));
+      EntryKind symbol() => tester
+          .widget<TransactionTypeSymbol>(
+            find.descendant(
+              of: control,
+              matching: find.byType(TransactionTypeSymbol),
+            ),
+          )
+          .kind;
+      expect(symbol(), EntryKind.expense);
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+      expect(symbol(), EntryKind.income);
+      expect(find.byKey(const ValueKey('entry-type-panel')), findsNothing);
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+      expect(symbol(), EntryKind.expense);
+      expect(find.byKey(const ValueKey('entry-type-panel')), findsNothing);
       await chooseType(tester, 'transfer');
+      expect(symbol(), EntryKind.transfer); // holding must not also invoke tap
+
       expect(find.text('Overall balance'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('key-5')));
       await tester.pumpAndSettle();
@@ -70,7 +92,7 @@ void main() {
         tester.widget<ConfirmKey>(find.byType(ConfirmKey)).onPressed,
         isNull,
       );
-      await tester.tap(find.byKey(const ValueKey('keypad-edit-type')));
+      await tester.longPress(find.byKey(const ValueKey('keypad-edit-type')));
       await tester.pumpAndSettle();
       final target = find.byKey(const ValueKey('to-maya'));
       await tester.ensureVisible(target);
@@ -97,6 +119,10 @@ void main() {
       expect(saved.balance('maya'), 500);
       expect(saved.balance('cash') + saved.balance('maya'), 100000);
       await tester.pumpAndSettle();
+      await tester.tap(control);
+      await tester.pumpAndSettle();
+      expect(symbol(), EntryKind.expense);
+      expect(find.byKey(const ValueKey('entry-type-panel')), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );

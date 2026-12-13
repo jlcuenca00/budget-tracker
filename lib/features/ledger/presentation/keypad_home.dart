@@ -611,6 +611,32 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
   }
 
+  bool get _typeInteractionBlocked =>
+      _saving || _typeOpen || _walletOpen || _detailsOpen || _financeOpen;
+
+  void _changeKind(EntryKind kind) {
+    if (kind == _kind) return;
+    setState(() {
+      _kind = kind;
+      _category = null;
+      _categoryChanged = true;
+      _previewFloor = null;
+    });
+  }
+
+  void _toggleType() {
+    if (_typeInteractionBlocked) return;
+    _changeKind(
+      _kind == EntryKind.expense ? EntryKind.income : EntryKind.expense,
+    );
+  }
+
+  void _startTransfer() {
+    if (_typeInteractionBlocked) return;
+    _changeKind(EntryKind.transfer);
+    _pickType();
+  }
+
   Future<void> _pickType() async {
     if (_saving || _typeOpen || _walletOpen || _detailsOpen || _financeOpen)
       return;
@@ -638,13 +664,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         sourceId: _wallet ?? wallets.firstOrNull?.id,
         destinationId: _destination,
         onKind: (kind) {
-          if (mounted)
-            setState(() {
-              _kind = kind;
-              _category = null;
-              _categoryChanged = true;
-              _previewFloor = null;
-            });
+          if (mounted) _changeKind(kind);
         },
         onSource: (id) {
           if (!mounted) return;
@@ -1066,21 +1086,29 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                       SizedBox.square(
                                         key: _typeAnchor,
                                         dimension: 64 * math.min(scale, 1.8),
-                                        child: IconButton.filled(
-                                          key: const ValueKey(
-                                            'keypad-edit-type',
-                                          ),
-                                          tooltip:
-                                              'Type: ${_kind.name[0].toUpperCase()}${_kind.name.substring(1)}',
-                                          style: IconButton.styleFrom(
-                                            backgroundColor: accent,
-                                            foregroundColor: scheme.onSurface,
-                                            shape: const CircleBorder(),
-                                          ),
-                                          onPressed: _pickType,
-                                          icon: TransactionTypeSymbol(
-                                            kind: _kind,
-                                            color: scheme.onSurface,
+                                        child: TooltipTheme(
+                                          data: TooltipTheme.of(context)
+                                              .copyWith(
+                                                triggerMode:
+                                                    TooltipTriggerMode.manual,
+                                              ),
+                                          child: IconButton.filled(
+                                            key: const ValueKey(
+                                              'keypad-edit-type',
+                                            ),
+                                            tooltip:
+                                                'Type: ${_kind.name[0].toUpperCase()}${_kind.name.substring(1)}',
+                                            style: IconButton.styleFrom(
+                                              backgroundColor: accent,
+                                              foregroundColor: scheme.onSurface,
+                                              shape: const CircleBorder(),
+                                            ),
+                                            onPressed: _toggleType,
+                                            onLongPress: _startTransfer,
+                                            icon: TransactionTypeSymbol(
+                                              kind: _kind,
+                                              color: scheme.onSurface,
+                                            ),
                                           ),
                                         ),
                                       ),

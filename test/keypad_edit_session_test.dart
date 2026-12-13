@@ -79,7 +79,7 @@ void main() {
         expect(find.byType(FilledButton), findsNothing);
         expect(find.byTooltip('Choose wallet: Cash'), findsOneWidget);
         expect(find.byKey(const ValueKey('keypad-edit-type')), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('keypad-edit-type')));
+        await tester.longPress(find.byKey(const ValueKey('keypad-edit-type')));
         await tester.pumpAndSettle();
         expect(find.text('Expense'), findsWidgets);
         expect(find.text('Income'), findsOneWidget);
