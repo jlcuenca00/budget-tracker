@@ -212,12 +212,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     physics: const AlwaysScrollableScrollPhysics(
                       parent: ClampingScrollPhysics(),
                     ),
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                    padding: const EdgeInsets.only(bottom: 8),
                     itemCount: data.entries.length,
                     itemBuilder: (_, index) => _entryRow(
                       data.entries[index],
                       data,
                       minHeight: rowHeight,
+                      contentInset: 20,
                     ),
                   );
                 },
@@ -559,7 +560,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     };
   }
 
-  Widget _entryRow(Entry e, LedgerSnapshot data, {double minHeight = 56}) {
+  Widget _entryRow(
+    Entry e,
+    LedgerSnapshot data, {
+    double minHeight = 56,
+    double contentInset = 0,
+  }) {
     final wallet =
         data.wallets.where((w) => w.id == e.walletId).firstOrNull?.name ??
         'Archived wallet';
@@ -578,6 +584,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           HapticFeedback.selectionClick().ignore();
       },
       minHeight: minHeight,
+      contentInset: contentInset,
       onEdit: () => showEntryEditor(context, data, entry: e),
       onDetails: () => _entryDetails(e, data),
       onDelete: () async {
@@ -587,27 +594,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<bool> _deleteEntry(Entry entry) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      animationStyle: AppMotion.overlay(context),
-      builder: (c) => AlertDialog(
-        title: const Text('Delete transaction?'),
-        content: const Text(
-          'This removes it from your balances and spending totals.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(c, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return false;
+    if (!mounted) return false;
     try {
       await ref.read(ledgerRepositoryProvider).delete(entry.id);
       return true;

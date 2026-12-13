@@ -607,4 +607,30 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('left swipe then one Delete tap commits without another dialog', (
+    tester,
+  ) async {
+    await showDashboard(tester);
+    await openHistory(tester);
+    final entry = snapshot.entries.firstWhere((e) => e.title == 'Lunch');
+    await tester.drag(
+      find.byKey(ValueKey('swipe-${entry.id}-0')),
+      const Offset(-340, 0),
+    );
+    await tester.pumpAndSettle();
+    final delete = find.byKey(ValueKey('delete-transaction-${entry.id}'));
+    await tester.ensureVisible(delete);
+    await tester.tap(delete);
+    final result = await tester.runAsync(
+      () =>
+          LedgerRepository(db)
+              .watch()
+              .firstWhere((s) => !s.entries.any((e) => e.id == entry.id))
+              .timeout(const Duration(seconds: 5)),
+    );
+    await tester.pumpAndSettle();
+    expect(result!.entries.any((e) => e.id == entry.id), isFalse);
+    expect(find.text('Delete transaction?'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }

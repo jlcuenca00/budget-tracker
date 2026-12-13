@@ -12,6 +12,7 @@ class TransactionRow extends StatelessWidget {
     required this.wallet,
     this.tag,
     this.minHeight = 56,
+    this.contentInset = 0,
     required this.onEdit,
     required this.onDetails,
     required this.onDelete,
@@ -20,7 +21,7 @@ class TransactionRow extends StatelessWidget {
   final Entry entry;
   final String wallet;
   final String? tag;
-  final double minHeight;
+  final double minHeight, contentInset;
   final VoidCallback onEdit, onDetails;
   final Future<void> Function() onDelete;
   final VoidCallback? onThreshold;
@@ -60,7 +61,10 @@ class TransactionRow extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: minHeight),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: EdgeInsets.symmetric(
+              vertical: 6,
+              horizontal: contentInset,
+            ),
             child: LayoutBuilder(
               builder: (_, constraints) {
                 final title = e.title.trim();

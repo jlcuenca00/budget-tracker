@@ -7,7 +7,23 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/motion.dart';
 
 /// Original Flutter presentation over standard drag/cancel handling.
-/// Only explicit confirmation may remove a financial record.
+/// The revealed Delete button is the explicit destructive action.
+class TransactionSwipeSurface extends InheritedWidget {
+  const TransactionSwipeSurface({
+    super.key,
+    required this.color,
+    required super.child,
+  });
+  final Color color;
+  static Color of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<TransactionSwipeSurface>()
+          ?.color ??
+      Theme.of(context).colorScheme.surface;
+  @override
+  bool updateShouldNotify(TransactionSwipeSurface old) => color != old.color;
+}
+
 class TransactionSwipe extends StatefulWidget {
   const TransactionSwipe({
     super.key,
@@ -138,7 +154,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
       builder: (_, _) => CustomPaint(
         painter: _ActionFill(
           edit: edit,
-          progress: Curves.easeOutCubic.transform(_reveal.value),
+          progress: Curves.fastOutSlowIn.transform(_reveal.value),
           base: edit ? colors.secondaryContainer : colors.errorContainer,
           active: edit ? colors.secondary : colors.error,
         ),
@@ -225,9 +241,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                             child: ColoredBox(
                               color: value.$1 == 0
                                   ? Colors.transparent
-                                  : Theme.of(context)
-                                        .colorScheme
-                                        .surfaceContainerHigh,
+                                  : TransactionSwipeSurface.of(context),
                               child: child,
                             ),
                           );
@@ -257,6 +271,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                       onPressed: _busy
                           ? null
                           : () async {
+                              if (_busy) return;
                               setState(() => _busy = true);
                               try {
                                 await widget.onDelete();
@@ -308,7 +323,10 @@ class _ActionFill extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size, Paint()..color = base);
     if (progress == 0) return;
-    final origin = Offset(edit ? 30 : size.width - 30, size.height / 2);
+    final origin = Offset(
+      edit ? size.height / 2 : size.width - size.height / 2,
+      size.height / 2,
+    );
     canvas.drawCircle(
       origin,
       math.sqrt(size.width * size.width + size.height * size.height) * progress,

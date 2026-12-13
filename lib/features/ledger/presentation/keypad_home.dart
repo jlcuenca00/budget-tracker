@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/motion.dart';
+import 'transaction_swipe.dart';
 import '../../../app/typography.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -537,10 +538,16 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     ),
   );
 
-  Widget _historyContents(ColorScheme scheme) => Material(
-    type: MaterialType.transparency,
-    child: widget.history ?? const Center(child: Text('No transactions yet.')),
-  );
+  Widget _historyContents(ColorScheme scheme, Color panel) =>
+      TransactionSwipeSurface(
+        color: panel,
+        child: Material(
+          type: MaterialType.transparency,
+          child:
+              widget.history ??
+              const Center(child: Text('No transactions yet.')),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -1158,7 +1165,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                 ],
               ),
             );
-            final history = _historyContents(scheme);
+            final history = _historyContents(scheme, panel);
             return AnimatedBuilder(
               animation: _entryScroll,
               builder: (_, _) {
