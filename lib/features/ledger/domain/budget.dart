@@ -43,6 +43,14 @@ class BudgetPlan {
   final BudgetRollover rollover;
   final bool archived;
   int get days => end - start + 1;
+  BudgetPlan withRollover(BudgetRollover value) => BudgetPlan(
+    id: id,
+    amount: amount,
+    start: start,
+    end: end,
+    rollover: value,
+    archived: archived,
+  );
   BudgetPlan archive() => BudgetPlan(
     id: id,
     amount: amount,
@@ -70,15 +78,22 @@ class BudgetPlan {
 }
 
 class BudgetBook {
-  BudgetBook(Iterable<BudgetPlan> plans) : plans = List.unmodifiable(plans) {
+  BudgetBook(
+    Iterable<BudgetPlan> plans, {
+    this.rollover = BudgetRollover.spread,
+  }) : plans = List.unmodifiable(
+         plans.map((p) => p.archived ? p : p.withRollover(rollover)),
+       ) {
     if (this.plans.map((p) => p.id).toSet().length != this.plans.length ||
         this.plans.where((p) => !p.archived).length > 1)
       throw const FormatException('Invalid budget history.');
   }
   final List<BudgetPlan> plans;
+  final BudgetRollover rollover;
   BudgetPlan? get current => plans.where((p) => !p.archived).firstOrNull;
   Map<String, Object> toJson() => {
     'version': 1,
+    'rollover': rollover.name,
     'plans': plans.map((p) => p.toJson()).toList(),
   };
   factory BudgetBook.fromJson(Map<String, dynamic> json) {
@@ -88,6 +103,9 @@ class BudgetBook {
       (json['plans'] as List).map(
         (p) => BudgetPlan.fromJson(p as Map<String, dynamic>),
       ),
+      rollover: json['rollover'] == null
+          ? BudgetRollover.spread
+          : BudgetRollover.values.byName(json['rollover'] as String),
     );
   }
 }

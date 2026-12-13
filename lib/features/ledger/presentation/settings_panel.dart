@@ -1,3 +1,5 @@
+import '../domain/budget.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -74,6 +76,8 @@ class SettingsPanel extends ConsumerWidget {
     final prefs = state.asData?.value ?? const AppPreferences();
     final store = ref.read(preferencesRepositoryProvider);
     final enabled = state.hasValue && !state.hasError;
+    final budget = ref.watch(budgetProvider);
+    final rollover = budget.asData?.value.rollover ?? BudgetRollover.spread;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -113,6 +117,49 @@ class SettingsPanel extends ConsumerWidget {
               ),
             ),
           ),
+        ]),
+        _section(context, 'Budget', [
+          _row(
+            Icons.savings_outlined,
+            'Unused daily allowance',
+            subtitle: 'Applies to the current and future budgets',
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final mode in BudgetRollover.values)
+                  ChoiceChip(
+                    key: ValueKey('budget-rollover-${mode.name}'),
+                    showCheckmark: false,
+                    label: Text(
+                      mode == BudgetRollover.spread
+                          ? 'Distribute'
+                          : 'Carry forward',
+                    ),
+                    selected: rollover == mode,
+                    onSelected: budget.hasValue && !budget.hasError
+                        ? (_) {
+                            if (rollover != mode)
+                              _save(
+                                context,
+                                ref
+                                    .read(budgetRepositoryProvider)
+                                    .setRollover(mode),
+                              );
+                          }
+                        : null,
+                  ),
+              ],
+            ),
+          ),
+          if (budget.hasError)
+            TextButton(
+              onPressed: () => ref.invalidate(budgetProvider),
+              child: const Text('Retry budget settings'),
+            ),
         ]),
         _section(context, 'Feedback', [
           SwitchListTile(

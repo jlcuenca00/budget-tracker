@@ -34,6 +34,17 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('create-budget')));
       await tester.pumpAndSettle();
+      expect(find.text('Unused allowance'), findsNothing);
+      expect(find.text('Carry into today'), findsNothing);
+      expect(find.text('Previous values'), findsNothing);
+      expect(find.byKey(const ValueKey('budget-per-day')), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('budget-amount')))
+            .decoration!
+            .prefixText,
+        isNull,
+      );
       await tester.enterText(find.byKey(const ValueKey('budget-amount')), '0');
       await tester.ensureVisible(find.byKey(const ValueKey('save-budget')));
       await tester.tap(find.byKey(const ValueKey('save-budget')));

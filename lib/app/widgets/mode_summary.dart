@@ -1,3 +1,5 @@
+import '../../core/budget_fill.dart';
+import 'budget_pill_fill.dart';
 import '../currency_scope.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -18,8 +20,10 @@ class ModeSummary extends StatelessWidget {
     this.onTap,
     this.editing = false,
     this.labelOverride,
+    this.budgetFill,
   });
   final String? labelOverride;
+  final BudgetFillValues? budgetFill;
   final bool income;
   final bool editing;
   final int amount;
@@ -48,58 +52,68 @@ class ModeSummary extends StatelessWidget {
           color: color,
           borderRadius: BorderRadius.circular(40),
         ),
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            key: ValueKey(editing ? 'cancel-keypad-edit' : 'open-finance'),
-            onTap: onTap,
-            splashFactory: editing ? NoSplash.splashFactory : null,
-            highlightColor: editing ? Colors.transparent : null,
-            enableFeedback: !editing,
-            borderRadius: BorderRadius.circular(40),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: editing
-                  ? Row(
-                      children: [
-                        const Icon(Icons.close),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(label, style: AppTypography.pillLabel),
-                        ),
-                      ],
-                    )
-                  : VerticalModeTransition(
-                      income: income,
-                      clipBehavior: Clip.none,
-                      fade: false,
-                      travelFactor: 3,
-                      revision: amount,
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              label,
-                              maxLines: 2,
-                              style: AppTypography.pillLabel,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: FittedBox(
-                              alignment: Alignment.centerRight,
-                              fit: BoxFit.scaleDown,
-                              child: RollingAmount(
-                                key: ValueKey(income),
-                                amount: amount,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (budgetFill != null && !editing && !income)
+              BudgetPillFill(values: budgetFill!),
+            Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                key: ValueKey(editing ? 'cancel-keypad-edit' : 'open-finance'),
+                onTap: onTap,
+                splashFactory: editing ? NoSplash.splashFactory : null,
+                highlightColor: editing ? Colors.transparent : null,
+                enableFeedback: !editing,
+                borderRadius: BorderRadius.circular(40),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: editing
+                      ? Row(
+                          children: [
+                            const Icon(Icons.close),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                label,
+                                style: AppTypography.pillLabel,
                               ),
                             ),
+                          ],
+                        )
+                      : VerticalModeTransition(
+                          income: income,
+                          clipBehavior: Clip.none,
+                          fade: false,
+                          travelFactor: 3,
+                          revision: amount,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  label,
+                                  maxLines: 2,
+                                  style: AppTypography.pillLabel,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: FittedBox(
+                                  alignment: Alignment.centerRight,
+                                  fit: BoxFit.scaleDown,
+                                  child: RollingAmount(
+                                    key: ValueKey(income),
+                                    amount: amount,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    ),
+                        ),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

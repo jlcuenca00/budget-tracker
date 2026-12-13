@@ -1,3 +1,5 @@
+import '../lib/core/budget_fill.dart';
+
 import 'dart:convert';
 
 import '../lib/features/ledger/domain/budget.dart';
@@ -131,7 +133,75 @@ void main() {
   rejects(() => BudgetBook.fromJson({'version': 2, 'plans': []}));
   rejects(() => BudgetPlan.fromJson({...p.toJson(), 'amount': 1.2}));
   check(BudgetBook([p.archive()]).current == null, 'Archived budget inactive');
+  final legacy = <String, dynamic>{
+    'version': 1,
+    'plans': [plan(rollover: BudgetRollover.carry).toJson()],
+  };
+  check(
+    BudgetBook.fromJson(legacy).current!.rollover == BudgetRollover.spread,
+    'Legacy active plan defaults to distribute',
+  );
+  final carryBook = BudgetBook([p], rollover: BudgetRollover.carry);
+  check(
+    BudgetBook.fromJson(
+          jsonDecode(jsonEncode(carryBook.toJson())) as Map<String, dynamic>,
+        ).current!.rollover ==
+        BudgetRollover.carry,
+    'Settings carry persists',
+  );
+  check(
+    BudgetBook([
+          carryBook.current!.archive(),
+          BudgetPlan(
+            id: 'new',
+            amount: 100,
+            start: p.start,
+            end: p.end,
+            rollover: BudgetRollover.spread,
+          ),
+        ]).plans.first.rollover ==
+        BudgetRollover.carry,
+    'Archived policy retained',
+  );
+  final preview = BudgetFillValues.forAmounts(
+    allowance: 10000,
+    remaining: 8000,
+    draft: 2000,
+  );
+  final committed = BudgetFillValues.forAmounts(
+    allowance: 10000,
+    remaining: 6000,
+    draft: 0,
+  );
+  check(
+    preview.saved == .8 && preview.preview == .6 && preview.hasDraft,
+    'Two fill positions',
+  );
+  check(
+    committed.preview == preview.preview && !committed.hasDraft,
+    'Commit never refills preview',
+  );
+  for (final allowance in [-1, 0, 1, 10000, Money.maxMinor]) {
+    for (final left in [-100, 0, 1, 9000, Money.maxMinor]) {
+      for (final draft in [0, 100, Money.maxMinor]) {
+        final f = BudgetFillValues.forAmounts(
+          allowance: allowance,
+          remaining: left,
+          draft: draft,
+        );
+        check(
+          f.saved.isFinite &&
+              f.preview.isFinite &&
+              f.saved >= 0 &&
+              f.saved <= 1 &&
+              f.preview >= 0 &&
+              f.preview <= f.saved,
+          'Bounded fill ratio',
+        );
+      }
+    }
+  }
   print(
-    'Budget checks passed: $checks daily allocations, exact cents, both rollover modes, overspend, previews, boundaries, record changes and strict JSON.',
+    'Budget checks passed: $checks daily allocations, exact cents, rollover/default persistence, fill boundaries/commit continuity, dates, record changes and strict JSON.',
   );
 }

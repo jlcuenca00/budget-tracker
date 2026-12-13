@@ -1,8 +1,12 @@
 # Optional period budgets
 
-Open the balance/spending pill → Your money → Budget → Set a budget. Enter the amount, choose start/end dates (both included), choose rollover, then save. Dates can include existing expenses; those count automatically. The first version has one tracked plan across all wallets and categories. It is optional and creates no wallet transfers or income records.
+Open the balance/spending pill → Your money → Budget → Set a budget. Enter the amount, choose start/end dates (both included), review the per-day amount, then save. There is no currency picker, previous-value shortcut or rollover selector in setup. Dates can include existing expenses; those count automatically. The first version has one tracked plan across all wallets and categories. It is optional and creates no wallet transfers or income records.
 
 During an active plan, expense mode shows Left today in the existing pill. Typing an expense previews its effect. Income/transfer modes retain overall balance; income is not automatically added to a plan. The budget sheet shows the period remainder, spending, daily allowance, dates and progress. Overspending remains visible as a negative remainder and never blocks recording a real expense. An expired period shows its summary and Start next budget; no automatic celebration or rollover to a new period is added. Stop tracking archives the plan without deleting its history or transactions.
+
+The pill has a soft, wavy background showing the fraction left after the typed expense; a dashed saved-balance marker stays at the pre-draft fraction. Clearing/backspacing restores fill, while a successful save keeps the preview level and removes the draft marker. The fill is clipped to the existing pill. Reduced motion uses a static edge and immediate values.
+
+Rollover defaults to Distribute. Change it only in Settings → Budget → Unused daily allowance. This applies to the current and future plans; archived plans retain their recorded policy. Older plans without the new global setting default to Distribute. Switching the current policy recalculates its day allocations from the period start, rather than storing a mid-period policy-change timeline.
 
 ## Accounting rules
 
@@ -23,7 +27,7 @@ Dates are civil local dates, indexed using UTC constructors from year/month/day 
 
 ## Verification
 
-Run `dart tool/check_budget.dart` (or the Dart binary bundled with Flutter) for 14,490 allocation checks plus rollover, overspending, previews, inclusive/leap/year/DST day arithmetic, future/type exclusions, record changes, strict metadata and exact cent conservation. Pure analysis and this probe passed in the task environment; it also passed with Europe/Berlin as the process timezone.
+Run `dart tool/check_budget.dart` (or the Dart binary bundled with Flutter) for 14,490 allocation checks, saved/preview fill boundaries and commit continuity, rollover-setting persistence/defaults, plus rollover, overspending, previews, inclusive/leap/year/DST day arithmetic, future/type exclusions, record changes, strict metadata and exact cent conservation. Pure analysis and this probe passed in the task environment; it also passed with Europe/Berlin as the process timezone.
 
 Added test/budget_repository_test.dart for restart/replacement/archive, ledger/settings isolation, corrupt-data preservation and stale/duplicate rejection. Added test/budget_panel_test.dart for invalid input/retry and metadata-only creation. Added test/budget_dashboard_test.dart for live preview/confirm consistency and midnight rollover. Flutter widget/repository/full-suite tests were not run under the existing D071 environment restriction. No native build/render/performance claim is made.
 

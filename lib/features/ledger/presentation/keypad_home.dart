@@ -1,3 +1,4 @@
+import '../../../core/budget_fill.dart';
 import '../domain/budget.dart';
 import 'budget_panel.dart';
 import '../../../app/theme.dart';
@@ -1171,6 +1172,17 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           labelOverride: expenseBudget == null
                                               ? null
                                               : 'Left today',
+                                          budgetFill: expenseBudget == null
+                                              ? null
+                                              : BudgetFillValues.forAmounts(
+                                                  allowance:
+                                                      expenseBudget.allowance,
+                                                  remaining: expenseBudget
+                                                      .todayRemaining,
+                                                  draft: _committedInput == null
+                                                      ? (_input.minor ?? 0)
+                                                      : 0,
+                                                ),
                                           color: summaryColor,
                                           height: 68 * math.min(scale, 1.8),
                                         ),

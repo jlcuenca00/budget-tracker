@@ -53,13 +53,15 @@ void main() {
     );
     clock.add(now);
     await tester.runAsync(() => BudgetRepository(db).watch().first);
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
     ModeSummary summary() =>
         tester.widget<ModeSummary>(find.byType(ModeSummary));
     expect(summary().labelOverride, 'Left today');
     expect(summary().amount, 10000);
     await tester.tap(find.byKey(const ValueKey('key-5')));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
     expect(summary().amount, 9500);
     await tester.tap(find.byKey(const ValueKey('keypad-save')));
     await tester.runAsync(
@@ -69,14 +71,16 @@ void main() {
               .firstWhere((s) => s.entries.isNotEmpty)
               .timeout(const Duration(seconds: 5)),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
     expect(summary().amount, 9500);
     expect(
       (await tester.runAsync(() => db.select(db.entries).get()))!.length,
       1,
     );
     clock.add(budgetDate(day + 1));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
     expect(summary().amount, 11055);
     await tester.pumpWidget(const SizedBox.shrink());
   });

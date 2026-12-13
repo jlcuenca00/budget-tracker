@@ -285,8 +285,6 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
   );
   late int _start = widget.plan?.start ?? budgetDay(DateTime.now());
   late int _end = widget.plan?.end ?? _start + 6;
-  late BudgetRollover _rollover =
-      widget.plan?.rollover ?? BudgetRollover.spread;
   late final String _id = widget.plan?.id ?? const Uuid().v4();
   bool _saving = false;
   String? _error;
@@ -326,7 +324,7 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
         amount: Money.parse(_amount.text),
         start: _start,
         end: _end,
-        rollover: _rollover,
+        rollover: BudgetRollover.spread,
       );
       await ref
           .read(budgetRepositoryProvider)
@@ -376,10 +374,7 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
             ],
-            decoration: InputDecoration(
-              labelText: 'Amount',
-              prefixText: '${CurrencyScope.of(context).prefix} ',
-            ),
+            decoration: InputDecoration(labelText: 'Total budget'),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 16),
@@ -390,39 +385,15 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
             subtitle: Text('$days days · inclusive'),
             onTap: _saving ? null : _dates,
           ),
-          if (amount != null && days > 0)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Text(
-                'Starts at about ${CurrencyScope.of(context).formatBalance(amount ~/ days)} per day. Cent remainders stay in the plan.',
-              ),
-            ),
-          const SizedBox(height: 12),
-          const Text(
-            'Unused allowance',
-            style: TextStyle(fontWeight: FontWeight.w700),
-          ),
-          RadioListTile<BudgetRollover>(
-            value: BudgetRollover.spread,
-            groupValue: _rollover,
-            onChanged: _saving ? null : (v) => setState(() => _rollover = v!),
-            title: const Text('Spread over remaining days'),
-            subtitle: const Text(
-              'Recalculate the daily allowance from what remains.',
-            ),
-          ),
-          RadioListTile<BudgetRollover>(
-            value: BudgetRollover.carry,
-            groupValue: _rollover,
-            onChanged: _saving ? null : (v) => setState(() => _rollover = v!),
-            title: const Text('Carry into today'),
-            subtitle: const Text(
-              'Keep unused daily allowance for the next day.',
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'All wallets and categories. Income and transfers are excluded. Backdated expenses count; this never changes wallet balances.',
+          const SizedBox(height: 16),
+          Text('Per day', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          Text(
+            amount == null || days <= 0
+                ? '—'
+                : CurrencyScope.of(context).formatBalance(amount ~/ days),
+            key: const ValueKey('budget-per-day'),
+            style: Theme.of(context).textTheme.headlineMedium,
           ),
           if (_error != null)
             Padding(

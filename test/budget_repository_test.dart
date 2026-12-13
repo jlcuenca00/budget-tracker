@@ -41,6 +41,22 @@ void main() {
       'USD',
     );
   });
+  test('rollover setting applies atomically to current/future plans and preserves history', () async {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    final store = BudgetRepository(db);
+    await store.save(plan('first'), create: true);
+    expect((await store.read()).rollover, BudgetRollover.spread);
+    await store.setRollover(BudgetRollover.carry);
+    expect((await store.read()).current!.rollover, BudgetRollover.carry);
+    await store.save(plan('second'), create: true);
+    await store.setRollover(BudgetRollover.spread);
+    final book = await BudgetRepository(db).read();
+    expect(book.current!.rollover, BudgetRollover.spread);
+    expect(book.plans.first.rollover, BudgetRollover.carry);
+    expect(book.plans.first.archived, isTrue);
+    expect(await db.select(db.entries).get(), isEmpty);
+  });
   test('corrupt metadata is surfaced and never overwritten by save', () async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);

@@ -37,7 +37,9 @@ class BudgetRepository {
             .insertOnConflictUpdate(
               AppSettingsCompanion.insert(
                 key: storageKey,
-                value: jsonEncode(BudgetBook(plans).toJson()),
+                value: jsonEncode(
+                  BudgetBook(plans, rollover: book.rollover).toJson(),
+                ),
               ),
             );
       });
@@ -52,8 +54,19 @@ class BudgetRepository {
             value: jsonEncode(
               BudgetBook([
                 for (final p in book.plans) p.id == id ? p.archive() : p,
-              ]).toJson(),
+              ], rollover: book.rollover).toJson(),
             ),
+          ),
+        );
+  });
+  Future<void> setRollover(BudgetRollover value) => db.transaction(() async {
+    final book = await read();
+    await db
+        .into(db.appSettings)
+        .insertOnConflictUpdate(
+          AppSettingsCompanion.insert(
+            key: storageKey,
+            value: jsonEncode(BudgetBook(book.plans, rollover: value).toJson()),
           ),
         );
   });
