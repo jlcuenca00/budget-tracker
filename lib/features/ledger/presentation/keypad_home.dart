@@ -993,11 +993,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         : _committedInput != null
         ? math.max(currentTotal, _previewFloor ?? currentTotal)
         : currentTotal + (_input.minor ?? 0);
-    final projectedAmount = expenseBudget == null
-        ? standardProjection
-        : expenseBudget.preview(
-            _committedInput == null ? (_input.minor ?? 0) : 0,
-          );
+    final budgetPreview = expenseBudget?.pillPreview(
+      _committedInput == null ? (_input.minor ?? 0) : 0,
+    );
+    final projectedAmount = budgetPreview?.amount ?? standardProjection;
     double shortcutHeight(double scale) =>
         (scale > 1.2
             ? 144
@@ -1169,9 +1168,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                               : _openFinance,
                                           income: _kind != EntryKind.expense,
                                           amount: projectedAmount,
-                                          labelOverride: expenseBudget == null
-                                              ? null
-                                              : 'Left today',
+                                          labelOverride: budgetPreview?.label,
                                           budgetFill: expenseBudget == null
                                               ? null
                                               : BudgetFillValues.forAmounts(

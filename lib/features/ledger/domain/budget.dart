@@ -116,6 +116,19 @@ class BudgetExpense {
   final int amount, day;
 }
 
+enum BudgetPillMode { today, newDaily, used }
+
+class BudgetPillPreview {
+  const BudgetPillPreview(this.mode, this.amount);
+  final BudgetPillMode mode;
+  final int amount;
+  String get label => switch (mode) {
+    BudgetPillMode.today => 'Left today',
+    BudgetPillMode.newDaily => 'New daily',
+    BudgetPillMode.used => 'Budget used',
+  };
+}
+
 class BudgetProgress {
   const BudgetProgress({
     required this.plan,
@@ -133,6 +146,18 @@ class BudgetProgress {
   int get remaining => plan.amount - spent;
   int get todayRemaining => allowance - todaySpent;
   int preview(int draftExpense) => todayRemaining - draftExpense;
+
+  BudgetPillPreview pillPreview(int draftExpense) {
+    final leftToday = preview(draftExpense);
+    if (leftToday > 0)
+      return BudgetPillPreview(BudgetPillMode.today, leftToday);
+    final rest = remaining - draftExpense;
+    final futureDays = daysLeft - 1;
+    if (rest <= 0 || futureDays <= 0) {
+      return const BudgetPillPreview(BudgetPillMode.used, 0);
+    }
+    return BudgetPillPreview(BudgetPillMode.newDaily, rest ~/ futureDays);
+  }
 
   factory BudgetProgress.calculate(
     BudgetPlan plan,

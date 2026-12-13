@@ -354,9 +354,9 @@ class BudgetOverview extends StatelessWidget {
               spacing: 16,
               runSpacing: 6,
               children: [
-                const Text('Left today'),
+                Text(p.pillPreview(0).label),
                 Text(
-                  currency.formatBalance(p.todayRemaining),
+                  currency.formatBalance(p.pillPreview(0).amount),
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
               ],

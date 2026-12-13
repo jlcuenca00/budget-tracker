@@ -201,6 +201,54 @@ void main() {
       }
     }
   }
+  final previewPlan = plan();
+  final fresh = at(previewPlan, [], 0);
+  check(
+    fresh.pillPreview(5000).mode == BudgetPillMode.today &&
+        fresh.pillPreview(5000).amount == 5000,
+    'Keep today while positive',
+  );
+  check(
+    fresh.pillPreview(10000).mode == BudgetPillMode.newDaily &&
+        fresh.pillPreview(10000).amount == 10000,
+    'Exact exhaustion switches to future days',
+  );
+  final overdraft = fresh.pillPreview(12000);
+  check(
+    overdraft.mode == BudgetPillMode.newDaily && overdraft.amount == 9777,
+    'Overspend previews future daily amount',
+  );
+  final savedOverdraft = at(previewPlan, [
+    expense(previewPlan, 12000, 0),
+  ], 0).pillPreview(0);
+  check(
+    savedOverdraft.mode == overdraft.mode &&
+        savedOverdraft.amount == overdraft.amount,
+    'Draft/save New daily continuity',
+  );
+  check(
+    fresh.pillPreview(100001).mode == BudgetPillMode.used &&
+        fresh.pillPreview(100001).amount == 0,
+    'Period depleted never shows negative pill',
+  );
+  final finalDay = at(plan(days: 1), [], 0);
+  check(
+    finalDay.pillPreview(100000).mode == BudgetPillMode.used &&
+        finalDay.pillPreview(100000).amount == 0,
+    'Last day has no future divisor',
+  );
+  for (final mode in BudgetRollover.values) {
+    final p = plan(rollover: mode);
+    for (var d = 0; d < p.days; d++) {
+      final status = at(p, [expense(p, 9000, 0)], d);
+      for (final draft in [0, 10000, 100000, 200000]) {
+        check(
+          status.pillPreview(draft).amount >= 0,
+          'Pill remains nonnegative for $mode',
+        );
+      }
+    }
+  }
   print(
     'Budget checks passed: $checks daily allocations, exact cents, rollover/default persistence, fill boundaries/commit continuity, dates, record changes and strict JSON.',
   );
