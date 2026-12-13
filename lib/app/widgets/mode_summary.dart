@@ -17,7 +17,9 @@ class ModeSummary extends StatelessWidget {
     required this.height,
     this.onTap,
     this.editing = false,
+    this.labelOverride,
   });
+  final String? labelOverride;
   final bool income;
   final bool editing;
   final int amount;
@@ -28,9 +30,7 @@ class ModeSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = editing
         ? 'Cancel editing'
-        : income
-        ? 'Overall balance'
-        : 'Spent today';
+        : labelOverride ?? (income ? 'Overall balance' : 'Spent today');
     return Semantics(
       label: editing
           ? label

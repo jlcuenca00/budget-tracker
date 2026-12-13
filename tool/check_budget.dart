@@ -1,0 +1,137 @@
+import 'dart:convert';
+
+import '../lib/features/ledger/domain/budget.dart';
+import '../lib/core/money.dart';
+
+void check(bool condition, String message) {
+  if (!condition) throw StateError(message);
+}
+
+void rejects(void Function() action) {
+  try {
+    action();
+  } catch (_) {
+    return;
+  }
+  throw StateError('Invalid data accepted');
+}
+
+BudgetPlan plan({
+  int amount = 100000,
+  int days = 10,
+  BudgetRollover rollover = BudgetRollover.spread,
+  DateTime? start,
+}) {
+  final d = budgetDay(start ?? DateTime(2026, 12, 1));
+  return BudgetPlan(
+    id: 'p',
+    amount: amount,
+    start: d,
+    end: d + days - 1,
+    rollover: rollover,
+  );
+}
+
+BudgetProgress at(BudgetPlan p, List<BudgetExpense> e, int day) =>
+    BudgetProgress.calculate(p, e, budgetDate(p.start + day));
+BudgetExpense expense(
+  BudgetPlan p,
+  int amount,
+  int day, [
+  String kind = 'expense',
+]) => BudgetExpense(kind, amount, p.start + day);
+
+void main() {
+  var checks = 0;
+  for (final mode in BudgetRollover.values) {
+    final p = plan(rollover: mode);
+    check(at(p, [], 0).allowance == 10000, 'Initial allowance');
+    check(
+      at(p, [expense(p, 5000, 0)], 1).allowance ==
+          (mode == BudgetRollover.spread ? 10555 : 15000),
+      'Rollover $mode',
+    );
+    check(
+      at(p, [expense(p, 15000, 0)], 1).allowance == 9444,
+      'Overspend reduces future $mode',
+    );
+    check(
+      at(p, [expense(p, 15000, 0)], 0).preview(500) == -5500,
+      'Negative preview',
+    );
+    final inputs = [
+      expense(p, 700, -1),
+      expense(p, 900, 10),
+      expense(p, 400, 0),
+      expense(p, 100, 0, 'income'),
+      expense(p, 200, 0, 'transfer'),
+      expense(p, 800, 1),
+    ];
+    check(at(p, inputs, 0).spent == 400, 'Kinds/range/future exclusion');
+    check(at(p, inputs, 1).spent == 1200, 'Next day inclusion');
+    check(
+      at(p, inputs, 10).completed &&
+          at(p, inputs, 10).spent == 1200 &&
+          at(p, inputs, 10).daysLeft == 0,
+      'Period completion',
+    );
+    check(
+      at(p, inputs, -1).upcoming && at(p, inputs, -1).spent == 0,
+      'Future plan',
+    );
+    check(at(p, [], 1).spent == 0, 'Deletion/undo derives from active records');
+    check(
+      at(p, [expense(p, 100, 0)], 0).spent == 100,
+      'Edit/backdate reflected',
+    );
+    for (var days = 1; days <= 45; days++) {
+      for (final cents in [1, 2, 7, 101, 9999, 100003, Money.maxMinor]) {
+        final p = plan(amount: cents, days: days, rollover: mode);
+        final e = <BudgetExpense>[];
+        var used = 0;
+        for (var d = 0; d < days; d++) {
+          final status = at(p, e, d);
+          final allocation = status.allowance;
+          check(allocation >= 0, 'Negative no-overspend allocation');
+          used += allocation;
+          if (allocation > 0) e.add(expense(p, allocation, d));
+          checks++;
+        }
+        check(
+          used == cents && at(p, e, days).remaining == 0,
+          'Exact cent conservation',
+        );
+      }
+    }
+  }
+  final leap = plan(start: DateTime(2028, 2, 28), days: 3);
+  check(budgetDate(leap.end) == DateTime(2028, 3, 1), 'Leap boundary');
+  check(
+    budgetDay(DateTime(2026, 4, 1)) - budgetDay(DateTime(2026, 3, 28)) == 4,
+    'Civil DST boundary',
+  );
+  check(
+    plan(start: DateTime(2026, 12, 31), days: 2).days == 2,
+    'Year boundary',
+  );
+  final p = plan();
+  final book = BudgetBook([p]);
+  final roundTrip = BudgetBook.fromJson(
+    jsonDecode(jsonEncode(book.toJson())) as Map<String, dynamic>,
+  );
+  check(
+    roundTrip.current!.amount == p.amount && roundTrip.current!.end == p.end,
+    'Persistence round trip',
+  );
+  rejects(() => plan(amount: 0));
+  rejects(() => plan(amount: Money.maxMinor + 1));
+  rejects(() => plan(days: 0));
+  rejects(() => plan(days: 3661));
+  rejects(() => BudgetBook([p, p]));
+  rejects(() => BudgetBook.fromJson({'version': 2, 'plans': []}));
+  rejects(() => BudgetPlan.fromJson({...p.toJson(), 'amount': 1.2}));
+  check(BudgetBook([p.archive()]).current == null, 'Archived budget inactive');
+  print(
+    'Budget checks passed: $checks daily allocations, exact cents, both rollover modes, overspend, previews, boundaries, record changes and strict JSON.',
+  );
+}

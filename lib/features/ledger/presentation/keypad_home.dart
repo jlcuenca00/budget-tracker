@@ -1,3 +1,5 @@
+import '../domain/budget.dart';
+import 'budget_panel.dart';
 import '../../../app/theme.dart';
 import '../../../core/app_palette.dart';
 import '../../../app/currency_scope.dart';
@@ -60,7 +62,7 @@ class KeypadHome extends ConsumerStatefulWidget {
 }
 
 class _KeypadHomeState extends ConsumerState<KeypadHome>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _input = AmountInput();
   final _saveTrace = SaveTrace();
   final _entryScroll = ScrollController();
@@ -118,12 +120,19 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     widget.editRequest?.addListener(_receiveEdit);
     if (widget.editRequest?.value != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _receiveEdit();
       });
     }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted)
+      ref.invalidate(budgetClockProvider);
   }
 
   @override
@@ -299,6 +308,46 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   void _finishFeedback() => _saveTrace.finish();
 
+  final _budgetAwaiting = <String, BudgetExpense>{};
+  int _budgetRevision = 0, _budgetCachedRevision = -1;
+  LedgerSnapshot? _budgetData;
+  BudgetPlan? _budgetPlan;
+  int? _budgetDay;
+  BudgetProgress? _budgetProgress;
+
+  BudgetProgress? _budgetFor(
+    BudgetPlan? plan,
+    LedgerSnapshot data,
+    DateTime now,
+  ) {
+    final day = budgetDay(now);
+    if (identical(plan, _budgetPlan) &&
+        identical(data, _budgetData) &&
+        day == _budgetDay &&
+        _budgetRevision == _budgetCachedRevision)
+      return _budgetProgress;
+    if (!identical(data, _budgetData) ||
+        _budgetRevision != _budgetCachedRevision) {
+      final ids = data.entries.map((e) => e.id).toSet();
+      _budgetAwaiting.removeWhere((id, _) => ids.contains(id));
+    }
+    _budgetPlan = plan;
+    _budgetData = data;
+    _budgetDay = day;
+    _budgetCachedRevision = _budgetRevision;
+    return _budgetProgress = plan == null
+        ? null
+        : BudgetProgress.calculate(plan, [
+            for (final e in data.entries)
+              BudgetExpense(
+                e.kind,
+                e.amount,
+                budgetDay(DateTime.fromMillisecondsSinceEpoch(e.occurredAt)),
+              ),
+            ..._budgetAwaiting.values,
+          ], now);
+  }
+
   LedgerSnapshot? _summaryData;
   DateTime? _summaryDay;
   int _balance = 0;
@@ -313,6 +362,14 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             ?.name ??
         'Wallet';
     setState(() {
+      if (kind == EntryKind.expense) {
+        _budgetAwaiting[id] = BudgetExpense(
+          'expense',
+          amount,
+          budgetDay(DateTime.now()),
+        );
+        _budgetRevision++;
+      }
       _lastId = id;
       _lastSaved = (
         '${kind.name[0].toUpperCase()}${kind.name.substring(1)}',
@@ -521,6 +578,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                   ? null
                   : widget.onOpenInsights,
             ),
+            const BudgetShortcut(),
             const Divider(height: 32),
             ListTile(
               leading: const Icon(Icons.currency_exchange),
@@ -794,6 +852,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.editRequest?.removeListener(_receiveEdit);
     _saveTrace.finish();
     _burst.dispose();
@@ -882,7 +941,15 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             .firstOrNull
             ?.name;
     if (categoryName == null && _editing == null) _category = null;
-    final now = DateTime.now();
+    final now = ref.watch(budgetClockProvider).asData?.value ?? DateTime.now();
+    final plan = ref.watch(budgetProvider).asData?.value.current;
+    final progress = _budgetFor(plan, data, now);
+    final expenseBudget =
+        _kind == EntryKind.expense &&
+            _editing == null &&
+            progress?.active == true
+        ? progress
+        : null;
     final day = DateTime(now.year, now.month, now.day);
     if (!identical(_summaryData, data) || _summaryDay != day) {
       _summaryData = data;
@@ -918,13 +985,18 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final keypadColor = scheme.surface;
     final summaryColor = scheme.primaryContainer;
     final currentTotal = _kind == EntryKind.expense ? _today : _balance;
-    final projectedAmount = _kind == EntryKind.transfer
+    final standardProjection = _kind == EntryKind.transfer
         ? currentTotal
         : _saving && !_savingPreset
         ? (_previewFloor ?? currentTotal)
         : _committedInput != null
         ? math.max(currentTotal, _previewFloor ?? currentTotal)
         : currentTotal + (_input.minor ?? 0);
+    final projectedAmount = expenseBudget == null
+        ? standardProjection
+        : expenseBudget.preview(
+            _committedInput == null ? (_input.minor ?? 0) : 0,
+          );
     double shortcutHeight(double scale) =>
         (scale > 1.2
             ? 144
@@ -1096,6 +1168,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                               : _openFinance,
                                           income: _kind != EntryKind.expense,
                                           amount: projectedAmount,
+                                          labelOverride: expenseBudget == null
+                                              ? null
+                                              : 'Left today',
                                           color: summaryColor,
                                           height: 68 * math.min(scale, 1.8),
                                         ),
