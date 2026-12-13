@@ -49,129 +49,124 @@ class TransactionRow extends StatelessWidget {
     ];
     final day =
         '${date.day} ${months[date.month - 1]}${date.year == DateTime.now().year ? '' : ' ${date.year}'}';
-    final surface = Colors.transparent;
+    final panel = TransactionSwipeSurface.of(context);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tint = e.kind == 'income'
+        ? const Color(0xFF4D9D73)
+        : e.kind == 'expense'
+        ? const Color(0xFFC46C62)
+        : colors.onSurfaceVariant;
+    final surface = Color.alphaBlend(
+      tint.withValues(alpha: dark ? 0.17 : 0.12),
+      panel,
+    );
     return TransactionSwipe(
       id: e.id,
+      surfaceColor: surface,
       onEdit: onEdit,
       onDetails: onDetails,
       onDelete: onDelete,
       onThreshold: onThreshold,
-      child: Material(
-        color: surface,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: minHeight),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: 6,
-              horizontal: contentInset,
-            ),
-            child: LayoutBuilder(
-              builder: (_, constraints) {
-                final title = e.title.trim();
-                final details = <String>[];
-                for (final value in [
-                  wallet,
-                  tag ?? '',
-                  if (!{
-                    'expense',
-                    'income',
-                    'transfer',
-                  }.contains(title.toLowerCase()))
-                    title,
-                ]) {
-                  if (value.trim().isNotEmpty &&
-                      !details.any(
-                        (v) => v.toLowerCase() == value.trim().toLowerCase(),
-                      ))
-                    details.add(value.trim());
-                }
-                final detailText = details.join(' · ');
-                final amountText = Text(
-                  amount,
-                  key: ValueKey('transaction-amount-${e.id}'),
-                  style: TextStyle(
-                    fontSize: 28,
-                    height: 1.15,
-                    fontWeight: FontWeight.w800,
-                    color: colors.onSurface,
-                  ),
-                );
-                final marker = Semantics(
-                  label: e.kind,
-                  child: ExcludeSemantics(
-                    child: e.kind == 'transfer'
-                        ? const Icon(Icons.swap_horiz_rounded, size: 24)
-                        : Text(
-                            e.kind == 'income' ? '+' : '−',
-                            key: ValueKey('kind-${e.id}'),
-                            style: const TextStyle(
-                              fontSize: 26,
-                              height: 1.15,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                  ),
-                );
-                final large =
-                    constraints.maxWidth < 270 ||
-                    MediaQuery.textScalerOf(context).scale(16) > 23 ||
-                    amount.length > 9;
-                final metadata = Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '$day $time',
-                      textAlign: TextAlign.right,
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.2,
-                        color: colors.onSurfaceVariant,
-                      ),
+      child: Semantics(
+        label: e.kind,
+        child: Material(
+          color: surface,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: minHeight),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                vertical: 6,
+                horizontal: contentInset,
+              ),
+              child: LayoutBuilder(
+                builder: (_, constraints) {
+                  final title = e.title.trim();
+                  final details = <String>[];
+                  for (final value in [
+                    wallet,
+                    tag ?? '',
+                    if (!{
+                      'expense',
+                      'income',
+                      'transfer',
+                    }.contains(title.toLowerCase()))
+                      title,
+                  ]) {
+                    if (value.trim().isNotEmpty &&
+                        !details.any(
+                          (v) => v.toLowerCase() == value.trim().toLowerCase(),
+                        ))
+                      details.add(value.trim());
+                  }
+                  final detailText = details.join(' · ');
+                  final amountText = Text(
+                    amount,
+                    key: ValueKey('transaction-amount-${e.id}'),
+                    style: TextStyle(
+                      fontSize: 28,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                      color: colors.onSurface,
                     ),
-                    const SizedBox(height: 2),
-                    Tooltip(
-                      message: detailText,
-                      child: Text(
-                        detailText,
-                        key: ValueKey('transaction-details-${e.id}'),
+                  );
+                  final large =
+                      constraints.maxWidth < 270 ||
+                      MediaQuery.textScalerOf(context).scale(16) > 23 ||
+                      amount.length > 9;
+                  final metadata = Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        '$day $time',
                         textAlign: TextAlign.right,
-                        maxLines: large ? null : 1,
-                        overflow: large ? null : TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
                           height: 1.2,
                           color: colors.onSurfaceVariant,
                         ),
                       ),
-                    ),
-                  ],
-                );
-                if (large)
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: amountText),
-                          const SizedBox(width: 12),
-                          marker,
-                        ],
+                      const SizedBox(height: 2),
+                      Tooltip(
+                        message: detailText,
+                        child: Text(
+                          detailText,
+                          key: ValueKey('transaction-details-${e.id}'),
+                          textAlign: TextAlign.right,
+                          maxLines: large ? null : 1,
+                          overflow: large ? null : TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.2,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 6),
-                      metadata,
                     ],
                   );
-                return Row(
-                  children: [
-                    Expanded(flex: 5, child: amountText),
-                    const SizedBox(width: 12),
-                    Expanded(flex: 7, child: metadata),
-                    const SizedBox(width: 12),
-                    SizedBox(width: 24, child: Center(child: marker)),
-                  ],
-                );
-              },
+                  if (large)
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: amountText),
+                            const SizedBox(width: 12),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        metadata,
+                      ],
+                    );
+                  return Row(
+                    children: [
+                      Expanded(flex: 5, child: amountText),
+                      const SizedBox(width: 12),
+                      Expanded(flex: 7, child: metadata),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),

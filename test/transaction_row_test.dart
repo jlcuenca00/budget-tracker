@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/presentation/transaction_row.dart';
+import 'package:money_tracker/features/ledger/presentation/transaction_swipe.dart';
 
 void main() {
   testWidgets(
@@ -35,16 +36,9 @@ void main() {
       );
       expect(find.text('₱5'), findsOneWidget);
       expect(find.text('−₱5.00'), findsNothing);
-      expect(find.text('−'), findsOneWidget);
+      expect(find.text('−'), findsNothing);
+      expect(find.text('+'), findsNothing);
       expect(find.byIcon(Icons.north_east_rounded), findsNothing);
-      expect(
-        tester.getRect(find.byKey(const ValueKey('kind-a'))).left,
-        greaterThan(
-          tester
-              .getRect(find.byKey(const ValueKey('transaction-amount-a')))
-              .right,
-        ),
-      );
       final details = tester.getRect(
         find.byKey(const ValueKey('transaction-details-a')),
       );
@@ -188,7 +182,7 @@ void main() {
           find.byKey(const ValueKey('swipe-surface-feedback')),
         );
         final shape = clip.clipper!.getClip(size);
-        expect(shape.tlRadiusX, reduced ? 0 : greaterThan(0));
+        expect(shape.tlRadiusX, reduced ? 12 : greaterThan(12));
         await gesture.moveBy(const Offset(80, 0));
         await tester.pump();
         await gesture.moveBy(const Offset(-100, 0));
@@ -199,9 +193,51 @@ void main() {
         final resting = tester.widget<ClipRRect>(
           find.byKey(const ValueKey('swipe-surface-feedback')),
         );
-        expect(resting.clipper!.getClip(size).tlRadiusX, 0);
+        expect(resting.clipper!.getClip(size).tlRadiusX, 12);
         expect(tester.takeException(), isNull);
       },
     );
+  }
+  for (final brightness in Brightness.values) {
+    testWidgets('type surfaces differ without visible markers in $brightness', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: Scaffold(
+            body: Column(
+              children: [
+                for (final kind in ['expense', 'income', 'transfer'])
+                  TransactionRow(
+                    entry: Entry(
+                      id: kind,
+                      kind: kind,
+                      walletId: 'cash',
+                      amount: 500,
+                      title: kind,
+                      occurredAt: 1,
+                      createdAt: 1,
+                    ),
+                    wallet: 'Cash',
+                    onEdit: () {},
+                    onDetails: () {},
+                    onDelete: () async {},
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final colors = tester
+          .widgetList<TransactionSwipe>(find.byType(TransactionSwipe))
+          .map((row) => row.surfaceColor)
+          .toSet();
+      expect(colors.length, 3);
+      expect(find.text('+'), findsNothing);
+      expect(find.text('−'), findsNothing);
+      expect(find.byIcon(Icons.swap_horiz_rounded), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
   }
 }

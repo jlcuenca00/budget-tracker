@@ -33,8 +33,10 @@ class TransactionSwipe extends StatefulWidget {
     required this.onDetails,
     required this.onDelete,
     this.onThreshold,
+    this.surfaceColor,
   });
   final String id;
+  final Color? surfaceColor;
   final Widget child;
   final VoidCallback onEdit, onDetails;
   final VoidCallback? onThreshold;
@@ -239,9 +241,9 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                             key: ValueKey('swipe-surface-${widget.id}'),
                             clipper: _MovingShape(distance),
                             child: ColoredBox(
-                              color: value.$1 == 0
-                                  ? Colors.transparent
-                                  : TransactionSwipeSurface.of(context),
+                              color:
+                                  widget.surfaceColor ??
+                                  TransactionSwipeSurface.of(context),
                               child: child,
                             ),
                           );
@@ -298,10 +300,10 @@ class _MovingShape extends CustomClipper<RRect> {
   final double distance;
   @override
   RRect getClip(Size size) {
-    final inset = math.min(math.min(distance / 4, 4.0), size.height / 4);
+    final inset = math.min(1.0 + math.min(distance / 4, 3.0), size.height / 4);
     return RRect.fromRectAndRadius(
       Rect.fromLTWH(0, inset, size.width, size.height - inset * 2),
-      Radius.circular(math.min(distance, 16.0)),
+      Radius.circular(12.0 + math.min(distance / 4, 4.0)),
     );
   }
 
