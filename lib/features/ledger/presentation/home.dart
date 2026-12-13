@@ -587,9 +587,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       contentInset: contentInset,
       onEdit: () => _editEntry(e, data),
       onDetails: () => _entryDetails(e, data),
-      onDelete: () async {
-        await _deleteEntry(e);
-      },
+      onDelete: () => _deleteEntry(e),
     );
   }
 
@@ -599,10 +597,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final repository = ref.read(ledgerRepositoryProvider);
       await repository.delete(entry.id);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
+        _replaceDeletionMessage(
           SnackBar(
             content: const Text('Transaction deleted'),
-            duration: const Duration(seconds: 6),
+            persist: false,
+            duration: const Duration(seconds: 4),
             action: SnackBarAction(
               label: 'Undo',
               onPressed: () => _undoDeletion(entry.id),
@@ -613,11 +612,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return true;
     } catch (_) {
       if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not delete. Please try again.')),
+        _replaceDeletionMessage(
+          const SnackBar(
+            content: Text('Could not delete. Please try again.'),
+            persist: false,
+          ),
         );
       return false;
     }
+  }
+
+  void _replaceDeletionMessage(SnackBar message) {
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..removeCurrentSnackBar()
+      ..showSnackBar(message);
   }
 
   Future<void> _undoDeletion(String id) async {
@@ -625,9 +634,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       await ref.read(ledgerRepositoryProvider).restore(id);
     } catch (_) {
       if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(
+        _replaceDeletionMessage(
           SnackBar(
             content: const Text('Could not undo. Try again.'),
+            persist: false,
+            duration: const Duration(seconds: 4),
             action: SnackBarAction(
               label: 'Retry',
               onPressed: () => _undoDeletion(id),

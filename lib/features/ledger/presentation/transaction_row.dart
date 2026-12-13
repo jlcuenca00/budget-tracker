@@ -23,7 +23,7 @@ class TransactionRow extends StatelessWidget {
   final String? tag;
   final double minHeight, contentInset;
   final VoidCallback onEdit, onDetails;
-  final Future<void> Function() onDelete;
+  final Future<bool> Function() onDelete;
   final VoidCallback? onThreshold;
   @override
   Widget build(BuildContext context) {

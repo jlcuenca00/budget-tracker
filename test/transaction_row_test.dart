@@ -28,7 +28,17 @@ void main() {
               onEdit: () => edits++,
               onDetails: () {},
               onDelete: () async {
+                // Dismissible must finish the left translation before the write.
+                expect(
+                  tester
+                      .getRect(
+                        find.byKey(const ValueKey('transaction-content-a')),
+                      )
+                      .right,
+                  lessThanOrEqualTo(0.01),
+                );
                 deletes++;
+                return true;
               },
             ),
           ),
@@ -126,7 +136,7 @@ void main() {
                   minHeight: (660 - 8) / 11,
                   onEdit: () {},
                   onDetails: () {},
-                  onDelete: () async {},
+                  onDelete: () async => true,
                 ),
               ),
             ),
@@ -175,7 +185,7 @@ void main() {
                 wallet: 'Cash',
                 onEdit: () {},
                 onDetails: () {},
-                onDelete: () async {},
+                onDelete: () async => true,
                 onThreshold: () => thresholds++,
               ),
             ),
@@ -239,7 +249,7 @@ void main() {
                       wallet: 'Cash',
                       onEdit: () {},
                       onDetails: () {},
-                      onDelete: () async {},
+                      onDelete: () async => true,
                     ),
                 ],
               ),

@@ -117,10 +117,7 @@ void main() {
         ),
       );
       expect(find.byTooltip('Save expense'), findsOneWidget);
-      expect(
-        tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
-        'Maya',
-      );
+      expect(find.byTooltip('Choose wallet: Maya'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));
       for (final key in ['2', '0']) {
         await tester.tap(find.byKey(ValueKey('key-$key')));
@@ -162,10 +159,6 @@ void main() {
         const Offset(340, 0),
       );
       await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('keypad-edit-note')),
-        'Parking fee',
-      );
       // The same custom keypad edits the original record, no separate amount field.
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pumpAndSettle();
@@ -178,7 +171,11 @@ void main() {
       final edited = await tester.runAsync(
         () => repo
             .watch()
-            .firstWhere((s) => s.entries.any((e) => e.title == 'Parking fee'))
+            .firstWhere(
+              (s) => s.entries.any(
+                (e) => e.id == savedEntry.id && e.amount == 13000,
+              ),
+            )
             .timeout(const Duration(seconds: 5)),
       );
       updates.add(edited!);

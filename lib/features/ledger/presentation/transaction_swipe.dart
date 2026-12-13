@@ -41,7 +41,7 @@ class TransactionSwipe extends StatefulWidget {
   final Widget child;
   final VoidCallback onEdit, onDetails;
   final VoidCallback? onThreshold;
-  final Future<void> Function() onDelete;
+  final Future<bool> Function() onDelete;
   @override
   State<TransactionSwipe> createState() => _TransactionSwipeState();
 }
@@ -59,7 +59,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
     reverseDuration: AppMotion.close,
   );
   late final _icon = AnimationController.unbounded(vsync: this, value: 1);
-  bool _busy = false;
+  bool _busy = false, _deleted = false;
   int _gestureEpoch = 0;
   void _cancelPointer() {
     // This SDK's Dismissible wires drag-end but no drag-cancel callback.
@@ -72,11 +72,13 @@ class _TransactionSwipeState extends State<TransactionSwipe>
     setState(() => _gestureEpoch++);
   }
 
-  Future<void> _delete() async {
-    if (_busy) return;
+  Future<bool> _delete() async {
+    if (_busy || _deleted) return false;
     setState(() => _busy = true);
     try {
-      await widget.onDelete();
+      final deleted = await widget.onDelete();
+      if (mounted && deleted) setState(() => _deleted = true);
+      return deleted;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -192,7 +194,8 @@ class _TransactionSwipeState extends State<TransactionSwipe>
   @override
   Widget build(BuildContext context) => Focus(
     onKeyEvent: (_, event) {
-      if (_busy || event is! KeyDownEvent) return KeyEventResult.ignored;
+      if (_busy || _deleted || event is! KeyDownEvent)
+        return KeyEventResult.ignored;
       if (event.logicalKey == LogicalKeyboardKey.enter) {
         widget.onEdit();
       } else if (event.logicalKey == LogicalKeyboardKey.delete) {
@@ -217,7 +220,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
             onPointerCancel: (_) => _cancelPointer(),
             child: Dismissible(
               key: ValueKey('swipe-${widget.id}-$_gestureEpoch'),
-              direction: _busy
+              direction: _busy || _deleted
                   ? DismissDirection.none
                   : DismissDirection.horizontal,
               resizeDuration: null,
@@ -244,6 +247,17 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                     animation: Listenable.merge([_drag, _reveal]),
                     child: RepaintBoundary(child: widget.child),
                     builder: (context, child) {
+                      if (_deleted)
+                        return ColoredBox(
+                          color: Theme.of(context).colorScheme.error,
+                          child: Visibility(
+                            visible: false,
+                            maintainSize: true,
+                            maintainState: true,
+                            maintainAnimation: true,
+                            child: child!,
+                          ),
+                        );
                       final value = _drag.value;
                       final edit = value.$2 == DismissDirection.startToEnd;
                       final offset =

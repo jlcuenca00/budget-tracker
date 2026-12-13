@@ -71,10 +71,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(saved.balance('cash'), -500);
       expect(tester.getTopLeft(amount).dy, closeTo(amountTop, 0.1));
-      expect(
-        tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
-        'Maya',
-      );
+      expect(find.byTooltip('Choose wallet: Maya'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         '7',

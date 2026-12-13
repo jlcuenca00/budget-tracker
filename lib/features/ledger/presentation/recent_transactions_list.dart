@@ -29,9 +29,25 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
     final wanted = widget.entries.map((e) => e.id).toSet();
     void remove(int index) {
       final removed = _entries.removeAt(index);
+      final deleted = !wanted.contains(removed.id);
+      final original = oldWidget.rowBuilder(removed);
       final row = IgnorePointer(
         child: ExcludeFocus(
-          child: ExcludeSemantics(child: oldWidget.rowBuilder(removed)),
+          child: ExcludeSemantics(
+            child: deleted
+                ? ColoredBox(
+                    key: ValueKey('deleted-red-${removed.id}'),
+                    color: Theme.of(context).colorScheme.error,
+                    child: Visibility(
+                      visible: false,
+                      maintainSize: true,
+                      maintainState: true,
+                      maintainAnimation: true,
+                      child: original,
+                    ),
+                  )
+                : original,
+          ),
         ),
       );
       _listKey.currentState!.removeItem(

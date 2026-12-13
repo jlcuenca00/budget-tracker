@@ -47,6 +47,7 @@ void main() {
       values.value = [entries[0], entries[2]];
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
+      expect(find.byKey(const ValueKey('deleted-red-1')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('1')),
         findsOneWidget,

@@ -75,6 +75,17 @@ void main() {
           findsOneWidget,
         );
         expect(find.byTooltip('Add expense shortcut'), findsNothing);
+        expect(find.byKey(const ValueKey('keypad-edit-note')), findsNothing);
+        expect(find.byType(FilledButton), findsNothing);
+        expect(find.byTooltip('Choose wallet: Cash'), findsOneWidget);
+        final dateBounds = tester.getRect(
+          find.byKey(const ValueKey('keypad-edit-date')),
+        );
+        final timeBounds = tester.getRect(
+          find.byKey(const ValueKey('keypad-edit-time')),
+        );
+        expect(timeBounds.left - dateBounds.right, closeTo(4, 0.1));
+        expect(timeBounds.right, greaterThan(350));
         await tester.longPress(find.byKey(const ValueKey('key-backspace')));
         await tester.tap(find.byKey(const ValueKey('key-9')));
         await tester.pumpAndSettle();
@@ -120,10 +131,11 @@ void main() {
         expect(request.value, isNull);
         expect(find.byKey(const ValueKey('cancel-keypad-edit')), findsNothing);
         // Return to entry: the history handle is an existing drag target.
-        await tester.drag(
-          find.byKey(const ValueKey('history-handle')),
-          const Offset(0, -650),
-        );
+        if (!save)
+          await tester.drag(
+            find.byKey(const ValueKey('history-handle')),
+            const Offset(0, -650),
+          );
         await tester.pumpAndSettle();
         expect(
           tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,

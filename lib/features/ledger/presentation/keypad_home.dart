@@ -90,7 +90,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   KeypadEditRequest? _editing;
   EntryEditPlan? _editPlan;
-  final _editNote = TextEditingController();
   DateTime? _editDate;
   String? _destination;
   bool _categoryChanged = false;
@@ -172,7 +171,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _destination = entry.destinationId;
       _category = plan.commonCategory;
       _categoryChanged = false;
-      _editNote.text = plan.initialNote;
       _editDate = DateTime.fromMillisecondsSinceEpoch(entry.occurredAt);
       final whole = entry.amount ~/ 100;
       final cents = entry.amount % 100;
@@ -188,7 +186,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     _showHistory(false);
   }
 
-  void _finishEditing() {
+  void _finishEditing({bool returnToHistory = true}) {
     FocusScope.of(context).unfocus();
     final draft = _newDraft!;
     setState(() {
@@ -206,7 +204,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _newDraft = null;
     });
     widget.editRequest?.value = null;
-    _showHistory(true, reset: false);
+    if (returnToHistory) _showHistory(true, reset: false);
   }
 
   Future<void> _saveEdit() async {
@@ -223,7 +221,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         walletId: _wallet!,
         destinationId: _destination,
         amount: _input.minor!,
-        title: _editNote.text,
+        title: _editPlan!.initialNote,
         date: _editDate!,
         categoryId: _category,
         categoryChanged: _categoryChanged,
@@ -239,7 +237,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     } finally {
       if (mounted) {
         setState(() => _saving = false);
-        if (saved) _finishEditing();
+        if (saved) _finishEditing(returnToHistory: false);
       }
     }
   }
@@ -697,7 +695,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   @override
   void dispose() {
     widget.editRequest?.removeListener(_receiveEdit);
-    _editNote.dispose();
     _recoveryTimer?.cancel();
     _saveTrace.finish();
     _recoveryVisible.dispose();
@@ -953,8 +950,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         final walletControl = PopupMenuButton<String>(
           key: const ValueKey('wallet-selector'),
           tooltip: _editing != null && _kind == EntryKind.transfer
-              ? 'From wallet'
-              : 'Choose wallet',
+              ? 'From wallet: $walletName'
+              : 'Choose wallet: $walletName',
           enabled: !busy,
           popUpAnimationStyle: AppMotion.overlay(context),
           initialValue: activeId,
@@ -984,26 +981,16 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                 ),
               ),
           ],
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: 48,
-              minHeight: 48,
-              maxWidth: 100,
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Text(
-                  walletName,
-                  key: const ValueKey('current-wallet'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: scheme.primary),
-                ),
-              ),
-            ),
+          style: IconButton.styleFrom(
+            backgroundColor: accent,
+            foregroundColor: scheme.onSurface,
+            fixedSize: Size.square(64 * math.min(scale, 1.8)),
+            shape: const CircleBorder(),
+          ),
+          iconSize: 25,
+          icon: const Icon(
+            Icons.account_balance_wallet_outlined,
+            key: ValueKey('current-wallet'),
           ),
         );
         final tagControl = SizedBox.square(
@@ -1098,35 +1085,18 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                   child: Row(
                                     children: [
                                       Expanded(
-                                        child: _editing != null
-                                            ? FilledButton.tonalIcon(
-                                                key: const ValueKey(
-                                                  'cancel-keypad-edit',
-                                                ),
-                                                onPressed: busy
-                                                    ? null
-                                                    : _finishEditing,
-                                                style: FilledButton.styleFrom(
-                                                  minimumSize: const Size(
-                                                    48,
-                                                    68,
-                                                  ),
-                                                ),
-                                                icon: const Icon(Icons.close),
-                                                label: const Text(
-                                                  'Cancel editing',
-                                                ),
-                                              )
-                                            : ModeSummary(
-                                                onTap: busy
-                                                    ? null
-                                                    : _openFinance,
-                                                income: income,
-                                                amount: projectedAmount,
-                                                color: summaryColor,
-                                                height:
-                                                    68 * math.min(scale, 1.8),
-                                              ),
+                                        child: ModeSummary(
+                                          editing: _editing != null,
+                                          onTap: busy
+                                              ? null
+                                              : _editing != null
+                                              ? _finishEditing
+                                              : _openFinance,
+                                          income: income,
+                                          amount: projectedAmount,
+                                          color: summaryColor,
+                                          height: 68 * math.min(scale, 1.8),
+                                        ),
                                       ),
                                       if (_editing != null)
                                         PopupMenuButton<EntryKind>(
@@ -1183,26 +1153,34 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                     ),
                                     child: Column(
                                       mainAxisSize: MainAxisSize.min,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
                                       children: [
-                                        Row(
+                                        Wrap(
+                                          alignment: WrapAlignment.end,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: 4,
                                           children: [
-                                            Expanded(
-                                              child: TextButton(
-                                                onPressed: busy
-                                                    ? null
-                                                    : () => _pickEditDate(
-                                                        time: false,
-                                                      ),
-                                                child: Text(
-                                                  MaterialLocalizations.of(
-                                                    context,
-                                                  ).formatMediumDate(
-                                                    _editDate!,
-                                                  ),
-                                                ),
+                                            TextButton(
+                                              key: const ValueKey(
+                                                'keypad-edit-date',
+                                              ),
+                                              onPressed: busy
+                                                  ? null
+                                                  : () => _pickEditDate(
+                                                      time: false,
+                                                    ),
+                                              child: Text(
+                                                MaterialLocalizations.of(
+                                                  context,
+                                                ).formatMediumDate(_editDate!),
                                               ),
                                             ),
                                             TextButton(
+                                              key: const ValueKey(
+                                                'keypad-edit-time',
+                                              ),
                                               onPressed: busy
                                                   ? null
                                                   : () => _pickEditDate(
@@ -1262,22 +1240,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                     mainAxisSize:
                                                         MainAxisSize.min,
                                                     children: [
-                                                      TextField(
-                                                        key: const ValueKey(
-                                                          'keypad-edit-note',
-                                                        ),
-                                                        controller: _editNote,
-                                                        enabled: !busy,
-                                                        maxLength: 120,
-                                                        decoration:
-                                                            const InputDecoration(
-                                                              hintText: 'Note',
-                                                              counterText: '',
-                                                              border:
-                                                                  InputBorder
-                                                                      .none,
-                                                            ),
-                                                      ),
                                                       if (_kind ==
                                                           EntryKind.transfer)
                                                         EditorPicker(

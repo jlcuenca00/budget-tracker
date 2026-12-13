@@ -15,17 +15,23 @@ class ModeSummary extends StatelessWidget {
     required this.color,
     required this.height,
     this.onTap,
+    this.editing = false,
   });
   final bool income;
+  final bool editing;
   final int amount;
   final Color color;
   final double height;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
-    final label = income ? 'Overall balance' : 'Spent today';
+    final label = editing
+        ? 'Cancel editing'
+        : income
+        ? 'Overall balance'
+        : 'Spent today';
     return Semantics(
-      label: '$label ${Money.formatBalance(amount)}',
+      label: editing ? label : '$label ${Money.formatBalance(amount)}',
       button: onTap != null,
       onTap: onTap,
       excludeSemantics: true,
@@ -42,40 +48,50 @@ class ModeSummary extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            key: const ValueKey('open-finance'),
+            key: ValueKey(editing ? 'cancel-keypad-edit' : 'open-finance'),
             onTap: onTap,
             borderRadius: BorderRadius.circular(40),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: VerticalModeTransition(
-                income: income,
-                clipBehavior: Clip.none,
-                fade: false,
-                travelFactor: 3,
-                revision: amount,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        label,
-                        maxLines: 2,
-                        style: AppTypography.pillLabel,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FittedBox(
-                        alignment: Alignment.centerRight,
-                        fit: BoxFit.scaleDown,
-                        child: RollingAmount(
-                          key: ValueKey(income),
-                          amount: amount,
+              child: editing
+                  ? Row(
+                      children: [
+                        const Icon(Icons.close),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(label, style: AppTypography.pillLabel),
                         ),
+                      ],
+                    )
+                  : VerticalModeTransition(
+                      income: income,
+                      clipBehavior: Clip.none,
+                      fade: false,
+                      travelFactor: 3,
+                      revision: amount,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              label,
+                              maxLines: 2,
+                              style: AppTypography.pillLabel,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: FittedBox(
+                              alignment: Alignment.centerRight,
+                              fit: BoxFit.scaleDown,
+                              child: RollingAmount(
+                                key: ValueKey(income),
+                                amount: amount,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ),
             ),
           ),
         ),

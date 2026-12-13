@@ -117,10 +117,7 @@ void main() {
       expect(find.byType(PageView), findsNothing);
       expect(find.byType(NavigationBar), findsNothing);
       await chooseWallet(tester, 'gcash');
-      expect(
-        tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
-        'GCash',
-      );
+      expect(find.byTooltip('Choose wallet: GCash'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('key-5')));
       await tester.pumpAndSettle();
       expect(
@@ -230,10 +227,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('pick-food')));
       await tester.tapAt(tester.getCenter(find.byKey(const ValueKey('key-9'))));
       await tester.pumpAndSettle();
-      expect(
-        tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
-        'Maya',
-      );
+      expect(find.byTooltip('Choose wallet: Maya'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         '5',
@@ -246,10 +240,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('close-entry-details')));
       await tester.pumpAndSettle();
       await tester.runAsync(() => db.select(db.appSettings).get());
-      expect(
-        tester.widget<Text>(find.byKey(const ValueKey('current-wallet'))).data,
-        'Maya',
-      );
+      expect(find.byTooltip('Choose wallet: Maya'), findsOneWidget);
       expect(find.byTooltip('Category: Food & drinks'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
@@ -645,4 +636,34 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('rapid deletions replace Undo and the single message times out', (
+    tester,
+  ) async {
+    await showDashboard(tester);
+    await openHistory(tester);
+    final removed = <String>{};
+    for (final entry in snapshot.entries) {
+      await tester.drag(
+        find.byKey(ValueKey('swipe-${entry.id}-0')),
+        const Offset(-340, 0),
+      );
+      removed.add(entry.id);
+      await tester.runAsync(
+        () => LedgerRepository(db)
+            .watch()
+            .firstWhere((s) => !s.entries.any((e) => removed.contains(e.id)))
+            .timeout(const Duration(seconds: 5)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SnackBar), findsOneWidget);
+      expect(tester.widget<SnackBar>(find.byType(SnackBar)).persist, isFalse);
+    }
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsNothing); // no queued older Undo
+    expect(tester.takeException(), isNull);
+  });
 }
