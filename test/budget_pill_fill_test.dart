@@ -63,7 +63,9 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
     await tester.pumpWidget(const SizedBox.shrink());
   });
-  testWidgets('budget label and value form a centered group', (tester) async {
+  testWidgets('top pill keeps its original trailing value alignment', (
+    tester,
+  ) async {
     await tester.pumpWidget(scene(quiet: true));
     await tester.pumpAndSettle();
     final label = tester.getRect(find.text('Spent today'));
@@ -76,7 +78,8 @@ void main() {
           .first,
     );
     final pill = tester.getRect(find.byKey(const ValueKey('summary-pill')));
-    expect((label.left + fitted.right) / 2, closeTo(pill.center.dx, 1));
+    expect(fitted.right, closeTo(pill.right - 18, 1));
+    expect(label.left, closeTo(pill.left + 18, 1));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

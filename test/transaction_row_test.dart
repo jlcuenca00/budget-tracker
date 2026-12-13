@@ -1,3 +1,4 @@
+import 'package:money_tracker/app/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:money_tracker/features/ledger/data/database.dart';
@@ -282,4 +283,65 @@ void main() {
       },
     );
   }
+  testWidgets(
+    'edit and delete paints differ even in an expense-colored theme',
+    (tester) async {
+      for (final dark in [false, true]) {
+        final base = appColorScheme(dark: dark);
+        final colors = base.copyWith(
+          primary: base.error,
+          primaryContainer: base.errorContainer,
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: buildTheme(dark: dark).copyWith(colorScheme: colors),
+            home: Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 360,
+                  child: TransactionSwipe(
+                    id: 'color',
+                    onEdit: () {},
+                    onDetails: () {},
+                    onDelete: () async => false,
+                    child: const SizedBox(
+                      height: 64,
+                      child: Text('Transaction'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        final row = find.byType(TransactionSwipe);
+        final right = await tester.startGesture(tester.getCenter(row));
+        await right.moveBy(const Offset(80, 0));
+        await tester.pump(const Duration(milliseconds: 80));
+        final dynamic edit = tester
+            .widget<CustomPaint>(
+              find.byKey(const ValueKey('swipe-action-fill-edit-color')),
+            )
+            .painter;
+        expect(edit.base, colors.tertiaryContainer);
+        expect(edit.active, colors.tertiary);
+        await right.cancel();
+        await tester.pumpAndSettle();
+        final left = await tester.startGesture(tester.getCenter(row));
+        await left.moveBy(const Offset(-80, 0));
+        await tester.pump(const Duration(milliseconds: 80));
+        final dynamic deletion = tester
+            .widget<CustomPaint>(
+              find.byKey(const ValueKey('swipe-action-fill-delete-color')),
+            )
+            .painter;
+        expect(deletion.base, colors.errorContainer);
+        expect(deletion.active, colors.error);
+        expect(edit.base, isNot(deletion.base));
+        expect(edit.active, isNot(deletion.active));
+        await left.cancel();
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    },
+  );
 }

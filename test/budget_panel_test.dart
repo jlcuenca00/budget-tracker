@@ -174,6 +174,14 @@ void main() {
       expect(fill.values.saved, .75);
       expect(fill.values.preview, .75);
       expect(fill.values.hasDraft, isFalse);
+      final hero = tester.getRect(
+        find.byKey(const ValueKey('budget-spent-card')),
+      );
+      for (final key in ['budget-spent-amount', 'budget-spent-label']) {
+        final text = find.byKey(ValueKey(key));
+        expect(tester.widget<Text>(text).textAlign, TextAlign.center);
+        expect(tester.getRect(text).center.dx, closeTo(hero.center.dx, 1));
+      }
       expect(find.text('Left today'), findsNothing);
       expect(find.text('New daily'), findsNothing);
       await tester.pump(const Duration(milliseconds: 600));

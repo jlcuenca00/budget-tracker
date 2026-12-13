@@ -35,7 +35,6 @@ class ModeSummary extends StatelessWidget {
     final label = editing
         ? 'Cancel editing'
         : labelOverride ?? (income ? 'Overall balance' : 'Spent today');
-    final centeredBudget = budgetFill != null && !income && !editing;
     return Semantics(
       label: editing
           ? label
@@ -89,35 +88,18 @@ class ModeSummary extends StatelessWidget {
                           travelFactor: 3,
                           revision: amount,
                           child: Row(
-                            mainAxisAlignment: centeredBudget
-                                ? MainAxisAlignment.center
-                                : MainAxisAlignment.start,
                             children: [
-                              Flexible(
-                                fit: centeredBudget
-                                    ? FlexFit.loose
-                                    : FlexFit.tight,
+                              Expanded(
                                 child: Text(
                                   label,
                                   maxLines: 2,
-                                  textAlign: centeredBudget
-                                      ? TextAlign.center
-                                      : TextAlign.start,
-                                  textWidthBasis: centeredBudget
-                                      ? TextWidthBasis.longestLine
-                                      : TextWidthBasis.parent,
                                   style: AppTypography.pillLabel,
                                 ),
                               ),
                               const SizedBox(width: 8),
-                              Flexible(
-                                fit: centeredBudget
-                                    ? FlexFit.loose
-                                    : FlexFit.tight,
+                              Expanded(
                                 child: FittedBox(
-                                  alignment: centeredBudget
-                                      ? Alignment.center
-                                      : Alignment.centerRight,
+                                  alignment: Alignment.centerRight,
                                   fit: BoxFit.scaleDown,
                                   child: RollingAmount(
                                     key: ValueKey(income),

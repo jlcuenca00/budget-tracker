@@ -151,8 +151,8 @@ class _TransactionSwipeState extends State<TransactionSwipe>
     return _ActionFill(
       edit: edit,
       progress: Curves.fastOutSlowIn.transform(_reveal.value),
-      base: edit ? colors.primaryContainer : colors.errorContainer,
-      active: edit ? colors.primary : colors.error,
+      base: edit ? colors.tertiaryContainer : colors.errorContainer,
+      active: edit ? colors.tertiary : colors.error,
       horizontalOffset: horizontalOffset,
     );
   }
@@ -162,6 +162,9 @@ class _TransactionSwipeState extends State<TransactionSwipe>
     return AnimatedBuilder(
       animation: Listenable.merge([_drag, _reveal, _icon]),
       builder: (_, _) => CustomPaint(
+        key: ValueKey(
+          'swipe-action-fill-${edit ? 'edit' : 'delete'}-${widget.id}',
+        ),
         painter: _fill(edit),
         child: Align(
           alignment: edit ? Alignment.centerLeft : Alignment.centerRight,
@@ -175,9 +178,9 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                   'swipe-${edit ? 'edit' : 'delete'}-icon-${widget.id}',
                 ),
                 color: _drag.value.$3
-                    ? (edit ? colors.onPrimary : colors.onError)
+                    ? (edit ? colors.onTertiary : colors.onError)
                     : (edit
-                          ? colors.onPrimaryContainer
+                          ? colors.onTertiaryContainer
                           : colors.onErrorContainer),
               ),
             ),

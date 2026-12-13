@@ -284,7 +284,10 @@ class BudgetOverview extends StatelessWidget {
                 padding: const EdgeInsets.all(22),
                 child: DefaultTextStyle.merge(
                   style: TextStyle(color: colors.onPrimaryContainer),
+                  textAlign: TextAlign.center,
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       if (p.completed || p.upcoming) ...[
                         Text(
@@ -294,13 +297,19 @@ class BudgetOverview extends StatelessWidget {
                       ],
                       Text(
                         currency.formatBalance(p.spent),
+                        key: const ValueKey('budget-spent-amount'),
+                        textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.headlineLarge
                             ?.copyWith(color: colors.onPrimaryContainer),
                       ),
-                      const Text('Spent'),
+                      const Text(
+                        'Spent',
+                        key: ValueKey('budget-spent-label'),
+                        textAlign: TextAlign.center,
+                      ),
                       const SizedBox(height: 20),
                       Wrap(
-                        alignment: WrapAlignment.spaceBetween,
+                        alignment: WrapAlignment.center,
                         spacing: 20,
                         runSpacing: 6,
                         children: [
