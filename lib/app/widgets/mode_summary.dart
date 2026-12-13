@@ -1,6 +1,7 @@
+import '../currency_scope.dart';
+
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/money.dart';
 import '../motion.dart';
 import '../typography.dart';
 import 'vertical_mode_transition.dart';
@@ -31,7 +32,9 @@ class ModeSummary extends StatelessWidget {
         ? 'Overall balance'
         : 'Spent today';
     return Semantics(
-      label: editing ? label : '$label ${Money.formatBalance(amount)}',
+      label: editing
+          ? label
+          : '$label ${CurrencyScope.of(context).formatBalance(amount)}',
       button: onTap != null,
       onTap: onTap,
       excludeSemantics: true,

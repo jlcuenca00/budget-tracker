@@ -26,17 +26,17 @@ abstract final class Money {
   }
 
   /// Summary balances omit .00, but never hide meaningful centavos.
-  static String formatBalance(int minor) {
-    final value = format(minor);
+  static String formatBalance(int minor, {String symbol = '₱'}) {
+    final value = format(minor, symbol: symbol);
     return minor % 100 == 0 ? value.substring(0, value.length - 3) : value;
   }
 
-  static String format(int minor) {
+  static String format(int minor, {String symbol = '₱'}) {
     final absolute = minor.abs();
     final whole = (absolute ~/ 100).toString().replaceAllMapped(
       RegExp(r'(\d)(?=(\d{3})+(?!\d))'),
       (match) => '${match[1]},',
     );
-    return '${minor < 0 ? '−' : ''}₱$whole.${(absolute % 100).toString().padLeft(2, '0')}';
+    return '${minor < 0 ? '−' : ''}$symbol$whole.${(absolute % 100).toString().padLeft(2, '0')}';
   }
 }

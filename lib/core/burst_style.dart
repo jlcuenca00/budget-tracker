@@ -8,8 +8,12 @@ BurstStyle burstStyleForMinor(int amount) => BurstStyle.pixelPunch;
 int burstDurationMillis(BurstStyle style) => 420;
 
 /// Presentation only: no expense minus, no forced decimal places, no lost cents.
-String burstAmountLabel(int minor, {required bool income}) {
-  var value = Money.format(minor.abs());
+String burstAmountLabel(
+  int minor, {
+  required bool income,
+  String symbol = '₱',
+}) {
+  var value = Money.format(minor.abs(), symbol: symbol);
   value = value
       .replaceFirst(RegExp(r'0+$'), '')
       .replaceFirst(RegExp(r'\.$'), '');

@@ -48,9 +48,7 @@ void main() {
         Brightness.dark,
       );
       await openSetup(tester);
-      await tester.tap(find.byKey(const ValueKey('theme-picker')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Light').last);
+      await tester.tap(find.byKey(const ValueKey('theme-light')));
       final light = await tester.runAsync(
         () =>
             PreferencesRepository(db)
@@ -64,6 +62,9 @@ void main() {
         Theme.of(tester.element(find.text('Appearance'))).brightness,
         Brightness.light,
       );
+      await tester.ensureVisible(
+        find.widgetWithText(SwitchListTile, 'Sound effects'),
+      );
       await tester.tap(find.widgetWithText(SwitchListTile, 'Sound effects'));
       await tester.runAsync(
         () =>
@@ -73,6 +74,9 @@ void main() {
                 .timeout(const Duration(seconds: 5)),
       );
       await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.widgetWithText(SwitchListTile, 'Vibration'),
+      );
       await tester.tap(find.widgetWithText(SwitchListTile, 'Vibration'));
       final muted = await tester.runAsync(
         () =>

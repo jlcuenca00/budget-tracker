@@ -1,3 +1,5 @@
+import '../../../app/currency_scope.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/motion.dart';
@@ -5,7 +7,6 @@ import '../../../app/motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/money.dart';
 
 Future<void> showListManager(BuildContext context, {required bool wallets}) =>
     showModalBottomSheet<void>(
@@ -121,7 +122,8 @@ class _ListManagerState extends ConsumerState<_ListManager> {
                             (w) => (
                               w.id,
                               w.name,
-                              Money.format(data.balance(w.id)),
+                              CurrencyScope.of(context)
+                                  .format(data.balance(w.id)),
                             ),
                           )
                           .toList()

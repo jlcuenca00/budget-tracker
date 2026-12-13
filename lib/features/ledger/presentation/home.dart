@@ -1,3 +1,5 @@
+import '../../../app/currency_scope.dart';
+
 import 'dart:developer' as developer;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +12,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../app/widgets/page_transition.dart';
 import '../../../app/widgets/balance_motif.dart';
-import '../../../core/money.dart';
 import '../data/database.dart';
 import '../data/ledger_repository.dart';
 import '../domain/ledger.dart';
@@ -168,7 +169,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     // IndexedStack still builds its offstage children. Keep those exact widget
     // instances until visited; refresh the selected page with the latest data.
     if (page != _page) return _mobilePageWidgets[page];
-    final key = (data, Theme.of(context), _search, _filter, _walletFilter);
+    final key = (
+      data,
+      Theme.of(context),
+      CurrencyScope.of(context).code,
+      _search,
+      _filter,
+      _walletFilter,
+    );
     if (_mobilePageKeys[page] != key) {
       _mobilePageKeys[page] = key;
       _mobilePageWidgets[page] = developer.Timeline.timeSync(
@@ -399,34 +407,54 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _settingsButton(LedgerSnapshot data) => IconButton(
-    tooltip: 'Settings',
-    icon: const Icon(Icons.settings_outlined),
-    onPressed: () => showTopPanel(
-      context,
-      name: 'settings',
-      builder: (sheetContext, controller) => ListView(
-        key: const ValueKey('settings-sheet'),
-        controller: controller,
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-        children: [
-          Text(
-            'Settings',
-            style: Theme.of(sheetContext).textTheme.headlineSmall
-                ?.copyWith(fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 24),
-          SettingsPanel(
-            onPresets: () => showPresetManager(
-              sheetContext,
-              ref.read(ledgerProvider).asData?.value ?? data,
+  Widget _settingsButton(LedgerSnapshot data) => Builder(
+    builder: (context) => IconButton.filled(
+      tooltip: 'Settings',
+      key: const ValueKey('open-settings'),
+      style: IconButton.styleFrom(
+        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        fixedSize: const Size.square(56),
+        shape: const CircleBorder(),
+      ),
+      icon: const Icon(Icons.settings_rounded, size: 25),
+      onPressed: () => showTopPanel(
+        context,
+        name: 'settings',
+        builder: (sheetContext, controller) => ListView(
+          key: const ValueKey('settings-sheet'),
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Settings',
+                    style: Theme.of(sheetContext).textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: 'Close settings',
+                  onPressed: () => Navigator.pop(sheetContext),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
             ),
-            onHistory: () {
-              Navigator.pop(sheetContext);
-              _goToPage(1);
-            },
-          ),
-        ],
+            const SizedBox(height: 24),
+            SettingsPanel(
+              onPresets: () => showPresetManager(
+                sheetContext,
+                ref.read(ledgerProvider).asData?.value ?? data,
+              ),
+              onHistory: () {
+                Navigator.pop(sheetContext);
+                _goToPage(1);
+              },
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -494,7 +522,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      Money.formatBalance(data.balance(wallet.id)),
+                      CurrencyScope.of(context)
+                          .formatBalance(data.balance(wallet.id)),
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: 17,
@@ -657,7 +686,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                Money.format(e.amount),
+                CurrencyScope.of(context).format(e.amount),
                 style: TextStyle(fontSize: 30, fontWeight: FontWeight.w600),
               ),
               SizedBox(height: 12),
@@ -674,7 +703,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Padding(
                   padding: EdgeInsets.only(bottom: 10),
                   child: Text(
-                    '${item.name} · ${data.categories.where((c) => c.id == item.categoryId).firstOrNull?.name ?? 'No category'}\n${Money.format(item.amount)}',
+                    '${item.name} · ${data.categories.where((c) => c.id == item.categoryId).firstOrNull?.name ?? 'No category'}\n${CurrencyScope.of(context).format(item.amount)}',
                   ),
                 ),
             ],
@@ -718,7 +747,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final amount =
         '${entry.amount ~/ 100}.${(entry.amount % 100).toString().padLeft(2, '0')}';
     final searchable =
-        '${entry.title} $walletNames $amount ${Money.format(entry.amount)} $iso ${date.day}/${date.month}/${date.year} ${_months[date.month - 1]} ${entry.kind}'
+        '${entry.title} $walletNames $amount ${CurrencyScope.of(context).format(entry.amount)} $iso ${date.day}/${date.month}/${date.year} ${_months[date.month - 1]} ${entry.kind}'
             .toLowerCase();
     return _search
         .trim()

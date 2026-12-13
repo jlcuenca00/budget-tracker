@@ -56,7 +56,9 @@ class _TopPanelState extends State<_TopPanel> {
           final height = constraints.maxHeight * 0.78;
           final content = Material(
             key: const ValueKey('top-panel'),
-            color: Theme.of(context).colorScheme.surface,
+            color: Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF39312C)
+                : const Color(0xFFF9F2E9),
             shape: const RoundedRectangleBorder(
               borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
             ),

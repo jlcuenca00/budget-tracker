@@ -1,3 +1,5 @@
+import '../../../app/currency_scope.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/motion.dart';
@@ -56,7 +58,7 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
             children: [
               Expanded(
                 child: Text(
-                  '${saved.preset.name} · ${Money.format(saved.preset.amount)} saved',
+                  '${saved.preset.name} · ${CurrencyScope.of(context).format(saved.preset.amount)} saved',
                 ),
               ),
               TextButton(
@@ -131,7 +133,7 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
                             enabled: !_busy,
                             onTap: _busy ? null : () => _use(preset),
                             label:
-                                'Add ${preset.name}, ${Money.format(preset.amount)}, from ${widget.data.wallets.firstWhere((w) => w.id == preset.walletId).name}',
+                                'Add ${preset.name}, ${CurrencyScope.of(context).format(preset.amount)}, from ${widget.data.wallets.firstWhere((w) => w.id == preset.walletId).name}',
                             excludeSemantics: true,
                             child: FilledButton.tonal(
                               key: ValueKey('quick-${preset.id}'),
@@ -153,7 +155,7 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    '${preset.name} · ${Money.format(preset.amount)}',
+                                    '${preset.name} · ${CurrencyScope.of(context).format(preset.amount)}',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -273,7 +275,7 @@ class _PresetManager extends ConsumerWidget {
                       horizontalTitleGap: 20,
                       minTileHeight: 72,
                       title: Text(
-                        '${preset.name} · ${Money.format(preset.amount)}',
+                        '${preset.name} · ${CurrencyScope.of(context).format(preset.amount)}',
                       ),
                       subtitle: Text(
                         '${data.wallets.firstWhere((w) => w.id == preset.walletId).name} · ${data.categories.where((c) => c.id == preset.categoryId).firstOrNull?.name ?? 'No category'}',
@@ -402,7 +404,7 @@ class _PresetEditorState extends ConsumerState<_PresetEditor> {
                 keyboardType: TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
                   labelText: 'Amount',
-                  prefixText: '₱ ',
+                  prefixText: '${CurrencyScope.of(context).symbol} ',
                 ),
               ),
               SizedBox(height: 16),

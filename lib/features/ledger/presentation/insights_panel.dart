@@ -1,9 +1,10 @@
+import '../../../app/currency_scope.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/widgets/stats_sheet.dart';
-import '../../../core/money.dart';
 import '../data/ledger_repository.dart';
 import '../domain/insight_stats.dart';
 
@@ -105,7 +106,7 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
         ),
         const SizedBox(height: 8),
         Text(
-          Money.formatBalance(balance),
+          CurrencyScope.of(context).formatBalance(balance),
           style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w800),
         ),
         Text(
@@ -232,7 +233,7 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      '${Money.formatBalance(item.value)} · ${stats.totalExpense == 0 ? 0 : (item.value * 100 / stats.totalExpense).round()}%',
+                      '${CurrencyScope.of(context).formatBalance(item.value)} · ${stats.totalExpense == 0 ? 0 : (item.value * 100 / stats.totalExpense).round()}%',
                     ),
                   ],
                 ),
@@ -260,7 +261,7 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
     children: [
       Text('$title · ${_months[_month.month - 1]} $day'),
       Text(
-        Money.formatBalance(amount),
+        CurrencyScope.of(context).formatBalance(amount),
         style: const TextStyle(fontWeight: FontWeight.w800),
       ),
     ],
@@ -290,7 +291,7 @@ class _TotalCard extends StatelessWidget {
         Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         Text(
-          Money.formatBalance(total),
+          CurrencyScope.of(context).formatBalance(total),
           style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
         ),
       ],

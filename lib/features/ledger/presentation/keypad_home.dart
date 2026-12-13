@@ -1,3 +1,5 @@
+import '../../../app/currency_scope.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -22,13 +24,13 @@ import '../../../app/widgets/pull_down_surface.dart';
 import '../../../app/widgets/soft_key_surface.dart';
 import '../../../core/amount_input.dart';
 import '../../../core/burst_style.dart';
-import '../../../core/money.dart';
 import '../data/preferences_repository.dart';
 import '../data/database.dart' show QuickExpensePreset, Entry;
 import '../data/ledger_repository.dart';
 import '../domain/ledger.dart';
 import '../domain/entry_edit_plan.dart';
 import 'entry_details_overlay.dart';
+import 'currency_picker.dart';
 import 'quick_expenses.dart';
 
 class KeypadEditRequest {
@@ -85,7 +87,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   (int, EntryKind)? _pendingCelebration;
   String? _error;
   String? _lastId;
-  String _lastLabel = '';
+  (String, int, String)? _lastSaved;
+  String get _lastLabel {
+    final saved = _lastSaved;
+    return saved == null
+        ? ''
+        : '${saved.$1} ${CurrencyScope.of(context).format(saved.$2)} · ${saved.$3}';
+  }
 
   KeypadEditRequest? _editing;
   EntryEditPlan? _editPlan;
@@ -304,8 +312,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         'Wallet';
     setState(() {
       _lastId = id;
-      _lastLabel =
-          '${kind.name[0].toUpperCase()}${kind.name.substring(1)} ${Money.format(amount)} · $wallet';
+      _lastSaved = (
+        '${kind.name[0].toUpperCase()}${kind.name.substring(1)}',
+        amount,
+        wallet,
+      );
     });
     if (!_confirmReleaseDone) {
       _pendingCelebration = (amount, kind);
@@ -375,7 +386,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final income = kind == EntryKind.income;
     _burst.value = (
       ++_burstSequence,
-      burstAmountLabel(amount, income: income),
+      burstAmountLabel(
+        amount,
+        income: income,
+        symbol: CurrencyScope.of(context).prefix,
+      ),
       income,
       amount,
     );
@@ -505,10 +520,14 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                   : widget.onOpenInsights,
             ),
             const Divider(height: 32),
-            const ListTile(
-              leading: Icon(Icons.currency_exchange),
-              title: Text('Currency'),
-              subtitle: Text('PHP · More currencies planned'),
+            ListTile(
+              leading: const Icon(Icons.currency_exchange),
+              title: const Text('Currency'),
+              subtitle: Text(
+                '${CurrencyScope.of(sheetContext).code} · ${CurrencyScope.of(sheetContext).name}',
+              ),
+              trailing: const Icon(Icons.expand_more),
+              onTap: () => showCurrencyPicker(sheetContext),
             ),
             const ListTile(
               leading: Icon(Icons.import_export),
@@ -1588,7 +1607,8 @@ class _PresetCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = '${preset.name} ${Money.format(preset.amount)} · $wallet';
+    final label =
+        '${preset.name} ${CurrencyScope.of(context).format(preset.amount)} · $wallet';
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
@@ -1644,7 +1664,7 @@ class _PresetCircle extends StatelessWidget {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            '−${preset.amount % 100 == 0 ? Money.format(preset.amount).replaceFirst(RegExp(r'\.00$'), '') : Money.format(preset.amount)}',
+                            '−${preset.amount % 100 == 0 ? CurrencyScope.of(context).format(preset.amount).replaceFirst(RegExp(r'\.00$'), '') : CurrencyScope.of(context).format(preset.amount)}',
                             style: const TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.w800,

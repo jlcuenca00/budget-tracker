@@ -1,8 +1,9 @@
+import '../currency_scope.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/money.dart';
 import '../motion.dart';
 import '../typography.dart';
 
@@ -52,8 +53,10 @@ class _RollingAmountState extends State<RollingAmount>
 
   @override
   Widget build(BuildContext context) {
-    final current = Money.formatBalance(widget.amount);
-    final previous = Money.formatBalance(_previous).padLeft(current.length);
+    final current = CurrencyScope.of(context).formatBalance(widget.amount);
+    final previous = CurrencyScope.of(context)
+        .formatBalance(_previous)
+        .padLeft(current.length);
     final offset = previous.length - current.length;
     const style = AppTypography.pillValue;
     final painter = TextPainter(

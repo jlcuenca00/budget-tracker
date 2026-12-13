@@ -1,3 +1,5 @@
+import '../../../app/currency_scope.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -427,7 +429,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                         color: colors.onSurfaceVariant,
                       ),
                       hintText: '0',
-                      prefixText: '₱ ',
+                      prefixText: '${CurrencyScope.of(context).symbol} ',
                       prefixStyle: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.w700,

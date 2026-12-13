@@ -1,3 +1,5 @@
+import '../currency_scope.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -104,7 +106,7 @@ class _AmountEditorState extends State<AmountEditor> {
         children: [
           if (!widget.empty) ...[
             Text(
-              '${widget.showSign ? (widget.income ? '+' : '−') : ''}₱',
+              '${widget.showSign ? (widget.income ? '+' : '−') : ''}${CurrencyScope.of(context).symbol}',
               key: const ValueKey('amount-currency'),
               style: style.copyWith(fontSize: 40, letterSpacing: 0),
             ),

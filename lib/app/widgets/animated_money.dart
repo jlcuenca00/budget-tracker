@@ -1,6 +1,7 @@
+import '../currency_scope.dart';
+
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/money.dart';
 import '../motion.dart';
 
 /// Shows exact settled money. Movement never changes the underlying amount.
@@ -12,7 +13,7 @@ class AnimatedMoney extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = Money.formatBalance(amount);
+    final label = CurrencyScope.of(context).formatBalance(amount);
     final text = Text(label, key: ValueKey(amount), style: style);
     return Semantics(
       label: label,

@@ -1,7 +1,8 @@
+import '../../../app/currency_scope.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'transaction_swipe.dart';
-import '../../../core/money.dart';
 import '../data/database.dart';
 
 /// Swipe right to edit, left to delete with repository-backed Undo.
@@ -30,7 +31,7 @@ class TransactionRow extends StatelessWidget {
     final e = entry;
     final date = DateTime.fromMillisecondsSinceEpoch(e.occurredAt);
     final colors = Theme.of(context).colorScheme;
-    final amount = Money.formatBalance(e.amount.abs());
+    final amount = CurrencyScope.of(context).formatBalance(e.amount.abs());
     final time =
         '${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
     const months = [
