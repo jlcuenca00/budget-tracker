@@ -52,6 +52,18 @@ void main() {
       );
       expect(find.text('Cash · Transport · Parking'), findsOneWidget);
       final row = find.byType(Dismissible);
+      expect(
+        tester
+            .widget<Dismissible>(row)
+            .dismissThresholds[DismissDirection.startToEnd],
+        0.28,
+      );
+      expect(
+        tester
+            .widget<Dismissible>(row)
+            .dismissThresholds[DismissDirection.endToStart],
+        0.28,
+      );
       await tester.tap(row);
       await tester.pumpAndSettle();
       expect(edits, 0);

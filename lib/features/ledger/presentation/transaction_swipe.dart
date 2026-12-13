@@ -151,15 +151,22 @@ class _TransactionSwipeState extends State<TransactionSwipe>
 
   _ActionFill _fill(bool edit, {double horizontalOffset = 0}) {
     final colors = Theme.of(context).colorScheme;
+    final surface = widget.surfaceColor ?? TransactionSwipeSurface.of(context);
+    final action = edit
+        ? (colors.brightness == Brightness.dark
+              ? const Color(0xFF93CBAA)
+              : const Color(0xFF28654B))
+        : colors.error;
+    final drag = (_drag.value.$1 / 0.28).clamp(0.0, 1.0).toDouble();
     return _ActionFill(
       edit: edit,
       progress: Curves.fastOutSlowIn.transform(_reveal.value),
-      base: edit ? colors.secondaryContainer : colors.errorContainer,
-      active: edit
-          ? (colors.brightness == Brightness.dark
-                ? const Color(0xFF93CBAA)
-                : const Color(0xFF28654B))
-          : colors.error,
+      base: Color.lerp(surface, action, drag * 0.08)!,
+      active: Color.lerp(
+        surface,
+        action,
+        colors.brightness == Brightness.dark ? 0.24 : 0.18,
+      )!,
       horizontalOffset: horizontalOffset,
     );
   }
@@ -182,10 +189,12 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                   'swipe-${edit ? 'edit' : 'delete'}-icon-${widget.id}',
                 ),
                 color: _drag.value.$3
-                    ? (edit ? colors.onSecondary : colors.onError)
-                    : (edit
-                          ? colors.onSecondaryContainer
-                          : colors.onErrorContainer),
+                    ? (edit
+                          ? (colors.brightness == Brightness.dark
+                                ? const Color(0xFF93CBAA)
+                                : const Color(0xFF28654B))
+                          : colors.error)
+                    : colors.onSurfaceVariant,
               ),
             ),
           ),
@@ -221,8 +230,8 @@ class _TransactionSwipeState extends State<TransactionSwipe>
               resizeDuration: null,
               movementDuration: AppMotion.duration(context, AppMotion.change),
               dismissThresholds: const {
-                DismissDirection.startToEnd: 0.4,
-                DismissDirection.endToStart: 0.4,
+                DismissDirection.startToEnd: 0.28,
+                DismissDirection.endToStart: 0.28,
               },
               onUpdate: _update,
               background: _background(true),
@@ -355,10 +364,17 @@ class _ActionFill extends CustomPainter {
           horizontalOffset,
       size.height / 2,
     );
+    final radius =
+        math.sqrt(size.width * size.width + size.height * size.height) *
+        progress;
     canvas.drawCircle(
       origin,
-      math.sqrt(size.width * size.width + size.height * size.height) * progress,
-      Paint()..color = active,
+      radius,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [active, active.withValues(alpha: 0)],
+          stops: const [0.86, 1],
+        ).createShader(Rect.fromCircle(center: origin, radius: radius)),
     );
     canvas.restore();
   }
