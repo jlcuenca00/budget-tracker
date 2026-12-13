@@ -70,8 +70,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   );
   bool _historyOpen = false;
   bool _detailsOpen = false;
+  bool _walletOpen = false;
   bool _financeOpen = false;
   final _tagAnchor = GlobalKey();
+  final _walletAnchor = GlobalKey();
   String? _wallet;
   String? _category;
   EntryKind _kind = EntryKind.expense;
@@ -186,7 +188,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     _showHistory(false);
   }
 
-  void _finishEditing({bool returnToHistory = true}) {
+  void _finishEditing({bool clearDraft = false}) {
     FocusScope.of(context).unfocus();
     final draft = _newDraft!;
     setState(() {
@@ -202,10 +204,18 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _editing = null;
       _editPlan = null;
       _newDraft = null;
+      if (clearDraft) {
+        _input.clear();
+        _category = null;
+        _committedInput = null;
+        _previewFloor = null;
+        _error = null;
+      }
     });
     widget.editRequest?.value = null;
-    if (returnToHistory) _showHistory(true, reset: false);
   }
+
+  void _cancelEditing() => _finishEditing(clearDraft: true);
 
   Future<void> _saveEdit() async {
     if (_saving || _reversing || _input.minor == null) return;
@@ -237,7 +247,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     } finally {
       if (mounted) {
         setState(() => _saving = false);
-        if (saved) _finishEditing(returnToHistory: false);
+        if (saved) _finishEditing();
       }
     }
   }
@@ -499,7 +509,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _openFinance() async {
-    if (_saving || _reversing || _financeOpen || _detailsOpen) return;
+    if (_saving || _reversing || _financeOpen || _detailsOpen || _walletOpen)
+      return;
     setState(() => _financeOpen = true);
     await showModalBottomSheet<void>(
       context: context,
@@ -647,8 +658,50 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
   }
 
+  Future<void> _pickWallet() async {
+    if (_saving || _reversing || _detailsOpen || _walletOpen || _financeOpen)
+      return;
+    final box = _walletAnchor.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final data = widget.data;
+    final wallets = _editing == null
+        ? data.activeWallets
+        : data.wallets
+              .where(
+                (w) =>
+                    w.archived == 0 || w.id == _wallet || w.id == _destination,
+              )
+              .toList();
+    final anchor = box.localToGlobal(Offset.zero) & box.size;
+    setState(() => _walletOpen = true);
+    try {
+      await showWalletPickerOverlay(
+        context: _walletAnchor.currentContext ?? context,
+        anchor: anchor,
+        wallets: wallets,
+        selectedId: _wallet,
+        title: _kind == EntryKind.transfer ? 'From wallet' : 'Wallet',
+        accent: Theme.of(_walletAnchor.currentContext ?? context)
+            .colorScheme
+            .primaryContainer,
+        onSelected: (id) {
+          if (!mounted) return;
+          setState(() => _wallet = id);
+          if (_editing == null)
+            _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _walletOpen = false);
+    }
+  }
+
   Future<void> _pickDetails() async {
-    if (_saving || _reversing || _detailsOpen || _kind == EntryKind.transfer)
+    if (_saving ||
+        _reversing ||
+        _detailsOpen ||
+        _walletOpen ||
+        _kind == EntryKind.transfer)
       return;
     final box = _tagAnchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
@@ -947,50 +1000,25 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         final height = scroll
             ? math.max(constraints.maxHeight, 740 * scale)
             : constraints.maxHeight;
-        final walletControl = PopupMenuButton<String>(
-          key: const ValueKey('wallet-selector'),
-          tooltip: _editing != null && _kind == EntryKind.transfer
-              ? 'From wallet: $walletName'
-              : 'Choose wallet: $walletName',
-          enabled: !busy,
-          popUpAnimationStyle: AppMotion.overlay(context),
-          initialValue: activeId,
-          onSelected: (id) {
-            if (_saving || _reversing) return;
-            setState(() => _wallet = id);
-            if (_editing == null)
-              _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
-          },
-          itemBuilder: (_) => [
-            for (final wallet in wallets)
-              PopupMenuItem<String>(
-                key: ValueKey('pay-${wallet.id}'),
-                value: wallet.id,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      wallet.id == activeId
-                          ? Icons.check
-                          : Icons.account_balance_wallet_outlined,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 12),
-                    Flexible(child: Text(wallet.name)),
-                  ],
-                ),
-              ),
-          ],
-          style: IconButton.styleFrom(
-            backgroundColor: accent,
-            foregroundColor: scheme.onSurface,
-            fixedSize: Size.square(64 * math.min(scale, 1.8)),
-            shape: const CircleBorder(),
-          ),
-          iconSize: 25,
-          icon: const Icon(
-            Icons.account_balance_wallet_outlined,
-            key: ValueKey('current-wallet'),
+        final walletControl = SizedBox.square(
+          key: _walletAnchor,
+          dimension: 64 * math.min(scale, 1.8),
+          child: IconButton.filled(
+            key: const ValueKey('wallet-selector'),
+            tooltip: _editing != null && _kind == EntryKind.transfer
+                ? 'From wallet: $walletName'
+                : 'Choose wallet: $walletName',
+            style: IconButton.styleFrom(
+              backgroundColor: accent,
+              foregroundColor: scheme.onSurface,
+              shape: const CircleBorder(),
+            ),
+            onPressed: busy ? null : _pickWallet,
+            icon: const Icon(
+              Icons.account_balance_wallet_outlined,
+              size: 25,
+              key: ValueKey('current-wallet'),
+            ),
           ),
         );
         final tagControl = SizedBox.square(
@@ -1090,7 +1118,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           onTap: busy
                                               ? null
                                               : _editing != null
-                                              ? _finishEditing
+                                              ? _cancelEditing
                                               : _openFinance,
                                           income: income,
                                           amount: projectedAmount,
@@ -1355,6 +1383,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             !busy &&
                                             !_historyOpen &&
                                             !_detailsOpen &&
+                                            !_walletOpen &&
                                             !_financeOpen,
                                       ),
                                     ),
@@ -1607,7 +1636,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     return PopScope(
       canPop: _editing == null && !busy,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !busy && _editing != null) _finishEditing();
+        if (!didPop && !busy && _editing != null) _cancelEditing();
       },
       child: themed,
     );

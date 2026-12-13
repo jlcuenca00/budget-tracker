@@ -27,6 +27,8 @@ Future<void> chooseWallet(WidgetTester tester, String id) async {
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(ValueKey('pay-$id')));
   await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('close-wallet-picker')));
+  await tester.pumpAndSettle();
   if (empty) {
     await tester.tap(find.byKey(const ValueKey('key-backspace')));
     await tester.pumpAndSettle();

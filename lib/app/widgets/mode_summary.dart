@@ -50,6 +50,9 @@ class ModeSummary extends StatelessWidget {
           child: InkWell(
             key: ValueKey(editing ? 'cancel-keypad-edit' : 'open-finance'),
             onTap: onTap,
+            splashFactory: editing ? NoSplash.splashFactory : null,
+            highlightColor: editing ? Colors.transparent : null,
+            enableFeedback: !editing,
             borderRadius: BorderRadius.circular(40),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 18),

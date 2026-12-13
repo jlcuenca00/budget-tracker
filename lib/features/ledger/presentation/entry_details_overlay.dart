@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/motion.dart';
 import '../data/ledger_repository.dart';
+import '../data/database.dart' show Wallet;
 
-/// A modal route blocks taps through the visible keypad and owns Back/focus.
 Future<void> showEntryDetailsOverlay({
   required BuildContext context,
   required Rect anchor,
@@ -14,13 +14,161 @@ Future<void> showEntryDetailsOverlay({
   required String? category,
   required Color accent,
   required void Function(String?) onCategory,
+}) => _showEntryChoiceOverlay(
+  context: context,
+  anchor: anchor,
+  accent: accent,
+  closeLabel: 'Close category',
+  panelKey: 'entry-details-panel',
+  closeKey: 'close-entry-details',
+  sourceIcon: Icons.sell_outlined,
+  contentBuilder: (context, update) {
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Semantics(
+          namesRoute: true,
+          child: Text(
+            'Category (optional)',
+            style: theme.textTheme.titleMedium,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ChoiceChip(
+              label: const Text('No category'),
+              materialTapTargetSize: MaterialTapTargetSize.padded,
+              selected: category == null,
+              onSelected: (_) {
+                update(() => category = null);
+                onCategory(null);
+              },
+            ),
+            for (final item in data.activeCategories.where(
+              (c) => c.kind == kind,
+            ))
+              ChoiceChip(
+                key: ValueKey('pick-${item.id}'),
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                label: Text(item.name),
+                selected: category == item.id,
+                onSelected: (_) {
+                  update(() => category = item.id);
+                  onCategory(item.id);
+                },
+              ),
+          ],
+        ),
+      ],
+    );
+  },
+);
+
+Future<void> showWalletPickerOverlay({
+  required BuildContext context,
+  required Rect anchor,
+  required List<Wallet> wallets,
+  required String? selectedId,
+  required Color accent,
+  required String title,
+  required ValueChanged<String> onSelected,
+}) => _showEntryChoiceOverlay(
+  context: context,
+  anchor: anchor,
+  accent: accent,
+  closeLabel: 'Close wallets',
+  panelKey: 'wallet-picker-panel',
+  closeKey: 'close-wallet-picker',
+  sourceIcon: Icons.account_balance_wallet_outlined,
+  contentBuilder: (context, update) {
+    final theme = Theme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          namesRoute: true,
+          child: Text(title, style: theme.textTheme.titleMedium),
+        ),
+        const SizedBox(height: 12),
+        if (wallets.isEmpty) const Text('Add a wallet in Settings to start.'),
+        for (final wallet in wallets)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Semantics(
+              selected: selectedId == wallet.id,
+              child: Ink(
+                decoration: BoxDecoration(
+                  color: selectedId == wallet.id
+                      ? theme.colorScheme.primaryContainer
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: InkWell(
+                  key: ValueKey('pay-${wallet.id}'),
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () {
+                    if (selectedId == wallet.id) return;
+                    update(() => selectedId = wallet.id);
+                    onSelected(wallet.id);
+                  },
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 56),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.account_balance_wallet_outlined,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(wallet.name)),
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: 24,
+                            child: selectedId == wallet.id
+                                ? const Icon(Icons.check_rounded)
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  },
+);
+
+/// A modal route blocks taps through the visible keypad and owns Back/focus.
+Future<void> _showEntryChoiceOverlay({
+  required BuildContext context,
+  required Rect anchor,
+  required Color accent,
+  required String closeLabel,
+  required String panelKey,
+  required String closeKey,
+  required IconData sourceIcon,
+  required Widget Function(BuildContext, StateSetter) contentBuilder,
 }) async {
   final reduced = AppMotion.reduced(context);
   final theme = Theme.of(context);
   await showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
-    barrierLabel: 'Close category',
+    barrierLabel: closeLabel,
     barrierColor: Colors.black.withValues(alpha: 0.12),
     transitionDuration: reduced ? Duration.zero : AppMotion.open,
     pageBuilder: (routeContext, animation, secondary) {
@@ -50,7 +198,7 @@ Future<void> showEntryDetailsOverlay({
             );
             final curve = animation.drive(CurveTween(curve: AppMotion.enter));
             final panel = Material(
-              key: const ValueKey('entry-details-panel'),
+              key: ValueKey(panelKey),
               color: theme.colorScheme.surfaceContainerLow,
               elevation: 4,
               borderRadius: BorderRadius.circular(24),
@@ -59,49 +207,7 @@ Future<void> showEntryDetailsOverlay({
                 constraints: BoxConstraints(maxHeight: available),
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        namesRoute: true,
-                        child: Text(
-                          'Category (optional)',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          ChoiceChip(
-                            label: const Text('No category'),
-                            materialTapTargetSize: MaterialTapTargetSize.padded,
-                            selected: category == null,
-                            onSelected: (_) {
-                              update(() => category = null);
-                              onCategory(null);
-                            },
-                          ),
-                          for (final item in data.activeCategories.where(
-                            (c) => c.kind == kind,
-                          ))
-                            ChoiceChip(
-                              key: ValueKey('pick-${item.id}'),
-                              materialTapTargetSize:
-                                  MaterialTapTargetSize.padded,
-                              label: Text(item.name),
-                              selected: category == item.id,
-                              onSelected: (_) {
-                                update(() => category = item.id);
-                                onCategory(item.id);
-                              },
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
+                  child: contentBuilder(context, update),
                 ),
               ),
             );
@@ -131,8 +237,8 @@ Future<void> showEntryDetailsOverlay({
                   width: anchor.width,
                   height: anchor.height,
                   child: IconButton.filled(
-                    key: const ValueKey('close-entry-details'),
-                    tooltip: 'Close category',
+                    key: ValueKey(closeKey),
+                    tooltip: closeLabel,
                     autofocus: true,
                     style: IconButton.styleFrom(
                       backgroundColor: accent,
@@ -153,10 +259,7 @@ Future<void> showEntryDetailsOverlay({
                             children: [
                               Opacity(
                                 opacity: 1 - t,
-                                child: const Icon(
-                                  Icons.sell_outlined,
-                                  size: 25,
-                                ),
+                                child: Icon(sourceIcon, size: 25),
                               ),
                               Opacity(
                                 opacity: t,

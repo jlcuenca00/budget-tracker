@@ -52,6 +52,8 @@ void main() {
         find.byKey(const ValueKey('1')),
         findsOneWidget,
       ); // outgoing animation
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byKey(const ValueKey('deleted-red-1')), findsNothing);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('1')), findsNothing);
       values.value = entries;

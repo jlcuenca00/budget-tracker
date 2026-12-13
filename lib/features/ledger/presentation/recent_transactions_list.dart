@@ -53,7 +53,9 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
       _listKey.currentState!.removeItem(
         index,
         (_, animation) => SizeTransition(sizeFactor: animation, child: row),
-        duration: duration,
+        duration: deleted
+            ? AppMotion.duration(context, const Duration(milliseconds: 100))
+            : duration,
       );
     }
 

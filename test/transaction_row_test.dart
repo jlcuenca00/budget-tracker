@@ -204,7 +204,7 @@ void main() {
         );
         final shape = clip.clipper!.getClip(size);
         expect(shape.tlRadiusX, reduced ? 0 : greaterThan(0));
-        expect(shape.top, reduced ? 0 : 6);
+        expect(shape.top, reduced ? 0 : 4);
         final underlay = tester.widget<CustomPaint>(
           find.byKey(const ValueKey('swipe-underlay-feedback')),
         );

@@ -196,13 +196,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ],
         ),
       ),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
-        child: Text(
-          'Swipe right to edit · left to delete',
-          style: TextStyle(fontSize: 12),
-        ),
-      ),
+      const SizedBox(height: 8),
       Expanded(
         child: LayoutBuilder(
           builder: (_, viewport) {

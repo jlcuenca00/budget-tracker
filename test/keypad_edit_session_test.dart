@@ -14,7 +14,7 @@ void main() {
     final save = scenario == 'save';
     final fail = scenario == 'failure';
     testWidgets(
-      '$scenario keypad edit preserves the original entry and new draft',
+      '$scenario keypad edit preserves records and restores the correct entry state',
       (tester) async {
         tester.view.physicalSize = const Size(393, 850);
         tester.view.devicePixelRatio = 1;
@@ -130,22 +130,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(request.value, isNull);
         expect(find.byKey(const ValueKey('cancel-keypad-edit')), findsNothing);
-        // Return to entry: the history handle is an existing drag target.
-        if (!save)
-          await tester.drag(
-            find.byKey(const ValueKey('history-handle')),
-            const Offset(0, -650),
-          );
         await tester.pumpAndSettle();
         expect(
           tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-          '42',
+          save ? '42' : '',
         );
         await tester.tap(find.byKey(const ValueKey('key-3')));
         await tester.pump();
         expect(
           tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
-          '423',
+          save ? '423' : '3',
         );
         expect(tester.takeException(), isNull);
       },
