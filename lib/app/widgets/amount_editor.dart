@@ -160,7 +160,7 @@ class _AmountEditorState extends State<AmountEditor> {
                       top: (height - caretHeight) / 2,
                       child: EntryCaret(
                         key: const ValueKey('amount-caret'),
-                        revision: '${widget.income}:$value:$cursor',
+                        revision: '$value:$cursor',
                         color: color,
                         active: widget.active,
                         height: caretHeight,

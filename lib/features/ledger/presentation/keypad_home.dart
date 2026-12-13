@@ -20,7 +20,6 @@ import '../../../app/widgets/mode_summary.dart';
 import '../../../app/widgets/entry_indicators.dart';
 import '../../../app/widgets/pull_down_surface.dart';
 import '../../../app/widgets/soft_key_surface.dart';
-import '../../../app/widgets/vertical_mode_transition.dart';
 import '../../../core/amount_input.dart';
 import '../../../core/burst_style.dart';
 import '../../../core/money.dart';
@@ -1262,22 +1261,18 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                   alignment: Alignment.centerRight,
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
-                                    child: VerticalModeTransition(
+                                    child: AmountEditor(
+                                      showSign: _kind != EntryKind.transfer,
+                                      input: _input,
+                                      empty: emptyAmount,
                                       income: income,
-                                      revision: '${emptyAmount}:${_input.text}',
-                                      child: AmountEditor(
-                                        showSign: _kind != EntryKind.transfer,
-                                        input: _input,
-                                        empty: emptyAmount,
-                                        income: income,
-                                        active:
-                                            !busy &&
-                                            !_historyOpen &&
-                                            !_detailsOpen &&
-                                            !_walletOpen &&
-                                            !_typeOpen &&
-                                            !_financeOpen,
-                                      ),
+                                      active:
+                                          !busy &&
+                                          !_historyOpen &&
+                                          !_detailsOpen &&
+                                          !_walletOpen &&
+                                          !_typeOpen &&
+                                          !_financeOpen,
                                     ),
                                   ),
                                 ),
