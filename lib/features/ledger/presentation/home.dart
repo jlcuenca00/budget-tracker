@@ -21,6 +21,7 @@ import 'settings_panel.dart';
 import 'list_manager.dart';
 import 'insights_panel.dart';
 import 'transaction_row.dart';
+import 'transaction_swipe.dart';
 import '../../../app/widgets/top_panel.dart';
 
 final _destinations = ['Home', 'Activity', 'Wallets', 'Insights', 'Settings'];
@@ -197,7 +198,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       ),
       Expanded(
         child: LayoutBuilder(
-          builder: (_, viewport) {
+          builder: (panelContext, viewport) {
+            final panelColor = TransactionSwipeSurface.of(panelContext);
             final rowHeight = ((viewport.maxHeight - 8) / 11)
                 .clamp(48.0, 64.0)
                 .toDouble();
@@ -205,21 +207,71 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               return const Center(
                 child: Text('No transactions yet. Enter an amount to begin.'),
               );
-            return ListView.builder(
-              key: const ValueKey('recent-transactions'),
-              controller: _recentController,
-              reverse: true,
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: ClampingScrollPhysics(),
-              ),
-              padding: const EdgeInsets.only(bottom: 8),
-              itemCount: data.entries.length,
-              itemBuilder: (_, index) => _entryRow(
-                data.entries[index],
-                data,
-                minHeight: rowHeight,
-                contentInset: 20,
-              ),
+            return Stack(
+              children: [
+                ListView.builder(
+                  key: const ValueKey('recent-transactions'),
+                  controller: _recentController,
+                  reverse: true,
+                  physics: const AlwaysScrollableScrollPhysics(
+                    parent: ClampingScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.only(bottom: 8),
+                  itemCount: data.entries.length,
+                  itemBuilder: (_, index) => _entryRow(
+                    data.entries[index],
+                    data,
+                    minHeight: rowHeight,
+                    contentInset: 20,
+                  ),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 12,
+                  child: IgnorePointer(
+                    child: ExcludeSemantics(
+                      child: DecoratedBox(
+                        key: const ValueKey('recent-fade-top'),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              panelColor,
+                              panelColor.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  height: 12,
+                  child: IgnorePointer(
+                    child: ExcludeSemantics(
+                      child: DecoratedBox(
+                        key: const ValueKey('recent-fade-bottom'),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [
+                              panelColor,
+                              panelColor.withValues(alpha: 0),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             );
           },
         ),
