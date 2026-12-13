@@ -58,10 +58,24 @@ class _MoneyTrackerAppState extends ConsumerState<MoneyTrackerApp>
     );
     return MaterialApp(
       title: 'Money Tracker',
-      builder: (context, child) => CurrencyScope(
-        currency: currency,
-        child: child ?? const SizedBox.shrink(),
-      ),
+      builder: (context, child) {
+        final dark = Theme.of(context).brightness == Brightness.dark;
+        return CurrencyScope(
+          currency: currency,
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            key: const ValueKey('app-system-bars'),
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              systemStatusBarContrastEnforced: false,
+              statusBarIconBrightness: dark
+                  ? Brightness.light
+                  : Brightness.dark,
+              statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+            ),
+            child: child ?? const SizedBox.shrink(),
+          ),
+        );
+      },
       debugShowCheckedModeBanner: false,
       showPerformanceOverlay: const bool.fromEnvironment('PERF_OVERLAY'),
       theme: buildTheme(),
