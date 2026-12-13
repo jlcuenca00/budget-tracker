@@ -145,7 +145,10 @@ class _FillPainter extends CustomPainter {
   final Color color;
   final _path = Path();
   late final _fill = Paint()..color = color.withValues(alpha: .16);
-  late final _mark = Paint()..isAntiAlias = true;
+  late final _mark = Paint()
+    ..isAntiAlias = true
+    ..strokeWidth = 1.5
+    ..strokeCap = StrokeCap.round;
   @override
   void paint(Canvas canvas, Size size) {
     final fraction = preview().clamp(0.0, 1.0);
@@ -179,7 +182,11 @@ class _FillPainter extends CustomPainter {
         final sway = quiet
             ? 0.0
             : math.sin(y / 30 * math.pi * 2 + phase() * math.pi * 2) * 1.25;
-        canvas.drawCircle(Offset(x + sway, y), 1.25, _mark);
+        canvas.drawLine(
+          Offset(x + sway - 2.5, y),
+          Offset(x + sway + 2.5, y),
+          _mark,
+        );
       }
     }
   }

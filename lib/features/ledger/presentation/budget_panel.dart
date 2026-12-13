@@ -5,17 +5,53 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/currency_scope.dart';
 import '../../../app/providers.dart';
-import '../../../app/widgets/stats_sheet.dart';
+import '../../../app/motion.dart';
 import '../../../core/money.dart';
 import '../domain/budget.dart';
 
 String _date(BuildContext context, int day) =>
     MaterialLocalizations.of(context).formatMediumDate(budgetDate(day));
 
-Future<void> showBudgetPanel(BuildContext context) => showStatsSheet(
+/// Content-sized budget routes, capped for scrolling instead of padded tall.
+Future<void> _showBudgetSheet(
+  BuildContext context, {
+  required String name,
+  required WidgetBuilder builder,
+}) => showModalBottomSheet<void>(
+  context: context,
+  routeSettings: RouteSettings(name: name),
+  isScrollControlled: true,
+  useSafeArea: true,
+  showDragHandle: true,
+  isDismissible: true,
+  enableDrag: true,
+  barrierColor: Colors.black.withValues(alpha: .42),
+  sheetAnimationStyle: AppMotion.overlay(context, sheet: true),
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+  ),
+  clipBehavior: Clip.antiAlias,
+  builder: (context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+      final maximum = (constraints.maxHeight - keyboard)
+          .clamp(0.0, constraints.maxHeight * .72)
+          .toDouble();
+      return Padding(
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: maximum),
+          child: builder(context),
+        ),
+      );
+    },
+  ),
+);
+
+Future<void> showBudgetPanel(BuildContext context) => _showBudgetSheet(
   context,
   name: 'budget',
-  builder: (_, controller) => BudgetPanel(controller: controller),
+  builder: (_) => const BudgetPanel(),
 );
 
 class BudgetShortcut extends ConsumerWidget {
@@ -35,7 +71,6 @@ class BudgetShortcut extends ConsumerWidget {
             ? 'Set an amount and a date range'
             : '${_date(context, plan.start)} – ${_date(context, plan.end)}',
       ),
-      trailing: const Icon(Icons.expand_more),
       onTap: () => showBudgetPanel(context),
     );
   }
@@ -44,22 +79,58 @@ class BudgetShortcut extends ConsumerWidget {
 class BudgetPanel extends ConsumerWidget {
   const BudgetPanel({super.key, this.controller});
   final ScrollController? controller;
+  Future<void> _edit(BuildContext context, BudgetPlan? plan) =>
+      _showBudgetSheet(
+        context,
+        name: 'budget-editor',
+        builder: (_) => BudgetEditor(plan: plan),
+      );
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final book = ref.watch(budgetProvider);
     final ledger = ref.watch(ledgerProvider);
     final now = ref.watch(budgetClockProvider).asData?.value ?? DateTime.now();
     final currency = CurrencyScope.of(context);
-    return ListView(
-      controller: controller,
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-      children: [
-        Text('Budget', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        const Text(
-          'A spending plan across all wallets. Income and transfers do not use this budget.',
+    final ready =
+        book.hasValue && !book.hasError && ledger.hasValue && !ledger.hasError;
+    final plan = book.asData?.value.current;
+    BudgetProgress status(BudgetPlan p) => BudgetProgress.calculate(
+      p,
+      ledger.requireValue.entries.map(
+        (e) => BudgetExpense(
+          e.kind,
+          e.amount,
+          budgetDay(DateTime.fromMillisecondsSinceEpoch(e.occurredAt)),
         ),
-        const SizedBox(height: 24),
+      ),
+      now,
+    );
+    final current = ready && plan != null ? status(plan) : null;
+    return ListView(
+      key: const ValueKey('budget-overview'),
+      controller: controller,
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      children: [
+        Row(
+          children: [
+            const SizedBox(width: 48),
+            Expanded(
+              child: Text(
+                'Budget',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            IconButton(
+              key: const ValueKey('edit-budget'),
+              tooltip: plan == null ? 'Set a budget' : 'Edit budget',
+              onPressed: ready ? () => _edit(context, plan) : null,
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
         if (book.hasError || ledger.hasError) ...[
           const Text(
             'Could not load your budget. Your records have not been changed.',
@@ -71,199 +142,229 @@ class BudgetPanel extends ConsumerWidget {
             },
             child: const Text('Retry'),
           ),
-        ] else if (!book.hasValue || !ledger.hasValue)
-          const Center(child: CircularProgressIndicator())
+        ] else if (!ready)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
         else ...[
-          if (book.requireValue.current case final plan?) ...[
-            Builder(
-              builder: (context) {
-                final progress = BudgetProgress.calculate(
-                  plan,
-                  ledger.requireValue.entries.map(
-                    (e) => BudgetExpense(
-                      e.kind,
-                      e.amount,
-                      budgetDay(
-                        DateTime.fromMillisecondsSinceEpoch(e.occurredAt),
+          if (plan != null) ...[
+            BudgetOverview(progress: current!),
+            if (current!.completed) ...[
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => _edit(context, null),
+                child: const Text('Start next budget'),
+              ),
+            ],
+            TextButton(
+              onPressed: () async {
+                try {
+                  await ref.read(budgetRepositoryProvider).archive(plan.id);
+                } catch (_) {
+                  if (context.mounted)
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Could not stop budget. Try again.'),
                       ),
-                    ),
-                  ),
-                  now,
-                );
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      progress.completed
-                          ? 'Period complete'
-                          : progress.upcoming
-                          ? 'Starts ${_date(context, plan.start)}'
-                          : '${progress.daysLeft} days left · including today',
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      currency.formatBalance(progress.remaining),
-                      style: Theme.of(context).textTheme.headlineLarge,
-                    ),
-                    Text(
-                      progress.remaining < 0
-                          ? 'Over the period budget'
-                          : 'Remaining from ${currency.formatBalance(plan.amount)}',
-                    ),
-                    const SizedBox(height: 16),
-                    LinearProgressIndicator(
-                      value: (progress.spent / plan.amount).clamp(0.0, 1.0),
-                      minHeight: 8,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      '${_date(context, plan.start)} – ${_date(context, plan.end)}',
-                    ),
-                    const SizedBox(height: 16),
-                    _figure('Spent', currency.formatBalance(progress.spent)),
-                    if (!progress.completed) ...[
-                      _figure(
-                        progress.upcoming
-                            ? 'Starting daily allowance'
-                            : 'Today’s allowance',
-                        currency.formatBalance(progress.allowance),
-                      ),
-                      if (progress.active)
-                        _figure(
-                          'Left today',
-                          currency.formatBalance(progress.todayRemaining),
-                        ),
-                    ] else
-                      Text(
-                        progress.remaining >= 0
-                            ? 'You finished with ${currency.formatBalance(progress.remaining)} unspent.'
-                            : 'You spent ${currency.formatBalance(-progress.remaining)} beyond the plan.',
-                      ),
-                    const SizedBox(height: 12),
-                    Text(
-                      plan.rollover == BudgetRollover.spread
-                          ? 'Unused money is spread across remaining days.'
-                          : 'Unused allowance carries into today. Overspending reduces future allowances.',
-                    ),
-                    const SizedBox(height: 12),
-                    if (!progress.completed)
-                      OutlinedButton(
-                        onPressed: () => _edit(context, plan),
-                        child: const Text('Edit budget'),
-                      ),
-                    if (progress.completed)
-                      FilledButton(
-                        onPressed: () => _edit(context, null),
-                        child: const Text('Start next budget'),
-                      ),
-                    TextButton(
-                      onPressed: () async {
-                        try {
-                          await ref
-                              .read(budgetRepositoryProvider)
-                              .archive(plan.id);
-                        } catch (_) {
-                          if (context.mounted)
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Could not stop budget. Try again.',
-                                ),
-                              ),
-                            );
-                        }
-                      },
-                      child: const Text('Stop tracking · keep history'),
-                    ),
-                  ],
-                );
+                    );
+                }
               },
+              child: const Text('Stop tracking · keep history'),
             ),
           ] else ...[
-            const Text(
-              'Choose how much you want to spend and when. Existing expenses in that date range will count automatically.',
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              key: const ValueKey('create-budget'),
-              onPressed: () => _edit(context, null),
-              child: const Text('Set a budget'),
-            ),
-          ],
-          if (book.requireValue.plans.any((p) => p.archived)) ...[
-            const SizedBox(height: 24),
-            Text(
-              'Past budgets',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const Text(
-              'Recalculated from current transactions, including later edits.',
-            ),
-            for (final plan in book.requireValue.plans.reversed.where(
-              (p) => p.archived,
-            ))
-              Builder(
-                builder: (context) {
-                  final progress = BudgetProgress.calculate(
-                    plan,
-                    ledger.requireValue.entries.map(
-                      (e) => BudgetExpense(
-                        e.kind,
-                        e.amount,
-                        budgetDay(
-                          DateTime.fromMillisecondsSinceEpoch(e.occurredAt),
-                        ),
-                      ),
-                    ),
-                    now,
-                  );
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${_date(context, plan.start)} – ${_date(context, plan.end)}',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Spent ${currency.formatBalance(progress.spent)} of ${currency.formatBalance(plan.amount)}',
-                        ),
-                        Text(
-                          'Remaining ${currency.formatBalance(progress.remaining)}',
-                        ),
-                      ],
-                    ),
-                  );
-                },
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Column(
+                children: [
+                  const Text(
+                    'No budget yet',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Choose an amount and dates. Existing expenses in that period count automatically.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 20),
+                  FilledButton(
+                    key: const ValueKey('create-budget'),
+                    onPressed: () => _edit(context, null),
+                    child: const Text('Set a budget'),
+                  ),
+                ],
               ),
+            ),
           ],
+          if (book.requireValue.plans.any((p) => p.archived))
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: const Text('Past budgets'),
+              children: [
+                for (final past in book.requireValue.plans.reversed.where(
+                  (p) => p.archived,
+                ))
+                  Builder(
+                    builder: (context) {
+                      final p = status(past);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${_date(context, past.start)} – ${_date(context, past.end)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              'Spent ${currency.formatBalance(p.spent)} of ${currency.formatBalance(past.amount)}',
+                            ),
+                            Text(
+                              'Remaining ${currency.formatBalance(p.remaining)}',
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+              ],
+            ),
         ],
       ],
     );
   }
+}
 
-  Widget _figure(String label, String value) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      spacing: 16,
-      runSpacing: 4,
+/// Reference hierarchy, own colors/shapes: spent hero + period and days tiles.
+class BudgetOverview extends StatelessWidget {
+  const BudgetOverview({super.key, required this.progress});
+  final BudgetProgress progress;
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final currency = CurrencyScope.of(context);
+    final p = progress;
+    Widget tile(Widget child) => Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: child,
+    );
+    final period = tile(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            currency.formatBalance(p.plan.amount),
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const Text('Starting budget'),
+          const SizedBox(height: 16),
+          Text(
+            '${_date(context, p.plan.start)} – ${_date(context, p.plan.end)}',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+    final days = tile(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            '${p.upcoming ? p.plan.start - p.today : p.daysLeft}',
+            style: Theme.of(context).textTheme.headlineLarge,
+          ),
+          Text(
+            p.upcoming ? 'Days until start' : 'Days left',
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
+        Container(
+          key: const ValueKey('budget-spent-card'),
+          padding: const EdgeInsets.all(22),
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(26),
+          ),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: colors.onPrimaryContainer),
+            child: Column(
+              children: [
+                if (p.completed || p.upcoming) ...[
+                  Text(p.completed ? 'Period complete' : 'Upcoming budget'),
+                  const SizedBox(height: 12),
+                ],
+                Text(
+                  currency.formatBalance(p.spent),
+                  style: Theme.of(context).textTheme.headlineLarge
+                      ?.copyWith(color: colors.onPrimaryContainer),
+                ),
+                const Text('Spent'),
+                const SizedBox(height: 20),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 20,
+                  runSpacing: 6,
+                  children: [
+                    Text(
+                      '${(p.spent / p.plan.amount * 100).toStringAsFixed(0)}% of budget',
+                    ),
+                    Text('${currency.formatBalance(p.remaining)} left'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 300 ||
+                MediaQuery.textScalerOf(context).scale(16) > 22) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [period, const SizedBox(height: 12), days],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: period),
+                const SizedBox(width: 12),
+                Expanded(flex: 2, child: days),
+              ],
+            );
+          },
+        ),
+        if (p.active)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 16,
+              runSpacing: 6,
+              children: [
+                const Text('Left today'),
+                Text(
+                  currency.formatBalance(p.todayRemaining),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
       ],
-    ),
-  );
-  Future<void> _edit(BuildContext context, BudgetPlan? plan) => showStatsSheet(
-    context,
-    name: 'budget-editor',
-    builder: (_, controller) =>
-        BudgetEditor(plan: plan, controller: controller),
-  );
+    );
+  }
 }
 
 class BudgetEditor extends ConsumerStatefulWidget {
@@ -355,19 +456,28 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
       canPop: !_saving,
       child: ListView(
         controller: widget.controller,
-        padding: EdgeInsets.fromLTRB(
-          24,
-          0,
-          24,
-          MediaQuery.viewInsetsOf(context).bottom + 32,
-        ),
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
         children: [
-          Text(
-            widget.plan == null ? 'Set a budget' : 'Edit budget',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge,
+          Row(
+            children: [
+              IconButton(
+                key: const ValueKey('budget-editor-back'),
+                tooltip: 'Back to budget',
+                onPressed: _saving ? null : () => Navigator.maybePop(context),
+                icon: const Icon(Icons.arrow_back_rounded),
+              ),
+              Expanded(
+                child: Text(
+                  widget.plan == null ? 'Set a budget' : 'Edit budget',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              const SizedBox(width: 48),
+            ],
           ),
-          const SizedBox(height: 36),
+          const SizedBox(height: 20),
           Text(
             'Total budget',
             textAlign: TextAlign.center,
@@ -376,7 +486,7 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
+            padding: const EdgeInsets.symmetric(vertical: 16),
             child: Semantics(
               label: 'Total budget',
               child: TextField(
@@ -412,7 +522,7 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
               ),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
           ListTile(
             key: const ValueKey('budget-date-range'),
             minTileHeight: 64,
@@ -423,7 +533,7 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
             trailing: const Icon(Icons.expand_more),
             onTap: _saving ? null : _dates,
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
           const Divider(height: 1),
           const SizedBox(height: 20),
           Padding(

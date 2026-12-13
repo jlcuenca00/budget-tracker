@@ -6,6 +6,7 @@ import 'package:money_tracker/app/providers.dart';
 import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/budget_repository.dart';
 import 'package:money_tracker/features/ledger/presentation/budget_panel.dart';
+import 'package:money_tracker/features/ledger/domain/budget.dart';
 
 void main() {
   testWidgets(
@@ -32,6 +33,13 @@ void main() {
       await tester.pumpAndSettle();
       await tester.runAsync(() => BudgetRepository(db).read());
       await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('budget-overview')), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const ValueKey('budget-overview'))).height,
+        lessThan(
+          tester.view.physicalSize.height / tester.view.devicePixelRatio * .72,
+        ),
+      );
       await tester.tap(find.byKey(const ValueKey('create-budget')));
       await tester.pumpAndSettle();
       expect(find.text('Unused allowance'), findsNothing);
@@ -79,8 +87,39 @@ void main() {
                 .timeout(const Duration(seconds: 5)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Edit budget'), findsOneWidget);
+      expect(find.byKey(const ValueKey('edit-budget')), findsOneWidget);
+      expect(find.byType(BudgetOverview), findsOneWidget);
+      expect(find.byKey(const ValueKey('budget-spent-card')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('edit-budget')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('budget-amount')))
+            .controller!
+            .text,
+        '1000.05',
+      );
+      await tester.tap(find.byKey(const ValueKey('budget-editor-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(BudgetOverview), findsOneWidget);
       expect(await tester.runAsync(() => db.select(db.entries).get()), isEmpty);
     },
   );
+  testWidgets('Budget shortcut has no down arrow', (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          budgetProvider.overrideWith((ref) => Stream.value(BudgetBook([]))),
+        ],
+        child: const MaterialApp(home: Scaffold(body: BudgetShortcut())),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<ListTile>(find.byKey(const ValueKey('open-budget')))
+          .trailing,
+      isNull,
+    );
+  });
 }
