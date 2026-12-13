@@ -17,7 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../app/feedback.dart';
 import '../../../app/save_trace.dart';
-import '../../../app/widgets/pixel_burst.dart';
+import '../../../app/widgets/save_celebration.dart';
 import '../../../app/widgets/confirm_key.dart';
 import '../../../app/widgets/amount_editor.dart';
 import '../../../app/widgets/mode_summary.dart';
@@ -336,7 +336,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   int _burstSequence = 0;
-  final _burst = ValueNotifier<(int, String, bool, int)?>(null);
+  final _burst = ValueNotifier<(int, String, EntryKind, int)?>(null);
 
   AppPreferences get _prefs =>
       ref.read(preferencesProvider).asData?.value ?? const AppPreferences();
@@ -393,7 +393,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         income: income,
         symbol: CurrencyScope.of(context).prefix,
       ),
-      income,
+      kind,
       amount,
     );
   }
@@ -1301,17 +1301,20 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                               key: const ValueKey('top-save-effect'),
                               child:
                                   ValueListenableBuilder<
-                                    (int, String, bool, int)?
+                                    (int, String, EntryKind, int)?
                                   >(
                                     valueListenable: _burst,
                                     builder: (context, event, _) =>
                                         event == null
                                         ? const SizedBox.shrink()
-                                        : PixelBurst(
+                                        : SaveCelebration(
                                             onCompleted: _finishFeedback,
                                             key: ValueKey(event.$1),
                                             label: event.$2,
-                                            income: event.$3,
+                                            income:
+                                                event.$3 == EntryKind.income,
+                                            expense:
+                                                event.$3 == EntryKind.expense,
                                             amount: event.$4,
                                             reducedMotion:
                                                 MediaQuery.disableAnimationsOf(

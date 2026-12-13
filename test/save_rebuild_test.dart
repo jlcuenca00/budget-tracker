@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:money_tracker/app/providers.dart';
-import 'package:money_tracker/app/widgets/pixel_burst.dart';
+import 'package:money_tracker/app/widgets/save_celebration.dart';
 import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
 import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
@@ -127,9 +127,9 @@ void main() {
     );
     await tester.pump();
     final panel = tester.widget(find.byKey(const ValueKey('entry-panel')));
-    expect(find.byType(PixelBurst), findsNothing);
+    expect(find.byType(SaveCelebration), findsNothing);
     await tester.pump(const Duration(milliseconds: 160));
-    expect(find.byType(PixelBurst), findsOneWidget);
+    expect(find.byType(SaveCelebration), findsOneWidget);
     expect(
       identical(
         tester.widget(find.byKey(const ValueKey('entry-panel'))),
