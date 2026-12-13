@@ -60,6 +60,7 @@ class _BudgetPillFillState extends State<BudgetPillFill>
         !_quiet &&
         TickerMode.of(context) &&
         (_previewTo > 0 && _previewTo < 1 ||
+            _markerTo > 0 ||
             _preview.isAnimating ||
             _saved.isAnimating);
     if (moving && !_wave.isAnimating) _wave.repeat();
@@ -144,7 +145,7 @@ class _FillPainter extends CustomPainter {
   final Color color;
   final _path = Path();
   late final _fill = Paint()..color = color.withValues(alpha: .16);
-  late final _mark = Paint()..strokeWidth = 1.5;
+  late final _mark = Paint()..isAntiAlias = true;
   @override
   void paint(Canvas canvas, Size size) {
     final fraction = preview().clamp(0.0, 1.0);
@@ -172,12 +173,13 @@ class _FillPainter extends CustomPainter {
       final x = (size.width * saved())
           .clamp(1.0, math.max(1.0, size.width - 1))
           .toDouble();
-      for (var y = 6.0; y < size.height - 4; y += 9) {
-        canvas.drawLine(
-          Offset(x, y),
-          Offset(x, math.min(y + 4, size.height - 4)),
-          _mark,
-        );
+      const spacing = 8.0;
+      final shift = quiet ? 0.0 : (phase() * spacing * 3) % spacing;
+      for (var y = -spacing + shift; y < size.height + spacing; y += spacing) {
+        final sway = quiet
+            ? 0.0
+            : math.sin(y / 30 * math.pi * 2 + phase() * math.pi * 2) * 1.25;
+        canvas.drawCircle(Offset(x + sway, y), 1.25, _mark);
       }
     }
   }

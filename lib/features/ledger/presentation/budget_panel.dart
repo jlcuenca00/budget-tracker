@@ -295,6 +295,7 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
   }
 
   Future<void> _dates() async {
+    FocusScope.of(context).unfocus();
     final range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2000),
@@ -363,37 +364,86 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
         children: [
           Text(
             widget.plan == null ? 'Set a budget' : 'Edit budget',
-            style: Theme.of(context).textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 20),
-          TextField(
-            key: const ValueKey('budget-amount'),
-            controller: _amount,
-            enabled: !_saving,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-            ],
-            decoration: InputDecoration(labelText: 'Total budget'),
-            onChanged: (_) => setState(() {}),
+          const SizedBox(height: 36),
+          Text(
+            'Total budget',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 24),
+            child: Semantics(
+              label: 'Total budget',
+              child: TextField(
+                key: const ValueKey('budget-amount'),
+                controller: _amount,
+                enabled: !_saving,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.displayLarge,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                ],
+                decoration: InputDecoration(
+                  filled: false,
+                  hintText: '0',
+                  hintStyle: Theme.of(context).textTheme.displayLarge?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  disabledBorder: InputBorder.none,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 12,
+                  ),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+          ),
+          const SizedBox(height: 28),
           ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.date_range_outlined),
+            key: const ValueKey('budget-date-range'),
+            minTileHeight: 64,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+            leading: const Icon(Icons.calendar_month_outlined),
             title: Text('${_date(context, _start)} – ${_date(context, _end)}'),
-            subtitle: Text('$days days · inclusive'),
+            subtitle: Text('$days days · including both dates'),
+            trailing: const Icon(Icons.expand_more),
             onTap: _saving ? null : _dates,
           ),
-          const SizedBox(height: 16),
-          Text('Per day', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 6),
-          Text(
-            amount == null || days <= 0
-                ? '—'
-                : CurrencyScope.of(context).formatBalance(amount ~/ days),
-            key: const ValueKey('budget-per-day'),
-            style: Theme.of(context).textTheme.headlineMedium,
+          const SizedBox(height: 28),
+          const Divider(height: 1),
+          const SizedBox(height: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                Text('Per day', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  amount == null || days <= 0
+                      ? '—'
+                      : CurrencyScope.of(context).formatBalance(amount ~/ days),
+                  key: const ValueKey('budget-per-day'),
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
+              ],
+            ),
           ),
           if (_error != null)
             Padding(
@@ -407,7 +457,10 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
           FilledButton(
             key: const ValueKey('save-budget'),
             onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'Saving…' : 'Save budget'),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(60),
+            ),
+            child: Text(_saving ? 'Saving…' : 'Apply budget'),
           ),
         ],
       ),

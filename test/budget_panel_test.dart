@@ -45,6 +45,14 @@ void main() {
             .prefixText,
         isNull,
       );
+      final amountField = tester.widget<TextField>(
+        find.byKey(const ValueKey('budget-amount')),
+      );
+      expect(amountField.textAlign, TextAlign.center);
+      expect(amountField.decoration!.filled, isFalse);
+      expect(amountField.decoration!.border, InputBorder.none);
+      expect(find.byKey(const ValueKey('budget-date-range')), findsOneWidget);
+      expect(find.text('Apply budget'), findsOneWidget);
       await tester.enterText(find.byKey(const ValueKey('budget-amount')), '0');
       await tester.ensureVisible(find.byKey(const ValueKey('save-budget')));
       await tester.tap(find.byKey(const ValueKey('save-budget')));
