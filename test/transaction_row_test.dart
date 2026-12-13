@@ -73,6 +73,9 @@ void main() {
       await tester.drag(row, const Offset(-600, 0));
       await tester.pumpAndSettle();
       expect(deletes, 0);
+      expect(find.widgetWithText(TextButton, 'Edit'), findsNothing);
+      expect(find.widgetWithText(TextButton, 'Details'), findsNothing);
+      expect(find.byTooltip('Hide actions'), findsNothing);
       await tester.tap(find.widgetWithText(TextButton, 'Delete'));
       await tester.pumpAndSettle();
       expect(deletes, 1);
@@ -138,4 +141,67 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  for (final reduced in [false, true]) {
+    testWidgets(
+      'threshold feedback and cancelled drag restore shape (reduced=$reduced)',
+      (tester) async {
+        tester.view.physicalSize = const Size(393, 850);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        var thresholds = 0;
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: TransactionRow(
+                entry: Entry(
+                  id: 'feedback',
+                  kind: 'expense',
+                  walletId: 'cash',
+                  amount: 500,
+                  title: 'Expense',
+                  occurredAt: 1,
+                  createdAt: 1,
+                ),
+                wallet: 'Cash',
+                onEdit: () {},
+                onDetails: () {},
+                onDelete: () async {},
+                onThreshold: () => thresholds++,
+              ),
+            ),
+          ),
+        );
+        final row = find.byType(Dismissible);
+        final gesture = await tester.startGesture(tester.getCenter(row));
+        await gesture.moveBy(const Offset(-200, 0));
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(thresholds, 1);
+        final clip = tester.widget<ClipRRect>(
+          find.byKey(const ValueKey('swipe-surface-feedback')),
+        );
+        final size = tester.getSize(
+          find.byKey(const ValueKey('swipe-surface-feedback')),
+        );
+        final shape = clip.clipper!.getClip(size);
+        expect(shape.tlRadiusX, reduced ? 0 : greaterThan(0));
+        await gesture.moveBy(const Offset(80, 0));
+        await tester.pump();
+        await gesture.moveBy(const Offset(-100, 0));
+        await tester.pump();
+        expect(thresholds, 2);
+        await gesture.cancel();
+        await tester.pumpAndSettle();
+        final resting = tester.widget<ClipRRect>(
+          find.byKey(const ValueKey('swipe-surface-feedback')),
+        );
+        expect(resting.clipper!.getClip(size).tlRadiusX, 0);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
 }

@@ -573,6 +573,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       entry: e,
       wallet: destination == null ? wallet : '$wallet → $destination',
       tag: tags,
+      onThreshold: () {
+        if (ref.read(preferencesProvider).asData?.value.haptics ?? true)
+          HapticFeedback.selectionClick().ignore();
+      },
       minHeight: minHeight,
       onEdit: () => showEntryEditor(context, data, entry: e),
       onDetails: () => _entryDetails(e, data),

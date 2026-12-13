@@ -1,0 +1,325 @@
+import 'dart:math' as math;
+
+import 'package:flutter/physics.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/motion.dart';
+
+/// Original Flutter presentation over standard drag/cancel handling.
+/// Only explicit confirmation may remove a financial record.
+class TransactionSwipe extends StatefulWidget {
+  const TransactionSwipe({
+    super.key,
+    required this.id,
+    required this.child,
+    required this.onEdit,
+    required this.onDetails,
+    required this.onDelete,
+    this.onThreshold,
+  });
+  final String id;
+  final Widget child;
+  final VoidCallback onEdit, onDetails;
+  final VoidCallback? onThreshold;
+  final Future<void> Function() onDelete;
+  @override
+  State<TransactionSwipe> createState() => _TransactionSwipeState();
+}
+
+class _TransactionSwipeState extends State<TransactionSwipe>
+    with TickerProviderStateMixin {
+  final _drag = ValueNotifier<(double, DismissDirection, bool)>((
+    0,
+    DismissDirection.none,
+    false,
+  ));
+  late final _reveal = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 400),
+    reverseDuration: AppMotion.close,
+  );
+  late final _icon = AnimationController.unbounded(vsync: this, value: 1);
+  late final _deleteReveal = AnimationController(
+    vsync: this,
+    duration: AppMotion.change,
+  );
+  bool _showDelete = false, _busy = false;
+  int _gestureEpoch = 0;
+  void _cancelPointer() {
+    // This SDK's Dismissible wires drag-end but no drag-cancel callback.
+    // A cancelled pointer must never leave a translated/armed financial row.
+    _reveal.stop();
+    _reveal.value = 0;
+    _icon.stop();
+    _icon.value = 1;
+    _drag.value = (0, DismissDirection.none, false);
+    setState(() => _gestureEpoch++);
+  }
+
+  void _setDelete(bool visible) {
+    setState(() => _showDelete = visible);
+    if (AppMotion.reduced(context)) {
+      _deleteReveal.value = visible ? 1 : 0;
+    } else if (visible) {
+      _deleteReveal.forward();
+    } else {
+      _deleteReveal.reverse();
+    }
+  }
+
+  Future<void> _pulse() async {
+    _icon.value = 0.8;
+    try {
+      await _icon
+          .animateWith(
+            SpringSimulation(
+              const SpringDescription(mass: 1, stiffness: 700, damping: 24),
+              0.8,
+              1.25,
+              0,
+            ),
+          )
+          .orCancel;
+      if (!mounted || !_drag.value.$3) return;
+      await _icon
+          .animateWith(
+            SpringSimulation(
+              const SpringDescription(mass: 1, stiffness: 700, damping: 30),
+              _icon.value,
+              1,
+              0,
+            ),
+          )
+          .orCancel;
+    } on TickerCanceled {
+      /* A reversed/cancelled gesture supersedes the pulse. */
+    }
+  }
+
+  void _update(DismissUpdateDetails details) {
+    final before = _drag.value;
+    _drag.value = (details.progress, details.direction, details.reached);
+    final activated =
+        details.reached && (!before.$3 || before.$2 != details.direction);
+    if (activated) {
+      widget.onThreshold?.call();
+      if (AppMotion.reduced(context)) {
+        _reveal.value = 1;
+        _icon.value = 1;
+      } else {
+        _reveal.forward(from: 0);
+        _pulse();
+      }
+    } else if (!details.reached && before.$3) {
+      _icon.stop();
+      _icon.value = 1;
+      if (AppMotion.reduced(context)) {
+        _reveal.value = 0;
+      } else {
+        _reveal.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _reveal.dispose();
+    _icon.dispose();
+    _deleteReveal.dispose();
+    _drag.dispose();
+    super.dispose();
+  }
+
+  Widget _background(bool edit) {
+    final colors = Theme.of(context).colorScheme;
+    return AnimatedBuilder(
+      animation: Listenable.merge([_drag, _reveal, _icon]),
+      builder: (_, _) => CustomPaint(
+        painter: _ActionFill(
+          edit: edit,
+          progress: Curves.easeOutCubic.transform(_reveal.value),
+          base: edit ? colors.secondaryContainer : colors.errorContainer,
+          active: edit ? colors.secondary : colors.error,
+        ),
+        child: Align(
+          alignment: edit ? Alignment.centerLeft : Alignment.centerRight,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: Transform.scale(
+              scale: _icon.value,
+              child: Icon(
+                edit ? Icons.edit_outlined : Icons.delete_outline,
+                key: ValueKey(
+                  'swipe-${edit ? 'edit' : 'delete'}-icon-${widget.id}',
+                ),
+                color: _drag.value.$3
+                    ? (edit ? colors.onSecondary : colors.onError)
+                    : (edit
+                          ? colors.onSecondaryContainer
+                          : colors.onErrorContainer),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    onFocusChange: (focused) {
+      if (focused && !_showDelete) _setDelete(true);
+    },
+    child: Semantics(
+      hint: 'Swipe right to edit. Swipe left to reveal Delete.',
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: 'Edit transaction'): widget.onEdit,
+        const CustomSemanticsAction(label: 'Inspect transaction'):
+            widget.onDetails,
+        const CustomSemanticsAction(label: 'Show Delete'): () =>
+            _setDelete(true),
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Listener(
+            onPointerCancel: (_) => _cancelPointer(),
+            child: Dismissible(
+              key: ValueKey('swipe-${widget.id}-$_gestureEpoch'),
+              direction: _busy
+                  ? DismissDirection.none
+                  : DismissDirection.horizontal,
+              resizeDuration: null,
+              movementDuration: AppMotion.duration(context, AppMotion.change),
+              dismissThresholds: const {
+                DismissDirection.startToEnd: 0.4,
+                DismissDirection.endToStart: 0.4,
+              },
+              onUpdate: _update,
+              background: _background(true),
+              secondaryBackground: _background(false),
+              confirmDismiss: (direction) async {
+                if (direction == DismissDirection.startToEnd) {
+                  if (_showDelete) _setDelete(false);
+                  widget.onEdit();
+                } else {
+                  _setDelete(true);
+                }
+                return false;
+              },
+              child: GestureDetector(
+                onLongPress: () => _setDelete(!_showDelete),
+                child: LayoutBuilder(
+                  builder: (_, constraints) =>
+                      ValueListenableBuilder<(double, DismissDirection, bool)>(
+                        valueListenable: _drag,
+                        child: RepaintBoundary(child: widget.child),
+                        builder: (context, value, child) {
+                          final distance = AppMotion.reduced(context)
+                              ? 0.0
+                              : value.$1 * constraints.maxWidth;
+                          return ClipRRect(
+                            key: ValueKey('swipe-surface-${widget.id}'),
+                            clipper: _MovingShape(distance),
+                            child: ColoredBox(
+                              color: value.$1 == 0
+                                  ? Colors.transparent
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHigh,
+                              child: child,
+                            ),
+                          );
+                        },
+                      ),
+                ),
+              ),
+            ),
+          ),
+          ExcludeFocus(
+            excluding: !_showDelete,
+            child: ExcludeSemantics(
+              excluding: !_showDelete,
+              child: IgnorePointer(
+                ignoring: !_showDelete || _busy,
+                child: SizeTransition(
+                  sizeFactor: _deleteReveal,
+                  axisAlignment: -1,
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      key: ValueKey('delete-transaction-${widget.id}'),
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                        foregroundColor: Theme.of(context).colorScheme.error,
+                      ),
+                      onPressed: _busy
+                          ? null
+                          : () async {
+                              setState(() => _busy = true);
+                              try {
+                                await widget.onDelete();
+                              } finally {
+                                if (mounted) setState(() => _busy = false);
+                              }
+                            },
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Delete'),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _MovingShape extends CustomClipper<RRect> {
+  const _MovingShape(this.distance);
+  final double distance;
+  @override
+  RRect getClip(Size size) {
+    final inset = math.min(math.min(distance / 4, 4.0), size.height / 4);
+    return RRect.fromRectAndRadius(
+      Rect.fromLTWH(0, inset, size.width, size.height - inset * 2),
+      Radius.circular(math.min(distance, 16.0)),
+    );
+  }
+
+  @override
+  bool shouldReclip(_MovingShape old) => old.distance != distance;
+}
+
+class _ActionFill extends CustomPainter {
+  _ActionFill({
+    required this.edit,
+    required this.progress,
+    required this.base,
+    required this.active,
+  });
+  final bool edit;
+  final double progress;
+  final Color base, active;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = base);
+    if (progress == 0) return;
+    final origin = Offset(edit ? 30 : size.width - 30, size.height / 2);
+    canvas.drawCircle(
+      origin,
+      math.sqrt(size.width * size.width + size.height * size.height) * progress,
+      Paint()..color = active,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ActionFill old) =>
+      old.progress != progress ||
+      old.edit != edit ||
+      old.base != base ||
+      old.active != active;
+}
