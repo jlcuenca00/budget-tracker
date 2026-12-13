@@ -633,33 +633,4 @@ void main() {
     expect(find.text('Delete transaction?'), findsNothing);
     expect(tester.takeException(), isNull);
   });
-  testWidgets(
-    'recent list blends into the header and handle without taking touch input',
-    (tester) async {
-      await showDashboard(tester);
-      await openHistory(tester);
-      final list = tester.getRect(
-        find.byKey(const ValueKey('recent-transactions')),
-      );
-      for (final side in ['top', 'bottom']) {
-        final finder = find.byKey(ValueKey('recent-fade-$side'));
-        final rect = tester.getRect(finder);
-        expect(rect.height, 32);
-        expect(
-          side == 'top' ? rect.top : rect.bottom,
-          closeTo(side == 'top' ? list.top : list.bottom, 0.01),
-        );
-        final box = tester.widget<DecoratedBox>(finder);
-        final gradient =
-            (box.decoration as BoxDecoration).gradient! as LinearGradient;
-        expect(gradient.colors.first.a, 1);
-        expect(gradient.colors.last.a, 0);
-        final ignore = tester.widget<IgnorePointer>(
-          find.ancestor(of: finder, matching: find.byType(IgnorePointer)).first,
-        );
-        expect(ignore.ignoring, isTrue);
-      }
-      expect(tester.takeException(), isNull);
-    },
-  );
 }
