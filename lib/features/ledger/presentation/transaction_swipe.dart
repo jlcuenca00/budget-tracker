@@ -149,17 +149,27 @@ class _TransactionSwipeState extends State<TransactionSwipe>
     super.dispose();
   }
 
+  _ActionFill _fill(bool edit, {double horizontalOffset = 0}) {
+    final colors = Theme.of(context).colorScheme;
+    return _ActionFill(
+      edit: edit,
+      progress: Curves.fastOutSlowIn.transform(_reveal.value),
+      base: edit ? colors.secondaryContainer : colors.errorContainer,
+      active: edit
+          ? (colors.brightness == Brightness.dark
+                ? const Color(0xFF93CBAA)
+                : const Color(0xFF28654B))
+          : colors.error,
+      horizontalOffset: horizontalOffset,
+    );
+  }
+
   Widget _background(bool edit) {
     final colors = Theme.of(context).colorScheme;
     return AnimatedBuilder(
       animation: Listenable.merge([_drag, _reveal, _icon]),
       builder: (_, _) => CustomPaint(
-        painter: _ActionFill(
-          edit: edit,
-          progress: Curves.fastOutSlowIn.transform(_reveal.value),
-          base: edit ? colors.secondaryContainer : colors.errorContainer,
-          active: edit ? colors.secondary : colors.error,
-        ),
+        painter: _fill(edit),
         child: Align(
           alignment: edit ? Alignment.centerLeft : Alignment.centerRight,
           child: Padding(
@@ -229,26 +239,35 @@ class _TransactionSwipeState extends State<TransactionSwipe>
               child: GestureDetector(
                 onLongPress: () => _setDelete(!_showDelete),
                 child: LayoutBuilder(
-                  builder: (_, constraints) =>
-                      ValueListenableBuilder<(double, DismissDirection, bool)>(
-                        valueListenable: _drag,
-                        child: RepaintBoundary(child: widget.child),
-                        builder: (context, value, child) {
-                          final distance = AppMotion.reduced(context)
-                              ? 0.0
-                              : value.$1 * constraints.maxWidth;
-                          return ClipRRect(
-                            key: ValueKey('swipe-surface-${widget.id}'),
-                            clipper: _MovingShape(distance),
-                            child: ColoredBox(
-                              color:
-                                  widget.surfaceColor ??
-                                  TransactionSwipeSurface.of(context),
-                              child: child,
-                            ),
-                          );
-                        },
-                      ),
+                  builder: (_, constraints) => AnimatedBuilder(
+                    animation: Listenable.merge([_drag, _reveal]),
+                    child: RepaintBoundary(child: widget.child),
+                    builder: (context, child) {
+                      final value = _drag.value;
+                      final edit = value.$2 == DismissDirection.startToEnd;
+                      final offset =
+                          value.$1 * constraints.maxWidth * (edit ? 1 : -1);
+                      final distance = AppMotion.reduced(context)
+                          ? 0.0
+                          : offset.abs();
+                      return CustomPaint(
+                        key: ValueKey('swipe-underlay-${widget.id}'),
+                        painter: value.$1 == 0
+                            ? null
+                            : _fill(edit, horizontalOffset: offset),
+                        child: ClipRRect(
+                          key: ValueKey('swipe-surface-${widget.id}'),
+                          clipper: _MovingShape(distance),
+                          child: ColoredBox(
+                            color:
+                                widget.surfaceColor ??
+                                TransactionSwipeSurface.of(context),
+                            child: child,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
                 ),
               ),
             ),
@@ -300,7 +319,7 @@ class _MovingShape extends CustomClipper<RRect> {
   final double distance;
   @override
   RRect getClip(Size size) {
-    final inset = math.min(math.min(distance / 4, 4.0), size.height / 4);
+    final inset = math.min(math.min(distance / 4, 6.0), size.height / 4);
     return RRect.fromRectAndRadius(
       Rect.fromLTWH(0, inset, size.width, size.height - inset * 2),
       Radius.circular(math.min(distance, 16.0)),
@@ -317,16 +336,23 @@ class _ActionFill extends CustomPainter {
     required this.progress,
     required this.base,
     required this.active,
+    this.horizontalOffset = 0,
   });
   final bool edit;
-  final double progress;
+  final double progress, horizontalOffset;
   final Color base, active;
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, Paint()..color = base);
-    if (progress == 0) return;
+    if (progress == 0) {
+      canvas.restore();
+      return;
+    }
     final origin = Offset(
-      edit ? size.height / 2 : size.width - size.height / 2,
+      (edit ? size.height / 2 : size.width - size.height / 2) -
+          horizontalOffset,
       size.height / 2,
     );
     canvas.drawCircle(
@@ -334,6 +360,7 @@ class _ActionFill extends CustomPainter {
       math.sqrt(size.width * size.width + size.height * size.height) * progress,
       Paint()..color = active,
     );
+    canvas.restore();
   }
 
   @override
@@ -341,5 +368,6 @@ class _ActionFill extends CustomPainter {
       old.progress != progress ||
       old.edit != edit ||
       old.base != base ||
-      old.active != active;
+      old.active != active ||
+      old.horizontalOffset != horizontalOffset;
 }

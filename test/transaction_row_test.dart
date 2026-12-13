@@ -183,6 +183,11 @@ void main() {
         );
         final shape = clip.clipper!.getClip(size);
         expect(shape.tlRadiusX, reduced ? 0 : greaterThan(0));
+        expect(shape.top, reduced ? 0 : 6);
+        final underlay = tester.widget<CustomPaint>(
+          find.byKey(const ValueKey('swipe-underlay-feedback')),
+        );
+        expect(underlay.painter, isNotNull);
         await gesture.moveBy(const Offset(80, 0));
         await tester.pump();
         await gesture.moveBy(const Offset(-100, 0));
