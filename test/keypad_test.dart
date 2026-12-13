@@ -153,15 +153,13 @@ void main() {
       await tester.pumpAndSettle();
       // Later editing comes from Activity; the keypad needs no title/category steps.
       await openSetup(tester);
+      await tester.ensureVisible(find.text('Search transactions').last);
       await tester.tap(find.text('Search transactions').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Expense').first);
-      await tester.pumpAndSettle();
-      await tester.tap(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('Edit'),
-        ),
+      final savedEntry = saved.entries.single;
+      await tester.drag(
+        find.byKey(ValueKey('swipe-${savedEntry.id}-0')),
+        const Offset(340, 0),
       );
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -169,7 +167,7 @@ void main() {
         'Parking fee',
       );
       await tester.enterText(find.byKey(const ValueKey('entry-amount')), '130');
-      await tester.tap(find.text('Save transaction'));
+      await tester.tap(find.text('Save changes'));
       final edited = await tester.runAsync(
         () => repo
             .watch()
