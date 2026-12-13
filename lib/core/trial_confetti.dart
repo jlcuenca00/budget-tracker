@@ -3,19 +3,19 @@ import 'dart:math' as math;
 /// Independent elapsed-time paper trajectories in upper-panel coordinates.
 /// Coordinates may leave 0..1: the renderer belongs to the viewport overlay.
 const trialConfettiSeconds = 1.5;
-const trialConfettiCount = 36;
+const trialConfettiCount = 44;
 
 class TrialPaper {
   TrialPaper(math.Random random, int index)
     : angle =
           (index + random.nextDouble() * .4) * math.pi * 2 / trialConfettiCount,
-      radius = .15 + random.nextDouble() * .07,
-      speed = .75 + random.nextDouble() * .6,
+      radius = .12 + random.nextDouble() * .06,
+      speed = .60 + random.nextDouble() * .42,
       phase = random.nextDouble() * math.pi * 2,
       spin = (random.nextDouble() * 2 - 1) * 9,
       lifetime = 1.15 + random.nextDouble() * .35,
       arrival = .75 + random.nextDouble() * .45,
-      sourceAlong = .04 + random.nextDouble() * .92,
+      sourceAlong = .12 + random.nextDouble() * .76,
       edge = index % 4,
       targetX = .46 + random.nextDouble() * .08,
       targetY = .46 + random.nextDouble() * .08,
@@ -44,14 +44,14 @@ class TrialPaper {
       final u = (t / arrival).clamp(0.0, 1.0);
       final ease = 1 - (1 - u) * (1 - u);
       final startX = edge == 0
-          ? -.16
+          ? -.08
           : edge == 1
-          ? 1.16
+          ? 1.08
           : sourceAlong;
       final startY = edge == 2
-          ? -.18
+          ? -.10
           : edge == 3
-          ? 1.18
+          ? 1.10
           : sourceAlong;
       final sway = math.sin(u * math.pi) * .025;
       x = startX + (targetX - startX) * ease + sway * math.sin(phase);
