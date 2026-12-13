@@ -1,13 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/motion.dart';
 
 /// Original Flutter presentation over standard drag/cancel handling.
-/// The revealed Delete button is the explicit destructive action.
+/// Accepted left swipes delete; repository failures leave the row in place.
 class TransactionSwipeSurface extends InheritedWidget {
   const TransactionSwipeSurface({
     super.key,
@@ -58,11 +59,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
     reverseDuration: AppMotion.close,
   );
   late final _icon = AnimationController.unbounded(vsync: this, value: 1);
-  late final _deleteReveal = AnimationController(
-    vsync: this,
-    duration: AppMotion.change,
-  );
-  bool _showDelete = false, _busy = false;
+  bool _busy = false;
   int _gestureEpoch = 0;
   void _cancelPointer() {
     // This SDK's Dismissible wires drag-end but no drag-cancel callback.
@@ -75,14 +72,13 @@ class _TransactionSwipeState extends State<TransactionSwipe>
     setState(() => _gestureEpoch++);
   }
 
-  void _setDelete(bool visible) {
-    setState(() => _showDelete = visible);
-    if (AppMotion.reduced(context)) {
-      _deleteReveal.value = visible ? 1 : 0;
-    } else if (visible) {
-      _deleteReveal.forward();
-    } else {
-      _deleteReveal.reverse();
+  Future<void> _delete() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await widget.onDelete();
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -144,7 +140,6 @@ class _TransactionSwipeState extends State<TransactionSwipe>
   void dispose() {
     _reveal.dispose();
     _icon.dispose();
-    _deleteReveal.dispose();
     _drag.dispose();
     super.dispose();
   }
@@ -196,17 +191,24 @@ class _TransactionSwipeState extends State<TransactionSwipe>
 
   @override
   Widget build(BuildContext context) => Focus(
-    onFocusChange: (focused) {
-      if (focused && !_showDelete) _setDelete(true);
+    onKeyEvent: (_, event) {
+      if (_busy || event is! KeyDownEvent) return KeyEventResult.ignored;
+      if (event.logicalKey == LogicalKeyboardKey.enter) {
+        widget.onEdit();
+      } else if (event.logicalKey == LogicalKeyboardKey.delete) {
+        _delete();
+      } else {
+        return KeyEventResult.ignored;
+      }
+      return KeyEventResult.handled;
     },
     child: Semantics(
-      hint: 'Swipe right to edit. Swipe left to reveal Delete.',
+      hint: 'Swipe right to edit. Swipe left to delete. Undo is available afterward.',
       customSemanticsActions: {
         const CustomSemanticsAction(label: 'Edit transaction'): widget.onEdit,
         const CustomSemanticsAction(label: 'Inspect transaction'):
             widget.onDetails,
-        const CustomSemanticsAction(label: 'Show Delete'): () =>
-            _setDelete(true),
+        const CustomSemanticsAction(label: 'Delete transaction'): _delete,
       },
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -229,15 +231,14 @@ class _TransactionSwipeState extends State<TransactionSwipe>
               secondaryBackground: _background(false),
               confirmDismiss: (direction) async {
                 if (direction == DismissDirection.startToEnd) {
-                  if (_showDelete) _setDelete(false);
                   widget.onEdit();
                 } else {
-                  _setDelete(true);
+                  await _delete();
                 }
                 return false;
               },
               child: GestureDetector(
-                onLongPress: () => _setDelete(!_showDelete),
+                onLongPress: widget.onDetails,
                 child: LayoutBuilder(
                   builder: (_, constraints) => AnimatedBuilder(
                     animation: Listenable.merge([_drag, _reveal]),
@@ -267,42 +268,6 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                         ),
                       );
                     },
-                  ),
-                ),
-              ),
-            ),
-          ),
-          ExcludeFocus(
-            excluding: !_showDelete,
-            child: ExcludeSemantics(
-              excluding: !_showDelete,
-              child: IgnorePointer(
-                ignoring: !_showDelete || _busy,
-                child: SizeTransition(
-                  sizeFactor: _deleteReveal,
-                  axisAlignment: -1,
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      key: ValueKey('delete-transaction-${widget.id}'),
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 48),
-                        foregroundColor: Theme.of(context).colorScheme.error,
-                      ),
-                      onPressed: _busy
-                          ? null
-                          : () async {
-                              if (_busy) return;
-                              setState(() => _busy = true);
-                              try {
-                                await widget.onDelete();
-                              } finally {
-                                if (mounted) setState(() => _busy = false);
-                              }
-                            },
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Delete'),
-                    ),
                   ),
                 ),
               ),

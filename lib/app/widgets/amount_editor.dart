@@ -17,11 +17,13 @@ class AmountEditor extends StatefulWidget {
     required this.empty,
     required this.income,
     required this.active,
+    this.showSign = true,
   });
   final AmountInput input;
   final bool empty;
   final bool income;
   final bool active;
+  final bool showSign;
 
   @override
   State<AmountEditor> createState() => _AmountEditorState();
@@ -102,7 +104,7 @@ class _AmountEditorState extends State<AmountEditor> {
         children: [
           if (!widget.empty) ...[
             Text(
-              '${widget.income ? '+' : '−'}₱',
+              '${widget.showSign ? (widget.income ? '+' : '−') : ''}₱',
               key: const ValueKey('amount-currency'),
               style: style.copyWith(fontSize: 40, letterSpacing: 0),
             ),

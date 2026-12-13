@@ -4,7 +4,7 @@ import 'transaction_swipe.dart';
 import '../../../core/money.dart';
 import '../data/database.dart';
 
-/// Swiping reveals explicit actions. A gesture alone never deletes a record.
+/// Swipe right to edit, left to delete with repository-backed Undo.
 class TransactionRow extends StatelessWidget {
   const TransactionRow({
     super.key,

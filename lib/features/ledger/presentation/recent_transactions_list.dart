@@ -1,0 +1,83 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/motion.dart';
+import '../data/database.dart';
+
+/// Animates committed snapshot changes, never optimistic financial writes.
+class RecentTransactionsList extends StatefulWidget {
+  const RecentTransactionsList({
+    super.key,
+    required this.entries,
+    required this.controller,
+    required this.rowBuilder,
+  });
+  final List<Entry> entries;
+  final ScrollController controller;
+  final Widget Function(Entry) rowBuilder;
+  @override
+  State<RecentTransactionsList> createState() => _RecentTransactionsListState();
+}
+
+class _RecentTransactionsListState extends State<RecentTransactionsList> {
+  final _listKey = GlobalKey<AnimatedListState>();
+  late final _entries = [...widget.entries];
+
+  @override
+  void didUpdateWidget(covariant RecentTransactionsList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final duration = AppMotion.duration(context, AppMotion.change);
+    final wanted = widget.entries.map((e) => e.id).toSet();
+    void remove(int index) {
+      final removed = _entries.removeAt(index);
+      final row = IgnorePointer(
+        child: ExcludeFocus(
+          child: ExcludeSemantics(child: oldWidget.rowBuilder(removed)),
+        ),
+      );
+      _listKey.currentState!.removeItem(
+        index,
+        (_, animation) => SizeTransition(sizeFactor: animation, child: row),
+        duration: duration,
+      );
+    }
+
+    for (var i = _entries.length - 1; i >= 0; i--) {
+      if (!wanted.contains(_entries[i].id)) remove(i);
+    }
+    for (var i = 0; i < widget.entries.length; i++) {
+      final entry = widget.entries[i];
+      if (i < _entries.length && _entries[i].id == entry.id) {
+        _entries[i] = entry;
+        continue;
+      }
+      final previous = _entries.indexWhere((e) => e.id == entry.id);
+      if (previous >= 0) remove(previous);
+      _entries.insert(i, entry);
+      _listKey.currentState!.insertItem(i, duration: duration);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      if (_entries.isEmpty)
+        const Center(
+          child: Text('No transactions yet. Enter an amount to begin.'),
+        ),
+      AnimatedList(
+        key: _listKey,
+        controller: widget.controller,
+        initialItemCount: _entries.length,
+        reverse: true,
+        padding: EdgeInsets.zero,
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: ClampingScrollPhysics(),
+        ),
+        itemBuilder: (_, index, animation) => SizeTransition(
+          sizeFactor: animation,
+          child: widget.rowBuilder(_entries[index]),
+        ),
+      ),
+    ],
+  );
+}

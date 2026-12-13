@@ -25,23 +25,32 @@ import '../../../core/amount_input.dart';
 import '../../../core/burst_style.dart';
 import '../../../core/money.dart';
 import '../data/preferences_repository.dart';
-import '../data/database.dart' show QuickExpensePreset;
+import '../data/database.dart' show QuickExpensePreset, Entry;
 import '../data/ledger_repository.dart';
 import '../domain/ledger.dart';
-import 'saved_actions.dart';
+import '../domain/entry_edit_plan.dart';
+import 'editor_picker.dart';
 import 'entry_details_overlay.dart';
 import 'quick_expenses.dart';
+
+class KeypadEditRequest {
+  const KeypadEditRequest(this.entry, this.data);
+  final Entry entry;
+  final LedgerSnapshot data;
+}
 
 class KeypadHome extends ConsumerStatefulWidget {
   const KeypadHome({
     super.key,
     required this.data,
     this.history,
+    this.editRequest,
     this.onHistoryOpen,
     this.onOpenInsights,
   });
   final LedgerSnapshot data;
   final Widget? history;
+  final ValueNotifier<KeypadEditRequest?>? editRequest;
   final VoidCallback? onHistoryOpen;
   final VoidCallback? onOpenInsights;
   @override
@@ -79,8 +88,206 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   Timer? _recoveryTimer;
   final _recoveryVisible = ValueNotifier(false);
 
+  KeypadEditRequest? _editing;
+  EntryEditPlan? _editPlan;
+  final _editNote = TextEditingController();
+  DateTime? _editDate;
+  String? _destination;
+  bool _categoryChanged = false;
+  ({
+    String text,
+    int cursor,
+    EntryKind kind,
+    String? wallet,
+    String? category,
+    String? committed,
+    int? floor,
+    String? error,
+  })?
+  _newDraft;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.editRequest?.addListener(_receiveEdit);
+    if (widget.editRequest?.value != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _receiveEdit();
+      });
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant KeypadHome oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.editRequest != widget.editRequest) {
+      oldWidget.editRequest?.removeListener(_receiveEdit);
+      widget.editRequest?.addListener(_receiveEdit);
+      _receiveEdit();
+    }
+  }
+
+  void _receiveEdit() {
+    final request = widget.editRequest?.value;
+    if (request == null ||
+        identical(request, _editing) ||
+        _saving ||
+        _reversing)
+      return;
+    if (_editing != null) return; // Never overwrite an unfinished edit.
+    final entry = request.entry;
+    _newDraft = (
+      text: _input.text,
+      cursor: _input.cursor,
+      kind: _kind,
+      wallet: _wallet,
+      category: _category,
+      committed: _committedInput,
+      floor: _previewFloor,
+      error: _error,
+    );
+    final plan = EntryEditPlan(
+      originalKind: EntryKind.values.byName(entry.kind),
+      originalAmount: entry.amount,
+      originalTitle: entry.title,
+      originalItems: request.data.items
+          .where((i) => i.entryId == entry.id)
+          .map(
+            (i) => SplitItem(
+              name: i.name,
+              amount: i.amount,
+              categoryId: i.categoryId,
+            ),
+          )
+          .toList(),
+    );
+    _recoveryTimer?.cancel();
+    _recoveryVisible.value = false;
+    _burst.value = null;
+    setState(() {
+      _editing = request;
+      _editPlan = plan;
+      _kind = EntryKind.values.byName(entry.kind);
+      _wallet = entry.walletId;
+      _destination = entry.destinationId;
+      _category = plan.commonCategory;
+      _categoryChanged = false;
+      _editNote.text = plan.initialNote;
+      _editDate = DateTime.fromMillisecondsSinceEpoch(entry.occurredAt);
+      final whole = entry.amount ~/ 100;
+      final cents = entry.amount % 100;
+      _input.text = cents == 0
+          ? '$whole'
+          : '$whole.${cents.toString().padLeft(2, '0')}';
+      _input.moveCursor(_input.text.length);
+      _input.message = null;
+      _committedInput = null;
+      _previewFloor = null;
+      _error = null;
+    });
+    _showHistory(false);
+  }
+
+  void _finishEditing() {
+    FocusScope.of(context).unfocus();
+    final draft = _newDraft!;
+    setState(() {
+      _input.text = draft.text;
+      _input.moveCursor(draft.cursor);
+      _input.message = null;
+      _kind = draft.kind;
+      _wallet = draft.wallet;
+      _category = draft.category;
+      _committedInput = draft.committed;
+      _previewFloor = draft.floor;
+      _error = draft.error;
+      _editing = null;
+      _editPlan = null;
+      _newDraft = null;
+    });
+    widget.editRequest?.value = null;
+    _showHistory(true, reset: false);
+  }
+
+  Future<void> _saveEdit() async {
+    if (_saving || _reversing || _input.minor == null) return;
+    final editing = _editing!;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    var saved = false;
+    try {
+      final draft = _editPlan!.draft(
+        kind: _kind,
+        walletId: _wallet!,
+        destinationId: _destination,
+        amount: _input.minor!,
+        title: _editNote.text,
+        date: _editDate!,
+        categoryId: _category,
+        categoryChanged: _categoryChanged,
+      );
+      await ref.read(ledgerRepositoryProvider).update(editing.entry.id, draft);
+      saved = true;
+    } catch (_) {
+      if (mounted)
+        setState(
+          () => _error =
+              'Changes not saved. Your edits are still here. Try again.',
+        );
+    } finally {
+      if (mounted) {
+        setState(() => _saving = false);
+        if (saved) _finishEditing();
+      }
+    }
+  }
+
+  Future<void> _pickEditDate({required bool time}) async {
+    if (_saving) return;
+    FocusScope.of(context).unfocus();
+    final original = _editDate!;
+    if (time) {
+      final picked = await showTimePicker(
+        context: context,
+        initialTime: TimeOfDay.fromDateTime(original),
+      );
+      if (mounted && picked != null)
+        setState(
+          () => _editDate = DateTime(
+            original.year,
+            original.month,
+            original.day,
+            picked.hour,
+            picked.minute,
+          ),
+        );
+    } else {
+      final picked = await showDatePicker(
+        context: context,
+        initialDate: original,
+        firstDate: DateTime(1900),
+        lastDate: DateTime(2200),
+      );
+      if (mounted && picked != null)
+        setState(
+          () => _editDate = DateTime(
+            picked.year,
+            picked.month,
+            picked.day,
+            original.hour,
+            original.minute,
+            original.second,
+            original.millisecond,
+          ),
+        );
+    }
+  }
+
   void _offerRecovery() {
     _saveTrace.finish();
+    if (_editing != null) return;
     _recoveryTimer?.cancel();
     _recoveryVisible.value = true;
     _recoveryTimer = Timer(const Duration(seconds: 6), () {
@@ -221,6 +428,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _save() async {
+    if (_editing != null) return _saveEdit();
     if (_saving ||
         _reversing ||
         _committedInput != null ||
@@ -400,7 +608,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _usePreset(QuickExpensePreset preset) async {
-    if (_saving || _reversing || _kind != EntryKind.expense) {
+    if (_editing != null ||
+        _saving ||
+        _reversing ||
+        _kind != EntryKind.expense) {
       return;
     }
     _saveTrace.begin();
@@ -439,7 +650,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _pickDetails() async {
-    if (_saving || _reversing || _detailsOpen) return;
+    if (_saving || _reversing || _detailsOpen || _kind == EntryKind.transfer)
+      return;
     final box = _tagAnchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final anchor = box.localToGlobal(Offset.zero) & box.size;
@@ -455,7 +667,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             .colorScheme
             .primaryContainer,
         onCategory: (id) {
-          if (mounted) setState(() => _category = id);
+          if (mounted)
+            setState(() {
+              _category = id;
+              _categoryChanged = true;
+            });
         },
       );
     } finally {
@@ -463,9 +679,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
   }
 
-  void _showHistory(bool open) {
+  void _showHistory(bool open, {bool reset = true}) {
     if (_saving || _reversing) return;
-    if (open && !_historyOpen) widget.onHistoryOpen?.call();
+    if (open && _editing != null) return;
+    if (open && !_historyOpen && reset) widget.onHistoryOpen?.call();
     setState(() => _historyOpen = open);
     _history.animateTo(
       open ? 1 : 0,
@@ -479,6 +696,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   @override
   void dispose() {
+    widget.editRequest?.removeListener(_receiveEdit);
+    _editNote.dispose();
     _recoveryTimer?.cancel();
     _saveTrace.finish();
     _recoveryVisible.dispose();
@@ -512,13 +731,33 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                       (_saving && !_savingPreset) ||
                       _reversing
                   ? null
-                  : () {
-                      if (_saving || _reversing) return;
-                      editSavedEntry(
-                        Navigator.of(context).context,
-                        ref.read(ledgerRepositoryProvider),
-                        _lastId!,
-                      );
+                  : () async {
+                      try {
+                        final snapshot = await ref
+                            .read(ledgerRepositoryProvider)
+                            .watch()
+                            .first;
+                        final entry = snapshot.entries
+                            .where((e) => e.id == _lastId)
+                            .firstOrNull;
+                        if (!mounted) return;
+                        if (entry == null) {
+                          setState(
+                            () => _error = 'This entry is no longer available.',
+                          );
+                        } else {
+                          widget.editRequest?.value = KeypadEditRequest(
+                            entry,
+                            snapshot,
+                          );
+                        }
+                      } catch (_) {
+                        if (mounted)
+                          setState(
+                            () => _error =
+                                'Could not open this entry. Try again.',
+                          );
+                      }
                     },
               icon: const Icon(Icons.edit_outlined, size: 20),
             ),
@@ -588,12 +827,21 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final emptyAmount = _committedInput != null || _input.text == '0';
     final prefs =
         ref.watch(preferencesProvider).asData?.value ?? const AppPreferences();
-    final presets = income
+    final presets = income || _editing != null
         ? const <QuickExpensePreset>[]
         : ref.watch(presetsProvider).asData?.value ??
               const <QuickExpensePreset>[];
     final data = widget.data;
-    final wallets = data.activeWallets;
+    final wallets = _editing == null
+        ? data.activeWallets
+        : data.wallets
+              .where(
+                (w) =>
+                    data.activeWallets.any((active) => active.id == w.id) ||
+                    w.id == _wallet ||
+                    w.id == _destination,
+              )
+              .toList();
     final activeId = wallets.any((w) => w.id == _wallet)
         ? _wallet
         : wallets.any((w) => w.id == prefs.walletId)
@@ -604,11 +852,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
     final walletName =
         wallets.where((w) => w.id == activeId).firstOrNull?.name ?? 'No wallet';
-    final categoryName = data.activeCategories
-        .where((c) => c.id == _category && c.kind == _kind.name)
-        .firstOrNull
-        ?.name;
-    if (categoryName == null) _category = null;
+    final categoryName =
+        (_editing == null ? data.activeCategories : data.categories)
+            .where((c) => c.id == _category && c.kind == _kind.name)
+            .firstOrNull
+            ?.name;
+    if (categoryName == null && _editing == null) _category = null;
     final now = DateTime.now();
     final day = DateTime(now.year, now.month, now.day);
     if (!identical(_summaryData, data) || _summaryDay != day) {
@@ -651,7 +900,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         ? math.max(currentTotal, _previewFloor ?? currentTotal)
         : currentTotal + (_input.minor ?? 0);
     double shortcutHeight(double scale) =>
-        (scale > 1.2
+        (_editing != null && _kind == EntryKind.transfer
+            ? 112
+            : scale > 1.2
             ? 144
             : presets.any((preset) => preset.walletId != activeId)
             ? 112
@@ -663,7 +914,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         mainAxisSize: MainAxisSize.min,
         spacing: 8,
         children: [
-          if (!income && presets.isEmpty)
+          if (!income && _editing == null && presets.isEmpty)
             SizedBox.square(
               dimension: 64 * math.min(scale, 1.8),
               child: IconButton.filled(
@@ -701,14 +952,17 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             : constraints.maxHeight;
         final walletControl = PopupMenuButton<String>(
           key: const ValueKey('wallet-selector'),
-          tooltip: 'Choose wallet',
-          enabled: true,
+          tooltip: _editing != null && _kind == EntryKind.transfer
+              ? 'From wallet'
+              : 'Choose wallet',
+          enabled: !busy,
           popUpAnimationStyle: AppMotion.overlay(context),
           initialValue: activeId,
           onSelected: (id) {
             if (_saving || _reversing) return;
             setState(() => _wallet = id);
-            _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
+            if (_editing == null)
+              _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
           },
           itemBuilder: (_) => [
             for (final wallet in wallets)
@@ -777,8 +1031,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                 flex: 51,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onVerticalDragStart: busy ? null : (_) => _history.stop(),
-                  onVerticalDragUpdate: busy
+                  onVerticalDragStart: busy || _editing != null
+                      ? null
+                      : (_) => _history.stop(),
+                  onVerticalDragUpdate: busy || _editing != null
                       ? null
                       : (detail) {
                           _history.value =
@@ -787,10 +1043,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           math.max(1.0, _panelTravel))
                                   .clamp(0.0, 1.0);
                         },
-                  onVerticalDragCancel: busy
+                  onVerticalDragCancel: busy || _editing != null
                       ? null
                       : () => _showHistory(_historyOpen),
-                  onVerticalDragEnd: busy
+                  onVerticalDragEnd: busy || _editing != null
                       ? null
                       : (detail) {
                           final velocity = detail.primaryVelocity ?? 0;
@@ -842,38 +1098,136 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                   child: Row(
                                     children: [
                                       Expanded(
-                                        child: ModeSummary(
-                                          onTap: busy ? null : _openFinance,
-                                          income: income,
-                                          amount: projectedAmount,
-                                          color: summaryColor,
-                                          height: 68 * math.min(scale, 1.8),
-                                        ),
+                                        child: _editing != null
+                                            ? FilledButton.tonalIcon(
+                                                key: const ValueKey(
+                                                  'cancel-keypad-edit',
+                                                ),
+                                                onPressed: busy
+                                                    ? null
+                                                    : _finishEditing,
+                                                style: FilledButton.styleFrom(
+                                                  minimumSize: const Size(
+                                                    48,
+                                                    68,
+                                                  ),
+                                                ),
+                                                icon: const Icon(Icons.close),
+                                                label: const Text(
+                                                  'Cancel editing',
+                                                ),
+                                              )
+                                            : ModeSummary(
+                                                onTap: busy
+                                                    ? null
+                                                    : _openFinance,
+                                                income: income,
+                                                amount: projectedAmount,
+                                                color: summaryColor,
+                                                height:
+                                                    68 * math.min(scale, 1.8),
+                                              ),
                                       ),
-                                      IconButton(
-                                        key: const ValueKey(
-                                          'toggle-entry-mode',
+                                      if (_editing != null)
+                                        PopupMenuButton<EntryKind>(
+                                          tooltip:
+                                              'Transaction type: ${_kind.name}',
+                                          enabled: !busy,
+                                          initialValue: _kind,
+                                          onSelected: (kind) {
+                                            if (kind == _kind) return;
+                                            setState(() {
+                                              _kind = kind;
+                                              _category = null;
+                                              _categoryChanged = true;
+                                            });
+                                          },
+                                          itemBuilder: (_) => [
+                                            for (final kind in EntryKind.values)
+                                              PopupMenuItem(
+                                                value: kind,
+                                                child: Text(kind.name),
+                                              ),
+                                          ],
+                                          icon: const Icon(Icons.swap_vert),
+                                        )
+                                      else
+                                        IconButton(
+                                          key: const ValueKey(
+                                            'toggle-entry-mode',
+                                          ),
+                                          tooltip: income
+                                              ? 'Switch to expenses'
+                                              : 'Switch to income',
+                                          onPressed: busy
+                                              ? null
+                                              : () => setState(() {
+                                                  _kind = income
+                                                      ? EntryKind.expense
+                                                      : EntryKind.income;
+                                                  _category = null;
+                                                  _previewFloor = null;
+                                                }),
+                                          icon: const Icon(
+                                            Icons.swap_vert,
+                                            size: 28,
+                                          ),
                                         ),
-                                        tooltip: income
-                                            ? 'Switch to expenses'
-                                            : 'Switch to income',
-                                        onPressed: busy
-                                            ? null
-                                            : () => setState(() {
-                                                _kind = income
-                                                    ? EntryKind.expense
-                                                    : EntryKind.income;
-                                                _category = null;
-                                                _previewFloor = null;
-                                              }),
-                                        icon: const Icon(
-                                          Icons.swap_vert,
-                                          size: 28,
-                                        ),
-                                      ),
                                     ],
                                   ),
                                 ),
+                                if (_editing != null)
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 24,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: TextButton(
+                                                onPressed: busy
+                                                    ? null
+                                                    : () => _pickEditDate(
+                                                        time: false,
+                                                      ),
+                                                child: Text(
+                                                  MaterialLocalizations.of(
+                                                    context,
+                                                  ).formatMediumDate(
+                                                    _editDate!,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                            TextButton(
+                                              onPressed: busy
+                                                  ? null
+                                                  : () => _pickEditDate(
+                                                      time: true,
+                                                    ),
+                                              child: Text(
+                                                TimeOfDay.fromDateTime(
+                                                  _editDate!,
+                                                ).format(context),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        if (_editPlan!.replacesBreakdown(
+                                          kind: _kind,
+                                          amount: _input.minor ?? 0,
+                                          categoryChanged: _categoryChanged,
+                                        ))
+                                          const Text(
+                                            'Saving combines the original item breakdown.',
+                                            style: TextStyle(fontSize: 12),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
                                 const Expanded(child: SizedBox.shrink()),
                                 if (_error != null)
                                   Padding(
@@ -902,7 +1256,60 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                         Expanded(
                                           child: AnimatedBuilder(
                                             animation: _history,
-                                            child: presetStrip(scale),
+                                            child: _editing == null
+                                                ? presetStrip(scale)
+                                                : Column(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      TextField(
+                                                        key: const ValueKey(
+                                                          'keypad-edit-note',
+                                                        ),
+                                                        controller: _editNote,
+                                                        enabled: !busy,
+                                                        maxLength: 120,
+                                                        decoration:
+                                                            const InputDecoration(
+                                                              hintText: 'Note',
+                                                              counterText: '',
+                                                              border:
+                                                                  InputBorder
+                                                                      .none,
+                                                            ),
+                                                      ),
+                                                      if (_kind ==
+                                                          EntryKind.transfer)
+                                                        EditorPicker(
+                                                          label: 'To wallet',
+                                                          prefix: 'To',
+                                                          value:
+                                                              _destination ??
+                                                              '',
+                                                          enabled: !busy,
+                                                          options: [
+                                                            for (final w
+                                                                in wallets.where(
+                                                                  (w) =>
+                                                                      w.id !=
+                                                                      _wallet,
+                                                                ))
+                                                              EditorPickerOption(
+                                                                w.id,
+                                                                w.name,
+                                                                Icons
+                                                                    .account_balance_wallet_outlined,
+                                                              ),
+                                                          ],
+                                                          onChanged: (id) =>
+                                                              setState(
+                                                                () =>
+                                                                    _destination =
+                                                                        id,
+                                                              ),
+                                                        ),
+                                                    ],
+                                                  ),
                                             builder: (_, child) => Visibility(
                                               visible: _history.value == 0,
                                               maintainState: true,
@@ -932,7 +1339,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                             MainAxisAlignment
                                                                 .center,
                                                         children: [
-                                                          tagControl,
+                                                          if (_kind !=
+                                                              EntryKind
+                                                                  .transfer)
+                                                            tagControl,
                                                           walletControl,
                                                         ],
                                                       )
@@ -944,7 +1354,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                           const SizedBox(
                                                             width: 8,
                                                           ),
-                                                          tagControl,
+                                                          if (_kind !=
+                                                              EntryKind
+                                                                  .transfer)
+                                                            tagControl,
                                                         ],
                                                       ),
                                               ),
@@ -972,6 +1385,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                       income: income,
                                       revision: '${emptyAmount}:${_input.text}',
                                       child: AmountEditor(
+                                        showSign: _kind != EntryKind.transfer,
                                         input: _input,
                                         empty: emptyAmount,
                                         income: income,
@@ -1074,7 +1488,17 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                         child: Padding(
                                           padding: const EdgeInsets.all(4),
                                           child: ConfirmKey(
-                                            label: 'Save ${_kind.name}',
+                                            label: _editing != null
+                                                ? (_editPlan!.replacesBreakdown(
+                                                        kind: _kind,
+                                                        amount:
+                                                            _input.minor ?? 0,
+                                                        categoryChanged:
+                                                            _categoryChanged,
+                                                      )
+                                                      ? 'Combine and save changes'
+                                                      : 'Save changes')
+                                                : 'Save ${_kind.name}',
                                             onReleaseComplete:
                                                 _confirmKeyReleased,
                                             background:
@@ -1118,7 +1542,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             : content;
       },
     );
-    return Theme(
+    final themed = Theme(
       data: Theme.of(context).copyWith(colorScheme: scheme),
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(
@@ -1193,7 +1617,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                     color: surface!,
                     entry: child!,
                     history: history,
-                    trailingPreview: income
+                    trailingPreview: income || _editing != null
                         ? null
                         : SizedBox(
                             height: shortcutHeight(scale),
@@ -1208,7 +1632,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                             ),
                           ),
                     expanded: _historyOpen,
-                    enabled: !busy,
+                    enabled: !busy && _editing == null,
                     onSettle: _showHistory,
                   ),
                 );
@@ -1217,6 +1641,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           },
         ),
       ),
+    );
+    return PopScope(
+      canPop: _editing == null && !busy,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !busy && _editing != null) _finishEditing();
+      },
+      child: themed,
     );
   }
 }

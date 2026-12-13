@@ -1,0 +1,150 @@
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:money_tracker/app/providers.dart';
+import 'package:money_tracker/features/ledger/data/database.dart';
+import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
+import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
+import 'package:money_tracker/features/ledger/domain/ledger.dart';
+import 'package:money_tracker/features/ledger/presentation/keypad_home.dart';
+
+void main() {
+  for (final scenario in ['cancel', 'save', 'failure']) {
+    final save = scenario == 'save';
+    final fail = scenario == 'failure';
+    testWidgets(
+      '$scenario keypad edit preserves the original entry and new draft',
+      (tester) async {
+        tester.view.physicalSize = const Size(393, 850);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final db = AppDatabase.forTesting(NativeDatabase.memory());
+        addTearDown(db.close);
+        final repository = LedgerRepository(db);
+        final date = DateTime(2026, 12, 1, 8, 23, 17);
+        final snapshot = await tester.runAsync(() async {
+          await repository.watch().first;
+          await repository.create(
+            EntryDraft(
+              kind: EntryKind.expense,
+              walletId: 'cash',
+              amount: 500,
+              title: 'Parking',
+              occurredAt: date,
+              items: const [SplitItem(name: 'Parking', amount: 500)],
+            ),
+          );
+          return repository.watch().first;
+        });
+        final request = ValueNotifier<KeypadEditRequest?>(null);
+        addTearDown(request.dispose);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              databaseProvider.overrideWithValue(db),
+              if (fail)
+                ledgerRepositoryProvider.overrideWithValue(_FailingUpdates(db)),
+              preferencesProvider.overrideWith(
+                (_) => Stream.value(
+                  const AppPreferences(sound: false, haptics: false),
+                ),
+              ),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: KeypadHome(
+                  data: snapshot!,
+                  editRequest: request,
+                  history: const Center(child: Text('History test marker')),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        for (final digit in ['4', '2']) {
+          await tester.tap(find.byKey(ValueKey('key-$digit')));
+          await tester.pump();
+        }
+        request.value = KeypadEditRequest(snapshot.entries.single, snapshot);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('cancel-keypad-edit')),
+          findsOneWidget,
+        );
+        expect(find.byTooltip('Add expense shortcut'), findsNothing);
+        await tester.longPress(find.byKey(const ValueKey('key-backspace')));
+        await tester.tap(find.byKey(const ValueKey('key-9')));
+        await tester.pumpAndSettle();
+        if (fail) {
+          await tester.tap(find.byTooltip('Save changes'));
+          await tester.pumpAndSettle();
+          expect(
+            find.text(
+              'Changes not saved. Your edits are still here. Try again.',
+            ),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('cancel-keypad-edit')),
+            findsOneWidget,
+          );
+          expect(
+            tester
+                .widget<Text>(find.byKey(const ValueKey('keypad-amount')))
+                .data,
+            '9',
+          );
+          await tester.tap(find.byKey(const ValueKey('cancel-keypad-edit')));
+        } else if (save) {
+          await tester.tap(find.byTooltip('Save changes'));
+          final updated = await tester.runAsync(
+            () => repository
+                .watch()
+                .firstWhere((s) => s.entries.single.amount == 900)
+                .timeout(const Duration(seconds: 5)),
+          );
+          expect(updated!.entries.single.id, snapshot.entries.single.id);
+          expect(
+            updated.entries.single.occurredAt,
+            date.millisecondsSinceEpoch,
+          );
+          expect(updated.entries.single.walletId, 'cash');
+          expect(updated.entries.single.title, 'Parking');
+        } else {
+          await tester.tap(find.byKey(const ValueKey('cancel-keypad-edit')));
+        }
+        await tester.pumpAndSettle();
+        expect(request.value, isNull);
+        expect(find.byKey(const ValueKey('cancel-keypad-edit')), findsNothing);
+        // Return to entry: the history handle is an existing drag target.
+        await tester.drag(
+          find.byKey(const ValueKey('history-handle')),
+          const Offset(0, -650),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+          '42',
+        );
+        await tester.tap(find.byKey(const ValueKey('key-3')));
+        await tester.pump();
+        expect(
+          tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+          '423',
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+}
+
+class _FailingUpdates extends LedgerRepository {
+  _FailingUpdates(super.db);
+  @override
+  Future<void> update(String id, EntryDraft draft) async {
+    throw StateError('Simulated write failure');
+  }
+}

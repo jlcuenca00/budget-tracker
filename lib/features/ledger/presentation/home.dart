@@ -21,6 +21,7 @@ import 'settings_panel.dart';
 import 'list_manager.dart';
 import 'insights_panel.dart';
 import 'transaction_row.dart';
+import 'recent_transactions_list.dart';
 import '../../../app/widgets/top_panel.dart';
 
 final _destinations = ['Home', 'Activity', 'Wallets', 'Insights', 'Settings'];
@@ -54,6 +55,12 @@ class HomeScreen extends ConsumerStatefulWidget {
 
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int _page = 0;
+  final _editRequest = ValueNotifier<KeypadEditRequest?>(null);
+  void _editEntry(Entry entry, LedgerSnapshot data) {
+    _goToPage(0);
+    _editRequest.value = KeypadEditRequest(entry, data);
+  }
+
   final _searchController = TextEditingController();
   final _recentController = ScrollController();
   void _resetRecent() {
@@ -66,6 +73,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   void dispose() {
+    _editRequest.dispose();
     _searchController.dispose();
     _recentController.dispose();
     super.dispose();
@@ -191,7 +199,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       const Padding(
         padding: EdgeInsets.fromLTRB(20, 0, 20, 12),
         child: Text(
-          'Swipe right to edit · left for actions',
+          'Swipe right to edit · left to delete',
           style: TextStyle(fontSize: 12),
         ),
       ),
@@ -201,21 +209,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             final rowHeight = (viewport.maxHeight / 11)
                 .clamp(48.0, 64.0)
                 .toDouble();
-            if (data.entries.isEmpty)
-              return const Center(
-                child: Text('No transactions yet. Enter an amount to begin.'),
-              );
-            return ListView.builder(
+            return RecentTransactionsList(
               key: const ValueKey('recent-transactions'),
+              entries: data.entries,
               controller: _recentController,
-              reverse: true,
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: ClampingScrollPhysics(),
-              ),
-              padding: EdgeInsets.zero,
-              itemCount: data.entries.length,
-              itemBuilder: (_, index) => _entryRow(
-                data.entries[index],
+              rowBuilder: (entry) => _entryRow(
+                entry,
                 data,
                 minHeight: rowHeight,
                 contentInset: 20,
@@ -230,6 +229,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildPage(LedgerSnapshot data, bool wide, int page) => page == 0
       ? KeypadHome(
           data: data,
+          editRequest: _editRequest,
           history: _recentPanel(data),
           onHistoryOpen: _resetRecent,
           onOpenInsights: () => showInsightsSheet(context),
@@ -585,7 +585,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       },
       minHeight: minHeight,
       contentInset: contentInset,
-      onEdit: () => showEntryEditor(context, data, entry: e),
+      onEdit: () => _editEntry(e, data),
       onDetails: () => _entryDetails(e, data),
       onDelete: () async {
         await _deleteEntry(e);
@@ -596,7 +596,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Future<bool> _deleteEntry(Entry entry) async {
     if (!mounted) return false;
     try {
-      await ref.read(ledgerRepositoryProvider).delete(entry.id);
+      final repository = ref.read(ledgerRepositoryProvider);
+      await repository.delete(entry.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Transaction deleted'),
+            duration: const Duration(seconds: 6),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () => _undoDeletion(entry.id),
+            ),
+          ),
+        );
+      }
       return true;
     } catch (_) {
       if (mounted)
@@ -604,6 +617,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           const SnackBar(content: Text('Could not delete. Please try again.')),
         );
       return false;
+    }
+  }
+
+  Future<void> _undoDeletion(String id) async {
+    try {
+      await ref.read(ledgerRepositoryProvider).restore(id);
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Could not undo. Try again.'),
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: () => _undoDeletion(id),
+            ),
+          ),
+        );
     }
   }
 
@@ -650,7 +680,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         TextButton(
           onPressed: () {
             Navigator.pop(dialogContext);
-            showEntryEditor(context, data, entry: e);
+            _editEntry(e, data);
           },
           child: Text('Edit'),
         ),

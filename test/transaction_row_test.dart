@@ -78,12 +78,11 @@ void main() {
       expect(row, findsOneWidget);
       await tester.drag(row, const Offset(-600, 0));
       await tester.pumpAndSettle();
-      expect(deletes, 0);
+      expect(deletes, 1);
       expect(find.widgetWithText(TextButton, 'Edit'), findsNothing);
       expect(find.widgetWithText(TextButton, 'Details'), findsNothing);
       expect(find.byTooltip('Hide actions'), findsNothing);
-      await tester.tap(find.widgetWithText(TextButton, 'Delete'));
-      await tester.pumpAndSettle();
+      expect(find.widgetWithText(TextButton, 'Delete'), findsNothing);
       expect(deletes, 1);
       expect(tester.takeException(), isNull);
     },

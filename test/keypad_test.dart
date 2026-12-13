@@ -163,11 +163,18 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.byKey(const ValueKey('entry-title')),
+        find.byKey(const ValueKey('keypad-edit-note')),
         'Parking fee',
       );
-      await tester.enterText(find.byKey(const ValueKey('entry-amount')), '130');
-      await tester.tap(find.text('Save changes'));
+      // The same custom keypad edits the original record, no separate amount field.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await tester.longPress(find.byKey(const ValueKey('key-backspace')));
+      for (final digit in ['1', '3', '0']) {
+        await tester.tap(find.byKey(ValueKey('key-$digit')));
+        await tester.pump();
+      }
+      await tester.tap(find.byTooltip('Save changes'));
       final edited = await tester.runAsync(
         () => repo
             .watch()
