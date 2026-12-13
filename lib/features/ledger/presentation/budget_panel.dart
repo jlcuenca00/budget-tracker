@@ -173,7 +173,7 @@ class BudgetPanel extends ConsumerWidget {
                     );
                 }
               },
-              child: const Text('Stop tracking'),
+              child: const Text('End budget'),
             ),
           ] else ...[
             Padding(

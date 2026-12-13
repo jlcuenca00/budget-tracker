@@ -63,4 +63,20 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+  testWidgets('budget label and value form a centered group', (tester) async {
+    await tester.pumpWidget(scene(quiet: true));
+    await tester.pumpAndSettle();
+    final label = tester.getRect(find.text('Spent today'));
+    final fitted = tester.getRect(
+      find
+          .ancestor(
+            of: find.byType(RollingAmount),
+            matching: find.byType(FittedBox),
+          )
+          .first,
+    );
+    final pill = tester.getRect(find.byKey(const ValueKey('summary-pill')));
+    expect((label.left + fitted.right) / 2, closeTo(pill.center.dx, 1));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }

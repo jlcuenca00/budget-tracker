@@ -176,8 +176,8 @@ class _FillPainter extends CustomPainter {
       final x = (size.width * saved())
           .clamp(1.0, math.max(1.0, size.width - 1))
           .toDouble();
-      const spacing = 8.0;
-      final shift = quiet ? 0.0 : (phase() * spacing * 3) % spacing;
+      const spacing = 12.0;
+      final shift = quiet ? 0.0 : (phase() * spacing * 2) % spacing;
       double markerX(double y) =>
           x +
           (quiet

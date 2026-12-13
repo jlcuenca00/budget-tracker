@@ -98,6 +98,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('edit-budget')), findsOneWidget);
       expect(find.byType(BudgetOverview), findsOneWidget);
+      expect(find.text('End budget'), findsOneWidget);
       expect(find.byKey(const ValueKey('budget-spent-card')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('edit-budget')));
       await tester.pumpAndSettle();
