@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/motion.dart';
 import '../data/ledger_repository.dart';
 import '../data/database.dart' show Wallet;
+import '../domain/ledger.dart';
 
 Future<void> showEntryDetailsOverlay({
   required BuildContext context,
@@ -152,6 +153,142 @@ Future<void> showWalletPickerOverlay({
   },
 );
 
+String entryTypeSymbol(EntryKind kind) => switch (kind) {
+  EntryKind.expense => '−',
+  EntryKind.income => '+',
+  EntryKind.transfer => '=',
+};
+
+Future<void> showEntryTypeOverlay({
+  required BuildContext context,
+  required Rect anchor,
+  required Color accent,
+  required EntryKind kind,
+  required List<Wallet> wallets,
+  required String? sourceId,
+  required String? destinationId,
+  required ValueChanged<EntryKind> onKind,
+  required ValueChanged<String> onSource,
+  required ValueChanged<String?> onDestination,
+}) => _showEntryChoiceOverlay(
+  context: context,
+  anchor: anchor,
+  accent: accent,
+  panelKey: 'entry-type-panel',
+  closeKey: 'close-entry-type',
+  closeLabel: 'Close type',
+  sourceBuilder: () => Text(
+    entryTypeSymbol(kind),
+    style: TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      color: Theme.of(context).colorScheme.onSurface,
+    ),
+  ),
+  contentBuilder: (context, update) {
+    final theme = Theme.of(context);
+    Widget walletGroup({required bool source}) {
+      final options = wallets.where((w) => source || w.id != sourceId).toList();
+      final selected = source ? sourceId : destinationId;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            source ? 'From wallet' : 'To wallet',
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: 6),
+          if (!source && destinationId == null && options.isNotEmpty)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 6),
+              child: Text('Choose where the money goes'),
+            ),
+          if (options.isEmpty)
+            Text(
+              source
+                  ? 'Add a wallet in Settings.'
+                  : 'Add another wallet in Settings to transfer.',
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final wallet in options)
+                ChoiceChip(
+                  key: ValueKey('${source ? 'from' : 'to'}-${wallet.id}'),
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  label: Text(wallet.name),
+                  selected: selected == wallet.id,
+                  onSelected: (_) {
+                    if (selected == wallet.id) return;
+                    update(() {
+                      if (source) {
+                        sourceId = wallet.id;
+                        if (destinationId == sourceId) destinationId = null;
+                      } else {
+                        destinationId = wallet.id;
+                      }
+                    });
+                    if (source) {
+                      onSource(wallet.id);
+                      onDestination(destinationId);
+                    } else {
+                      onDestination(wallet.id);
+                    }
+                  },
+                ),
+            ],
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          namesRoute: true,
+          child: Text('Transaction type', style: theme.textTheme.titleMedium),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            for (final item in EntryKind.values)
+              ChoiceChip(
+                key: ValueKey('type-${item.name}'),
+                materialTapTargetSize: MaterialTapTargetSize.padded,
+                avatar: Text(
+                  entryTypeSymbol(item),
+                  style: const TextStyle(fontSize: 20),
+                ),
+                label: Text(
+                  '${item.name[0].toUpperCase()}${item.name.substring(1)}',
+                ),
+                selected: kind == item,
+                onSelected: (_) {
+                  if (kind == item) return;
+                  update(() => kind = item);
+                  onKind(item);
+                },
+              ),
+          ],
+        ),
+        if (kind == EntryKind.transfer) ...[
+          const SizedBox(height: 16),
+          const Text('Move money between your wallets.'),
+          const SizedBox(height: 12),
+          walletGroup(source: true),
+          const SizedBox(height: 12),
+          walletGroup(source: false),
+        ],
+      ],
+    );
+  },
+);
+
 /// A modal route blocks taps through the visible keypad and owns Back/focus.
 Future<void> _showEntryChoiceOverlay({
   required BuildContext context,
@@ -160,7 +297,8 @@ Future<void> _showEntryChoiceOverlay({
   required String closeLabel,
   required String panelKey,
   required String closeKey,
-  required IconData sourceIcon,
+  IconData? sourceIcon,
+  Widget Function()? sourceBuilder,
   required Widget Function(BuildContext, StateSetter) contentBuilder,
 }) async {
   final reduced = AppMotion.reduced(context);
@@ -169,7 +307,7 @@ Future<void> _showEntryChoiceOverlay({
     context: context,
     barrierDismissible: true,
     barrierLabel: closeLabel,
-    barrierColor: Colors.black.withValues(alpha: 0.12),
+    barrierColor: Colors.black.withValues(alpha: 0.28),
     transitionDuration: reduced ? Duration.zero : AppMotion.open,
     pageBuilder: (routeContext, animation, secondary) {
       return Theme(
@@ -178,11 +316,16 @@ Future<void> _showEntryChoiceOverlay({
           builder: (context, update) {
             final screen = MediaQuery.sizeOf(context);
             final safeTop = MediaQuery.paddingOf(context).top + 12;
-            final right = (screen.width - anchor.right).clamp(
-              12.0,
-              screen.width - 60,
+            final width = math.min(360.0, math.max(1.0, screen.width - 32));
+            final left = (anchor.right - width).clamp(
+              16.0,
+              math.max(16.0, screen.width - width - 16),
             );
-            final width = math.min(360.0, screen.width - right - 16);
+            final right = screen.width - left - width;
+            final originX = ((anchor.center.dx - left) / width * 2 - 1).clamp(
+              -1.0,
+              1.0,
+            );
             final roomAbove = anchor.top - 10 - safeTop;
             // A scrolled/large-text entry may put the tag near the top edge.
             final below = roomAbove < 160;
@@ -221,9 +364,7 @@ Future<void> _showEntryChoiceOverlay({
                   child: reduced
                       ? panel
                       : ScaleTransition(
-                          alignment: below
-                              ? Alignment.topRight
-                              : Alignment.bottomRight,
+                          alignment: Alignment(originX, below ? -1 : 1),
                           scale: Tween<double>(
                             begin: 0.08,
                             end: 1,
@@ -259,7 +400,9 @@ Future<void> _showEntryChoiceOverlay({
                             children: [
                               Opacity(
                                 opacity: 1 - t,
-                                child: Icon(sourceIcon, size: 25),
+                                child:
+                                    sourceBuilder?.call() ??
+                                    Icon(sourceIcon, size: 25),
                               ),
                               Opacity(
                                 opacity: t,

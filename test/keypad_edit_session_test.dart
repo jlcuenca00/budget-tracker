@@ -84,19 +84,25 @@ void main() {
         expect(find.text('Expense'), findsWidgets);
         expect(find.text('Income'), findsOneWidget);
         expect(find.text('Transfer'), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('editor-option-income')));
+        await tester.tap(find.byKey(const ValueKey('type-income')));
         await tester.pumpAndSettle();
         expect(find.byTooltip('Type: Income'), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('keypad-edit-type')));
+        await tester.tap(find.byKey(const ValueKey('type-transfer')));
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('editor-option-transfer')));
+        expect(find.text('From wallet'), findsOneWidget);
+        expect(find.text('To wallet'), findsOneWidget);
+        expect(find.byKey(const ValueKey('to-cash')), findsNothing);
+        final destination = find.byKey(const ValueKey('to-maya'));
+        await tester.ensureVisible(destination);
+        await tester.tap(destination);
         await tester.pumpAndSettle();
-        expect(find.byTooltip('Type: Transfer'), findsOneWidget);
-        expect(find.byTooltip('From wallet: Cash'), findsOneWidget);
-        await tester.tap(find.byKey(const ValueKey('keypad-edit-type')));
+        final expense = find.byKey(const ValueKey('type-expense'));
+        await tester.ensureVisible(expense);
+        await tester.tap(expense);
         await tester.pumpAndSettle();
-        await tester.tap(find.byKey(const ValueKey('editor-option-expense')));
+        await tester.tap(find.byKey(const ValueKey('close-entry-type')));
         await tester.pumpAndSettle();
+        expect(find.byTooltip('Type: Expense'), findsOneWidget);
         final dateBounds = tester.getRect(
           find.byKey(const ValueKey('keypad-edit-date')),
         );

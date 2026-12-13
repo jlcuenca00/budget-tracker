@@ -29,7 +29,6 @@ import '../data/database.dart' show QuickExpensePreset, Entry;
 import '../data/ledger_repository.dart';
 import '../domain/ledger.dart';
 import '../domain/entry_edit_plan.dart';
-import 'editor_picker.dart';
 import 'entry_details_overlay.dart';
 import 'quick_expenses.dart';
 
@@ -71,9 +70,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   bool _historyOpen = false;
   bool _detailsOpen = false;
   bool _walletOpen = false;
+  bool _typeOpen = false;
   bool _financeOpen = false;
   final _tagAnchor = GlobalKey();
   final _walletAnchor = GlobalKey();
+  final _typeAnchor = GlobalKey();
   String? _wallet;
   String? _category;
   EntryKind _kind = EntryKind.expense;
@@ -86,9 +87,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   String? _error;
   String? _lastId;
   String _lastLabel = '';
-  bool _undone = false;
-  Timer? _recoveryTimer;
-  final _recoveryVisible = ValueNotifier(false);
 
   KeypadEditRequest? _editing;
   EntryEditPlan? _editPlan;
@@ -130,11 +128,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   void _receiveEdit() {
     final request = widget.editRequest?.value;
-    if (request == null ||
-        identical(request, _editing) ||
-        _saving ||
-        _reversing)
-      return;
+    if (request == null || identical(request, _editing) || _saving) return;
     if (_editing != null) return; // Never overwrite an unfinished edit.
     final entry = request.entry;
     _newDraft = (
@@ -162,8 +156,6 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           )
           .toList(),
     );
-    _recoveryTimer?.cancel();
-    _recoveryVisible.value = false;
     _burst.value = null;
     setState(() {
       _editing = request;
@@ -218,7 +210,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   void _cancelEditing() => _finishEditing(clearDraft: true);
 
   Future<void> _saveEdit() async {
-    if (_saving || _reversing || _input.minor == null) return;
+    if (_saving || _input.minor == null) return;
     final editing = _editing!;
     setState(() {
       _saving = true;
@@ -293,56 +285,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
   }
 
-  void _offerRecovery() {
-    _saveTrace.finish();
-    if (_editing != null) return;
-    _recoveryTimer?.cancel();
-    _recoveryVisible.value = true;
-    _recoveryTimer = Timer(const Duration(seconds: 6), () {
-      _recoveryVisible.value = false;
-    });
-  }
+  void _finishFeedback() => _saveTrace.finish();
 
-  bool _reversing = false;
   LedgerSnapshot? _summaryData;
   DateTime? _summaryDay;
   int _balance = 0;
   int _today = 0;
-
-  Future<void> _reverse() async {
-    final id = _lastId;
-    if (id == null || _reversing || _saving) {
-      return;
-    }
-    setState(() {
-      _reversing = true;
-      _error = null;
-    });
-    _recoveryTimer?.cancel();
-    try {
-      final repository = ref.read(ledgerRepositoryProvider);
-      if (_undone) {
-        await repository.restore(id);
-      } else {
-        await repository.delete(id);
-      }
-      if (mounted) {
-        setState(() {
-          _undone = !_undone;
-          _previewFloor = null;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = 'Could not change this entry. Try again.');
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _reversing = false);
-        _offerRecovery();
-      }
-    }
-  }
 
   void _saved(String id, int amount, EntryKind kind, String walletId) {
     _saveTrace.mark('committed');
@@ -356,9 +304,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _lastId = id;
       _lastLabel =
           '${kind == EntryKind.income ? 'Income' : 'Expense'} ${Money.format(amount)} · $wallet';
-      _undone = false;
     });
-    _recoveryTimer?.cancel();
     if (!_confirmReleaseDone) {
       _pendingCelebration = (amount, kind);
     } else {
@@ -405,12 +351,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   );
 
   void _press(String key) {
-    if (_saving || _reversing) {
+    if (_saving) {
       return;
     }
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
-    _recoveryTimer?.cancel();
-    _recoveryVisible.value = false;
     setState(() {
       if (_committedInput != null) {
         _input.clear();
@@ -437,10 +381,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   Future<void> _save() async {
     if (_editing != null) return _saveEdit();
-    if (_saving ||
-        _reversing ||
-        _committedInput != null ||
-        _input.minor == null) {
+    if (_saving || _committedInput != null || _input.minor == null) {
       return;
     }
     final amount = _input.minor!;
@@ -509,7 +450,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _openFinance() async {
-    if (_saving || _reversing || _financeOpen || _detailsOpen || _walletOpen)
+    if (_saving || _financeOpen || _detailsOpen || _walletOpen || _typeOpen)
       return;
     setState(() => _financeOpen = true);
     await showModalBottomSheet<void>(
@@ -617,10 +558,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _usePreset(QuickExpensePreset preset) async {
-    if (_editing != null ||
-        _saving ||
-        _reversing ||
-        _kind != EntryKind.expense) {
+    if (_editing != null || _saving || _kind != EntryKind.expense) {
       return;
     }
     _saveTrace.begin();
@@ -658,8 +596,51 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
   }
 
+  Future<void> _pickType() async {
+    if (_saving || _typeOpen || _walletOpen || _detailsOpen || _financeOpen)
+      return;
+    final box = _typeAnchor.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    final data = widget.data;
+    final wallets = data.wallets
+        .where(
+          (w) => w.archived == 0 || w.id == _wallet || w.id == _destination,
+        )
+        .toList();
+    setState(() => _typeOpen = true);
+    try {
+      await showEntryTypeOverlay(
+        context: _typeAnchor.currentContext ?? context,
+        anchor: box.localToGlobal(Offset.zero) & box.size,
+        accent: Theme.of(_typeAnchor.currentContext ?? context)
+            .colorScheme
+            .primaryContainer,
+        kind: _kind,
+        wallets: wallets,
+        sourceId: _wallet,
+        destinationId: _destination,
+        onKind: (kind) {
+          if (mounted)
+            setState(() {
+              _kind = kind;
+              _category = null;
+              _categoryChanged = true;
+            });
+        },
+        onSource: (id) {
+          if (mounted) setState(() => _wallet = id);
+        },
+        onDestination: (id) {
+          if (mounted) setState(() => _destination = id);
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _typeOpen = false);
+    }
+  }
+
   Future<void> _pickWallet() async {
-    if (_saving || _reversing || _detailsOpen || _walletOpen || _financeOpen)
+    if (_saving || _detailsOpen || _walletOpen || _typeOpen || _financeOpen)
       return;
     final box = _walletAnchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
@@ -686,7 +667,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             .primaryContainer,
         onSelected: (id) {
           if (!mounted) return;
-          setState(() => _wallet = id);
+          setState(() {
+            _wallet = id;
+            if (_kind == EntryKind.transfer && _destination == id)
+              _destination = null;
+          });
           if (_editing == null)
             _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
         },
@@ -698,9 +683,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   Future<void> _pickDetails() async {
     if (_saving ||
-        _reversing ||
         _detailsOpen ||
         _walletOpen ||
+        _typeOpen ||
         _kind == EntryKind.transfer)
       return;
     final box = _tagAnchor.currentContext?.findRenderObject() as RenderBox?;
@@ -731,7 +716,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   void _showHistory(bool open, {bool reset = true}) {
-    if (_saving || _reversing) return;
+    if (_saving) return;
     if (open && _editing != null) return;
     if (open && !_historyOpen && reset) widget.onHistoryOpen?.call();
     setState(() => _historyOpen = open);
@@ -748,83 +733,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   @override
   void dispose() {
     widget.editRequest?.removeListener(_receiveEdit);
-    _recoveryTimer?.cancel();
     _saveTrace.finish();
-    _recoveryVisible.dispose();
     _burst.dispose();
     _history.dispose();
     _entryScroll.dispose();
     super.dispose();
   }
-
-  Widget _receipt() => Padding(
-    padding: EdgeInsets.zero,
-    child: Align(
-      alignment: Alignment.centerRight,
-      child: ValueListenableBuilder<bool>(
-        valueListenable: _recoveryVisible,
-        builder: (_, visible, child) => EntryIndicators(
-          visible: visible && _lastId != null,
-          collapse: true,
-          child: child!,
-        ),
-        child: Row(
-          key: const ValueKey('entry-recovery'),
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton.filledTonal(
-              style: const ButtonStyle(animationDuration: Duration.zero),
-              tooltip: 'Edit last entry',
-              onPressed:
-                  _lastId == null ||
-                      _undone ||
-                      (_saving && !_savingPreset) ||
-                      _reversing
-                  ? null
-                  : () async {
-                      try {
-                        final snapshot = await ref
-                            .read(ledgerRepositoryProvider)
-                            .watch()
-                            .first;
-                        final entry = snapshot.entries
-                            .where((e) => e.id == _lastId)
-                            .firstOrNull;
-                        if (!mounted) return;
-                        if (entry == null) {
-                          setState(
-                            () => _error = 'This entry is no longer available.',
-                          );
-                        } else {
-                          widget.editRequest?.value = KeypadEditRequest(
-                            entry,
-                            snapshot,
-                          );
-                        }
-                      } catch (_) {
-                        if (mounted)
-                          setState(
-                            () => _error =
-                                'Could not open this entry. Try again.',
-                          );
-                      }
-                    },
-              icon: const Icon(Icons.edit_outlined, size: 20),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filledTonal(
-              style: const ButtonStyle(animationDuration: Duration.zero),
-              tooltip: _undone ? 'Redo' : 'Undo',
-              onPressed: (_saving && !_savingPreset) || _reversing
-                  ? null
-                  : _reverse,
-              icon: Icon(_undone ? Icons.redo : Icons.undo, size: 20),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
 
   Widget _historyContents(ColorScheme scheme, Color panel) =>
       TransactionSwipeSurface(
@@ -873,7 +787,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       );
     });
     final dark = scheme.brightness == Brightness.dark;
-    final busy = _saving || _reversing;
+    final busy = _saving;
     final emptyAmount = _committedInput != null || _input.text == '0';
     final prefs =
         ref.watch(preferencesProvider).asData?.value ?? const AppPreferences();
@@ -950,9 +864,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         ? math.max(currentTotal, _previewFloor ?? currentTotal)
         : currentTotal + (_input.minor ?? 0);
     double shortcutHeight(double scale) =>
-        (_editing != null && _kind == EntryKind.transfer
-            ? 120
-            : scale > 1.2
+        (scale > 1.2
             ? 144
             : presets.any((preset) => preset.walletId != activeId)
             ? 112
@@ -1241,87 +1153,43 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             animation: _history,
                                             child: _editing == null
                                                 ? presetStrip(scale)
-                                                : Column(
-                                                    mainAxisSize:
-                                                        MainAxisSize.min,
-                                                    children: [
-                                                      EditorPicker(
+                                                : Align(
+                                                    alignment:
+                                                        Alignment.centerLeft,
+                                                    child: SizedBox.square(
+                                                      key: _typeAnchor,
+                                                      dimension:
+                                                          64 *
+                                                          math.min(scale, 1.8),
+                                                      child: IconButton.filled(
                                                         key: const ValueKey(
                                                           'keypad-edit-type',
                                                         ),
-                                                        label: 'Type',
-                                                        value: _kind.name,
-                                                        enabled: !busy,
-                                                        options: const [
-                                                          EditorPickerOption(
-                                                            'expense',
-                                                            'Expense',
-                                                            Icons
-                                                                .north_east_rounded,
+                                                        tooltip:
+                                                            'Type: ${_kind.name[0].toUpperCase()}${_kind.name.substring(1)}',
+                                                        style: IconButton.styleFrom(
+                                                          backgroundColor:
+                                                              accent,
+                                                          foregroundColor:
+                                                              scheme.onSurface,
+                                                          shape:
+                                                              const CircleBorder(),
+                                                        ),
+                                                        onPressed: _pickType,
+                                                        icon: Text(
+                                                          entryTypeSymbol(
+                                                            _kind,
                                                           ),
-                                                          EditorPickerOption(
-                                                            'income',
-                                                            'Income',
-                                                            Icons
-                                                                .south_west_rounded,
+                                                          style: TextStyle(
+                                                            color: scheme
+                                                                .onSurface,
+                                                            fontSize: 28,
+                                                            fontWeight:
+                                                                FontWeight.w700,
                                                           ),
-                                                          EditorPickerOption(
-                                                            'transfer',
-                                                            'Transfer',
-                                                            Icons
-                                                                .swap_horiz_rounded,
-                                                          ),
-                                                        ],
-                                                        onChanged: (value) {
-                                                          final kind = EntryKind
-                                                              .values
-                                                              .byName(value);
-                                                          if (kind == _kind)
-                                                            return;
-                                                          setState(() {
-                                                            _kind = kind;
-                                                            _category = null;
-                                                            _categoryChanged =
-                                                                true;
-                                                          });
-                                                        },
+                                                        ),
                                                       ),
-                                                      if (_kind ==
-                                                          EntryKind.transfer)
-                                                        const SizedBox(
-                                                          height: 4,
-                                                        ),
-                                                      if (_kind ==
-                                                          EntryKind.transfer)
-                                                        EditorPicker(
-                                                          label: 'To wallet',
-                                                          prefix: 'To',
-                                                          value:
-                                                              _destination ??
-                                                              '',
-                                                          enabled: !busy,
-                                                          options: [
-                                                            for (final w
-                                                                in wallets.where(
-                                                                  (w) =>
-                                                                      w.id !=
-                                                                      _wallet,
-                                                                ))
-                                                              EditorPickerOption(
-                                                                w.id,
-                                                                w.name,
-                                                                Icons
-                                                                    .account_balance_wallet_outlined,
-                                                              ),
-                                                          ],
-                                                          onChanged: (id) =>
-                                                              setState(
-                                                                () =>
-                                                                    _destination =
-                                                                        id,
-                                                              ),
-                                                        ),
-                                                    ],
+                                                    ),
                                                   ),
                                             builder: (_, child) => Visibility(
                                               visible: _history.value == 0,
@@ -1333,50 +1201,35 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           ),
                                         ),
                                         const SizedBox(width: 12),
-                                        ValueListenableBuilder<bool>(
-                                          valueListenable: _recoveryVisible,
-                                          builder: (_, recovering, _) => Stack(
-                                            alignment: Alignment.centerRight,
-                                            children: [
-                                              EntryIndicators(
-                                                key: const ValueKey(
-                                                  'entry-indicators',
-                                                ),
-                                                visible:
-                                                    !recovering &&
-                                                    _committedInput == null &&
-                                                    _input.text != '0',
-                                                child: scale > 1.2
-                                                    ? Column(
-                                                        mainAxisAlignment:
-                                                            MainAxisAlignment
-                                                                .center,
-                                                        children: [
-                                                          if (_kind !=
-                                                              EntryKind
-                                                                  .transfer)
-                                                            tagControl,
-                                                          walletControl,
-                                                        ],
-                                                      )
-                                                    : Row(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          walletControl,
-                                                          const SizedBox(
-                                                            width: 8,
-                                                          ),
-                                                          if (_kind !=
-                                                              EntryKind
-                                                                  .transfer)
-                                                            tagControl,
-                                                        ],
-                                                      ),
-                                              ),
-                                              _receipt(),
-                                            ],
+                                        EntryIndicators(
+                                          key: const ValueKey(
+                                            'entry-indicators',
                                           ),
+                                          visible:
+                                              _committedInput == null &&
+                                              _input.text != '0',
+                                          child: scale > 1.2
+                                              ? Column(
+                                                  mainAxisAlignment:
+                                                      MainAxisAlignment.center,
+                                                  children: [
+                                                    if (_kind !=
+                                                        EntryKind.transfer)
+                                                      tagControl,
+                                                    walletControl,
+                                                  ],
+                                                )
+                                              : Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    walletControl,
+                                                    const SizedBox(width: 8),
+                                                    if (_kind !=
+                                                        EntryKind.transfer)
+                                                      tagControl,
+                                                  ],
+                                                ),
                                         ),
                                       ],
                                     ),
@@ -1407,6 +1260,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                             !_historyOpen &&
                                             !_detailsOpen &&
                                             !_walletOpen &&
+                                            !_typeOpen &&
                                             !_financeOpen,
                                       ),
                                     ),
@@ -1425,7 +1279,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                         event == null
                                         ? const SizedBox.shrink()
                                         : PixelBurst(
-                                            onCompleted: _offerRecovery,
+                                            onCompleted: _finishFeedback,
                                             key: ValueKey(event.$1),
                                             label: event.$2,
                                             income: event.$3,
@@ -1523,7 +1377,14 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                 (busy && !_savingPreset) ||
                                                     _committedInput != null ||
                                                     _input.minor == null ||
-                                                    activeId == null
+                                                    activeId == null ||
+                                                    (_editing != null &&
+                                                        _kind ==
+                                                            EntryKind
+                                                                .transfer &&
+                                                        (_destination == null ||
+                                                            _destination ==
+                                                                activeId))
                                                 ? null
                                                 : _save,
                                           ),

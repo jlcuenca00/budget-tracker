@@ -117,14 +117,9 @@ void main() {
       await closeHistory(tester);
       await tester.pumpAndSettle();
       expect(find.text('Save'), findsNothing);
-      expect(find.byTooltip('Edit last entry'), findsOneWidget);
-      expect(find.byTooltip('Undo'), findsOneWidget);
-      expect(
-        tester.getRect(find.byKey(const ValueKey('entry-recovery'))).top,
-        greaterThan(
-          tester.getRect(find.byKey(const ValueKey('keypad-amount'))).bottom,
-        ),
-      );
+      expect(find.byTooltip('Edit last entry'), findsNothing);
+      expect(find.byTooltip('Undo'), findsNothing);
+      expect(find.byKey(const ValueKey('entry-recovery')), findsNothing);
       expect(find.byTooltip('Save expense'), findsOneWidget);
       expect(find.byTooltip('Choose wallet: Maya'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('toggle-entry-mode')));

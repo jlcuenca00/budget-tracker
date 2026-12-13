@@ -14,7 +14,7 @@ import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 
 void main() {
   testWidgets(
-    'one tap records a real expense, counts it, and Undo removes only that entry',
+    'one tap records and counts real expenses without save-action circles',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       final ledger = LedgerRepository(db);
@@ -89,25 +89,10 @@ void main() {
       updates.add(twice!);
       await tester.pumpAndSettle();
       expect(find.text('₱17.00'), findsWidgets);
-      await tester.tap(find.byTooltip('Undo'));
-      final undone = await tester.runAsync(
-        () => ledger
-            .watch()
-            .firstWhere((s) => s.entries.length == 1)
-            .timeout(const Duration(seconds: 5)),
-      );
-      await tester.pumpAndSettle();
-      updates.add(undone!);
-      await tester.pumpAndSettle();
-      expect(undone.entries.single.id, saved.entries.single.id);
-      expect(find.text('₱12.00'), findsWidgets);
-      expect(find.byTooltip('Redo'), findsOneWidget);
-      final recovery = find.byKey(const ValueKey('entry-recovery'));
-      expect(tester.getSize(recovery).width, lessThan(140));
-      await tester.pump(const Duration(seconds: 6));
-      await tester.pumpAndSettle();
+      expect(find.byTooltip('Undo'), findsNothing);
       expect(find.byTooltip('Redo'), findsNothing);
       expect(find.byTooltip('Edit last entry'), findsNothing);
+      expect(find.byKey(const ValueKey('entry-recovery')), findsNothing);
       await openHistory(tester);
       expect(
         find.descendant(
