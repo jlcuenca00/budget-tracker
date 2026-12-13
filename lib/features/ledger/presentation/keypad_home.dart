@@ -951,7 +951,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         : currentTotal + (_input.minor ?? 0);
     double shortcutHeight(double scale) =>
         (_editing != null && _kind == EntryKind.transfer
-            ? 112
+            ? 120
             : scale > 1.2
             ? 144
             : presets.any((preset) => preset.walletId != activeId)
@@ -1013,7 +1013,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
               foregroundColor: scheme.onSurface,
               shape: const CircleBorder(),
             ),
-            onPressed: busy ? null : _pickWallet,
+            onPressed: _pickWallet,
             icon: const Icon(
               Icons.account_balance_wallet_outlined,
               size: 25,
@@ -1126,30 +1126,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           height: 68 * math.min(scale, 1.8),
                                         ),
                                       ),
-                                      if (_editing != null)
-                                        PopupMenuButton<EntryKind>(
-                                          tooltip:
-                                              'Transaction type: ${_kind.name}',
-                                          enabled: !busy,
-                                          initialValue: _kind,
-                                          onSelected: (kind) {
-                                            if (kind == _kind) return;
-                                            setState(() {
-                                              _kind = kind;
-                                              _category = null;
-                                              _categoryChanged = true;
-                                            });
-                                          },
-                                          itemBuilder: (_) => [
-                                            for (final kind in EntryKind.values)
-                                              PopupMenuItem(
-                                                value: kind,
-                                                child: Text(kind.name),
-                                              ),
-                                          ],
-                                          icon: const Icon(Icons.swap_vert),
-                                        )
-                                      else
+                                      if (_editing == null)
                                         IconButton(
                                           key: const ValueKey(
                                             'toggle-entry-mode',
@@ -1268,6 +1245,52 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                                     mainAxisSize:
                                                         MainAxisSize.min,
                                                     children: [
+                                                      EditorPicker(
+                                                        key: const ValueKey(
+                                                          'keypad-edit-type',
+                                                        ),
+                                                        label: 'Type',
+                                                        value: _kind.name,
+                                                        enabled: !busy,
+                                                        options: const [
+                                                          EditorPickerOption(
+                                                            'expense',
+                                                            'Expense',
+                                                            Icons
+                                                                .north_east_rounded,
+                                                          ),
+                                                          EditorPickerOption(
+                                                            'income',
+                                                            'Income',
+                                                            Icons
+                                                                .south_west_rounded,
+                                                          ),
+                                                          EditorPickerOption(
+                                                            'transfer',
+                                                            'Transfer',
+                                                            Icons
+                                                                .swap_horiz_rounded,
+                                                          ),
+                                                        ],
+                                                        onChanged: (value) {
+                                                          final kind = EntryKind
+                                                              .values
+                                                              .byName(value);
+                                                          if (kind == _kind)
+                                                            return;
+                                                          setState(() {
+                                                            _kind = kind;
+                                                            _category = null;
+                                                            _categoryChanged =
+                                                                true;
+                                                          });
+                                                        },
+                                                      ),
+                                                      if (_kind ==
+                                                          EntryKind.transfer)
+                                                        const SizedBox(
+                                                          height: 4,
+                                                        ),
                                                       if (_kind ==
                                                           EntryKind.transfer)
                                                         EditorPicker(

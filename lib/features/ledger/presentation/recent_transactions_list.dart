@@ -52,9 +52,14 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
       );
       _listKey.currentState!.removeItem(
         index,
-        (_, animation) => SizeTransition(sizeFactor: animation, child: row),
+        (_, animation) => SizeTransition(
+          sizeFactor: deleted
+              ? animation.drive(CurveTween(curve: Curves.easeInOutCubic))
+              : animation,
+          child: row,
+        ),
         duration: deleted
-            ? AppMotion.duration(context, const Duration(milliseconds: 100))
+            ? AppMotion.duration(context, const Duration(milliseconds: 140))
             : duration,
       );
     }

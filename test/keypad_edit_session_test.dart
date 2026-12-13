@@ -78,6 +78,25 @@ void main() {
         expect(find.byKey(const ValueKey('keypad-edit-note')), findsNothing);
         expect(find.byType(FilledButton), findsNothing);
         expect(find.byTooltip('Choose wallet: Cash'), findsOneWidget);
+        expect(find.byKey(const ValueKey('keypad-edit-type')), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('keypad-edit-type')));
+        await tester.pumpAndSettle();
+        expect(find.text('Expense'), findsWidgets);
+        expect(find.text('Income'), findsOneWidget);
+        expect(find.text('Transfer'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('editor-option-income')));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Type: Income'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('keypad-edit-type')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('editor-option-transfer')));
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Type: Transfer'), findsOneWidget);
+        expect(find.byTooltip('From wallet: Cash'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('keypad-edit-type')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const ValueKey('editor-option-expense')));
+        await tester.pumpAndSettle();
         final dateBounds = tester.getRect(
           find.byKey(const ValueKey('keypad-edit-date')),
         );

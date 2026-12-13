@@ -74,6 +74,15 @@ void main() {
       }
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('keypad-save')));
+      await tester.pump();
+      // Keep wallet paint enabled while its handler guards a pending write.
+      final wallet = tester.widget<IconButton>(
+        find.byKey(const ValueKey('wallet-selector')),
+      );
+      expect(wallet.onPressed, isNotNull);
+      await tester.tap(find.byKey(const ValueKey('wallet-selector')));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('wallet-picker-panel')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('keypad-save')));
       final saved = await tester.runAsync(
         () => repo

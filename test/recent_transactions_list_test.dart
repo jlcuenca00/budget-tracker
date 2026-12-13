@@ -52,7 +52,7 @@ void main() {
         find.byKey(const ValueKey('1')),
         findsOneWidget,
       ); // outgoing animation
-      await tester.pump(const Duration(milliseconds: 80));
+      await tester.pump(const Duration(milliseconds: 120));
       expect(find.byKey(const ValueKey('deleted-red-1')), findsNothing);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('1')), findsNothing);
