@@ -300,10 +300,10 @@ class _MovingShape extends CustomClipper<RRect> {
   final double distance;
   @override
   RRect getClip(Size size) {
-    final inset = math.min(1.0 + math.min(distance / 4, 3.0), size.height / 4);
+    final inset = math.min(math.min(distance / 4, 4.0), size.height / 4);
     return RRect.fromRectAndRadius(
       Rect.fromLTWH(0, inset, size.width, size.height - inset * 2),
-      Radius.circular(12.0 + math.min(distance / 4, 4.0)),
+      Radius.circular(math.min(distance, 16.0)),
     );
   }
 

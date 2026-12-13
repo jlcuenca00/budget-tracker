@@ -21,7 +21,6 @@ import 'settings_panel.dart';
 import 'list_manager.dart';
 import 'insights_panel.dart';
 import 'transaction_row.dart';
-import 'recent_transactions_list.dart';
 import '../../../app/widgets/top_panel.dart';
 
 final _destinations = ['Home', 'Activity', 'Wallets', 'Insights', 'Settings'];
@@ -202,17 +201,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             final rowHeight = ((viewport.maxHeight - 8) / 11)
                 .clamp(48.0, 64.0)
                 .toDouble();
-            return SizedBox(
+            if (data.entries.isEmpty)
+              return const Center(
+                child: Text('No transactions yet. Enter an amount to begin.'),
+              );
+            return ListView.builder(
               key: const ValueKey('recent-transactions'),
-              child: RecentTransactionsList(
-                entries: data.entries,
-                controller: _recentController,
-                rowBuilder: (entry) => _entryRow(
-                  entry,
-                  data,
-                  minHeight: rowHeight,
-                  contentInset: 20,
-                ),
+              controller: _recentController,
+              reverse: true,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              padding: const EdgeInsets.only(bottom: 8),
+              itemCount: data.entries.length,
+              itemBuilder: (_, index) => _entryRow(
+                data.entries[index],
+                data,
+                minHeight: rowHeight,
+                contentInset: 20,
               ),
             );
           },

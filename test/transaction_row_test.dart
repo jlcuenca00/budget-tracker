@@ -182,7 +182,7 @@ void main() {
           find.byKey(const ValueKey('swipe-surface-feedback')),
         );
         final shape = clip.clipper!.getClip(size);
-        expect(shape.tlRadiusX, reduced ? 12 : greaterThan(12));
+        expect(shape.tlRadiusX, reduced ? 0 : greaterThan(0));
         await gesture.moveBy(const Offset(80, 0));
         await tester.pump();
         await gesture.moveBy(const Offset(-100, 0));
@@ -193,7 +193,8 @@ void main() {
         final resting = tester.widget<ClipRRect>(
           find.byKey(const ValueKey('swipe-surface-feedback')),
         );
-        expect(resting.clipper!.getClip(size).tlRadiusX, 12);
+        expect(resting.clipper!.getClip(size).tlRadiusX, 0);
+        expect(resting.clipper!.getClip(size).top, 0);
         expect(tester.takeException(), isNull);
       },
     );
