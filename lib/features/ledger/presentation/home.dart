@@ -11,24 +11,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../app/widgets/page_transition.dart';
-import '../../../app/widgets/balance_motif.dart';
 import '../data/database.dart';
 import '../data/ledger_repository.dart';
 import '../domain/ledger.dart';
-import 'entry_editor.dart';
 import 'quick_expenses.dart';
 import 'keypad_home.dart';
 import 'settings_panel.dart';
 import 'list_manager.dart';
 import 'insights_panel.dart';
 import 'transaction_row.dart';
+import 'transaction_search_panel.dart';
 import 'recent_transactions_list.dart';
 import '../../../app/widgets/top_panel.dart';
 
-final _destinations = ['Home', 'Activity', 'Wallets', 'Insights', 'Settings'];
+final _destinations = ['Home', 'Search', 'Wallets', 'Insights', 'Settings'];
 final _icons = [
   Icons.space_dashboard_outlined,
-  Icons.receipt_long_outlined,
+  Icons.search_rounded,
   Icons.account_balance_wallet_outlined,
   Icons.bar_chart_rounded,
   Icons.tune_rounded,
@@ -62,26 +61,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _editRequest.value = KeypadEditRequest(entry, data);
   }
 
-  final _searchController = TextEditingController();
   final _recentController = ScrollController();
   void _resetRecent() {
     if (_recentController.hasClients) _recentController.jumpTo(0);
   }
 
   void _goToPage(int page) {
+    if (_page != page) FocusScope.of(context).unfocus();
     setState(() => _page = page);
   }
 
   @override
   void dispose() {
     _editRequest.dispose();
-    _searchController.dispose();
     _recentController.dispose();
     super.dispose();
   }
 
-  String _search = '';
-  String? _filter;
   String? _walletFilter;
 
   @override
@@ -90,70 +86,59 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= 900;
-        final data = ledger.asData?.value;
-        return CallbackShortcuts(
-          bindings: {
-            SingleActivator(LogicalKeyboardKey.keyN, control: true): () {
-              if (data != null) {
-                showEntryEditor(context, data);
-              }
+        return Focus(
+          autofocus: true,
+          child: PopScope(
+            canPop: _page == 0,
+            onPopInvokedWithResult: (didPop, _) {
+              if (!didPop && _page != 0) _goToPage(0);
             },
-          },
-          child: Focus(
-            autofocus: true,
-            child: PopScope(
-              canPop: _page == 0,
-              onPopInvokedWithResult: (didPop, _) {
-                if (!didPop && _page != 0) _goToPage(0);
-              },
-              child: Scaffold(
-                body: Row(
-                  children: [
-                    if (wide) _sidebar(),
-                    Expanded(
-                      child: SafeArea(
-                        top: wide || _page != 0,
-                        child: ledger.when(
-                          loading: () =>
-                              Center(child: CircularProgressIndicator()),
-                          error: (error, stack) => Center(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('Could not open your local data.'),
-                                SizedBox(height: 12),
-                                FilledButton(
-                                  onPressed: () =>
-                                      ref.invalidate(ledgerProvider),
-                                  child: Text('Try again'),
-                                ),
-                              ],
-                            ),
+            child: Scaffold(
+              body: Row(
+                children: [
+                  if (wide) _sidebar(),
+                  Expanded(
+                    child: SafeArea(
+                      top: wide || _page != 0,
+                      child: ledger.when(
+                        loading: () =>
+                            Center(child: CircularProgressIndicator()),
+                        error: (error, stack) => Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('Could not open your local data.'),
+                              SizedBox(height: 12),
+                              FilledButton(
+                                onPressed: () => ref.invalidate(ledgerProvider),
+                                child: Text('Try again'),
+                              ),
+                            ],
                           ),
-                          data: (data) => wide
-                              ? PageTransition(
-                                  page: _page,
-                                  child: _buildPage(data, true, _page),
-                                )
-                              : PageTransition(
-                                  page: _page,
-                                  fade: false,
-                                  child: IndexedStack(
-                                    index: _page,
-                                    children: [
-                                      for (var page = 0; page < 5; page++)
-                                        TickerMode(
-                                          enabled: _page == page,
-                                          child: _mobilePage(data, page),
-                                        ),
-                                    ],
-                                  ),
-                                ),
                         ),
+                        data: (data) => wide
+                            ? PageTransition(
+                                page: _page,
+                                child: _buildPage(data, true, _page),
+                              )
+                            : PageTransition(
+                                page: _page,
+                                fade: false,
+                                child: IndexedStack(
+                                  index: _page,
+                                  children: [
+                                    for (var page = 0; page < 5; page++)
+                                      TickerMode(
+                                        enabled: _page == page,
+                                        child: _mobilePage(data, page),
+                                      ),
+                                  ],
+                                ),
+                              ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -173,8 +158,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       data,
       Theme.of(context),
       CurrencyScope.of(context).code,
-      _search,
-      _filter,
       _walletFilter,
     );
     if (_mobilePageKeys[page] != key) {
@@ -236,6 +219,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           onHistoryOpen: _resetRecent,
           onOpenInsights: () => showInsightsSheet(context),
         )
+      : page == 1
+      ? TransactionSearchPanel(
+          key: const ValueKey('transaction-search'),
+          data: data,
+          initialWallet: _walletFilter,
+          rowBuilder: (entry) =>
+              _entryRow(entry, data, minHeight: 56, contentInset: 20),
+          onBack: () => _goToPage(0),
+        )
       : page == 3
       ? const InsightsPanel()
       : Center(
@@ -246,7 +238,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               children: [
                 _header(wide, data, page: page),
                 SizedBox(height: 16),
-                if (page == 1) ..._history(data),
                 if (page == 2) ...[
                   Text(
                     'Your money, in one place.',
@@ -395,27 +386,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         ),
-        if (current != 0 && current != 3)
-          IconButton.filled(
-            tooltip: 'Add transaction',
-            onPressed: () => showEntryEditor(context, data),
-            icon: Icon(Icons.add),
-            constraints: BoxConstraints(minWidth: 48, minHeight: 48),
-          ),
         if (current != 3) _settingsButton(data),
       ],
     );
   }
 
   Widget _settingsButton(LedgerSnapshot data) => Builder(
-    builder: (context) => IconButton.filled(
+    builder: (context) => IconButton(
       tooltip: 'Settings',
       key: const ValueKey('open-settings'),
       style: IconButton.styleFrom(
-        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
         foregroundColor: Theme.of(context).colorScheme.onSurface,
         fixedSize: const Size.square(56),
-        shape: const CircleBorder(),
       ),
       icon: const Icon(Icons.settings_rounded, size: 25),
       onPressed: () => showTopPanel(
@@ -480,9 +462,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               _goToPage(1);
               setState(() {
                 _walletFilter = wallet.id;
-                _filter = null;
-                _search = '';
-                _searchController.clear();
               });
             },
             child: Padding(
@@ -736,135 +715,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     ),
   );
 
-  bool _matchesSearch(Entry entry, LedgerSnapshot data) {
-    final date = DateTime.fromMillisecondsSinceEpoch(entry.occurredAt);
-    final iso =
-        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-    final walletNames = data.wallets
-        .where((w) => w.id == entry.walletId || w.id == entry.destinationId)
-        .map((w) => w.name)
-        .join(' ');
-    final amount =
-        '${entry.amount ~/ 100}.${(entry.amount % 100).toString().padLeft(2, '0')}';
-    final searchable =
-        '${entry.title} $walletNames $amount ${CurrencyScope.of(context).format(entry.amount)} $iso ${date.day}/${date.month}/${date.year} ${_months[date.month - 1]} ${entry.kind}'
-            .toLowerCase();
-    return _search
-        .trim()
-        .toLowerCase()
-        .split(RegExp(r'\s+'))
-        .every(searchable.contains);
-  }
-
-  void _clearFilters() => setState(() {
-    _searchController.clear();
-    _search = '';
-    _filter = null;
-    _walletFilter = null;
-  });
-
-  List<Widget> _history(LedgerSnapshot data) {
-    final filtered = data.entries.where(
-      (e) =>
-          _matchesSearch(e, data) &&
-          (_filter == null || e.kind == _filter) &&
-          (_walletFilter == null ||
-              e.walletId == _walletFilter ||
-              e.destinationId == _walletFilter),
-    );
-    return [
-      TextField(
-        key: const ValueKey('history-search'),
-        controller: _searchController,
-        decoration: InputDecoration(
-          hintText: 'Search title, amount, wallet or date',
-          helperText: 'Dates: YYYY-MM-DD',
-          prefixIcon: Icon(Icons.search),
-        ),
-        onChanged: (v) => setState(() => _search = v),
-      ),
-      SizedBox(height: 16),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          ChoiceChip(
-            label: Text('All types'),
-            selected: _filter == null,
-            onSelected: (_) => setState(() => _filter = null),
-          ),
-          for (final kind in EntryKind.values)
-            ChoiceChip(
-              label: Text(kind.name),
-              selected: _filter == kind.name,
-              onSelected: (_) => setState(() => _filter = kind.name),
-            ),
-        ],
-      ),
-      SizedBox(height: 12),
-      DropdownButtonFormField<String>(
-        key: ValueKey('history-wallet-${_walletFilter ?? ''}'),
-        initialValue: _walletFilter ?? '',
-        decoration: InputDecoration(labelText: 'Wallet'),
-        items: [
-          DropdownMenuItem(value: '', child: Text('All wallets')),
-          ...data.wallets.map(
-            (w) => DropdownMenuItem(value: w.id, child: Text(w.name)),
-          ),
-        ],
-        onChanged: (v) => setState(() => _walletFilter = v == '' ? null : v),
-      ),
-      if (_search.isNotEmpty || _filter != null || _walletFilter != null)
-        TextButton.icon(
-          onPressed: _clearFilters,
-          icon: Icon(Icons.filter_alt_off_outlined),
-          label: Text('Clear search and filters'),
-        ),
-      SizedBox(height: 20),
-      _panel(
-        child: Column(
-          children: [
-            if (data.entries.isEmpty)
-              _empty(
-                'No transactions yet.',
-                'Go to Entry to record your first amount.',
-              ),
-            if (data.entries.isNotEmpty && filtered.isEmpty)
-              _empty(
-                'No matching transactions.',
-                'Try another amount, wallet or date, or clear the filters.',
-              ),
-            ...filtered.map((e) => _entryRow(e, data)),
-          ],
-        ),
-      ),
-    ];
-  }
-
   Widget _settings() => SettingsPanel();
 
   Widget _panel({required Widget child}) => Card(
     child: Padding(padding: EdgeInsets.all(20), child: child),
-  );
-  Widget _empty(String title, String body) => Padding(
-    padding: EdgeInsets.symmetric(vertical: 24),
-    child: Center(
-      child: Column(
-        children: [
-          BalanceMotif(),
-          SizedBox(height: 14),
-          Text(title, style: TextStyle(fontWeight: FontWeight.w700)),
-          SizedBox(height: 6),
-          Text(
-            body,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    ),
   );
 }

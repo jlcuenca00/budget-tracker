@@ -523,8 +523,8 @@ void main() {
       expect(find.textContaining('Move money'), findsNothing);
       await tester.enterText(field, '1999-01-01');
       await tester.pumpAndSettle();
-      expect(find.text('No matching transactions.'), findsOneWidget);
-      await tester.tap(find.text('Clear search and filters'));
+      expect(find.text('No matching transactions'), findsOneWidget);
+      await tester.tap(find.text('Clear all'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Move money'), findsOneWidget);
 

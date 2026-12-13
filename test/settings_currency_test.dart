@@ -48,7 +48,17 @@ void main() {
       await tester.runAsync(() => db.select(db.appSettings).get());
       await tester.pumpAndSettle();
       await openSetup(tester);
-      await tester.ensureVisible(find.text('Currency'));
+      expect(find.text('Currency'), findsNothing);
+      expect(find.text('Motion'), findsNothing);
+      final settingsButton = tester.widget<IconButton>(
+        find.byKey(const ValueKey('open-settings')),
+      );
+      expect(settingsButton.style?.backgroundColor, isNull);
+      await tester.tap(find.byTooltip('Close settings'));
+      await tester.pumpAndSettle();
+      await closeHistory(tester);
+      await tester.tap(find.byKey(const ValueKey('open-finance')));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Currency'));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -68,8 +78,9 @@ void main() {
       );
       expect(selected!.currency, 'USD');
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Close settings'));
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      await openHistory(tester);
       final label = find.byKey(
         ValueKey('transaction-amount-${initial!.entries.single.id}'),
       );

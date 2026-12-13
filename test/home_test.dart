@@ -20,10 +20,63 @@ void main() {
   tearDown(() => db.close());
 
   for (final width in [360.0, 1440.0]) {
-    testWidgets('empty app and entry editor fit at width $width', (
-      tester,
-    ) async {
-      tester.view.physicalSize = Size(width, 1100);
+    testWidgets(
+      'empty app and search fit without a separate creation window at width $width',
+      (tester) async {
+        tester.view.physicalSize = Size(width, 1100);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              databaseProvider.overrideWithValue(db),
+              preferencesProvider.overrideWith(
+                (ref) => Stream.value(
+                  const AppPreferences(sound: false, haptics: false),
+                ),
+              ),
+              presetsProvider.overrideWith(
+                (ref) => Stream.value([
+                  const QuickExpensePreset(
+                    id: 'parking',
+                    name: 'Parking',
+                    amount: 500,
+                    walletId: 'cash',
+                    categoryId: 'transport',
+                  ),
+                ]),
+              ),
+              ledgerProvider.overrideWith((ref) => Stream.value(snapshot)),
+            ],
+            child: const MoneyTrackerApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+          '',
+        );
+        expect(tester.takeException(), isNull);
+        if (width >= 900) {
+          await tester.tap(find.text('Search').first);
+        } else {
+          await openSetup(tester);
+          await tester.ensureVisible(find.text('Search transactions').last);
+          await tester.tap(find.text('Search transactions').last);
+        }
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Add transaction'), findsNothing);
+        expect(find.text('Save transaction'), findsNothing);
+        expect(find.text('No transactions yet'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+  testWidgets(
+    'the main keypad is the only creation flow and commits to SQLite',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 1100);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -53,88 +106,32 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('₱0.00'), findsWidgets);
-      expect(tester.takeException(), isNull);
-      if (width >= 900) {
-        await tester.tap(find.text('Activity').first);
-      } else {
-        await openSetup(tester);
-        await tester.ensureVisible(find.text('Search transactions').last);
-        await tester.tap(find.text('Search transactions').last);
+      await openSetup(tester);
+      await tester.ensureVisible(find.text('Search transactions').last);
+      await tester.tap(find.text('Search transactions').last);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Add transaction'), findsNothing);
+      await tester.tap(find.byTooltip('Back'));
+      await tester.pumpAndSettle();
+      await closeHistory(tester);
+      for (final digit in ['1', '2', '5', '.', '5', '0']) {
+        await tester.tap(find.byKey(ValueKey('key-$digit')));
+        await tester.pump();
       }
+      await tester.tap(find.byKey(const ValueKey('keypad-save')));
+      final result = await tester.runAsync(
+        () =>
+            LedgerRepository(db)
+                .watch()
+                .firstWhere((s) => s.entries.isNotEmpty)
+                .timeout(const Duration(seconds: 5)),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Add transaction'));
-      await tester.pumpAndSettle();
-      expect(find.text('Save transaction'), findsOneWidget);
+      expect(result!.entries.single.amount, 12550);
+      expect(result.items.single.categoryId, isNull);
+      expect(result.balance('cash'), -12550);
+      expect(find.text('Save transaction'), findsNothing);
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Save transaction'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Use a positive amount'), findsOneWidget);
-      await tester.tap(find.text('Income').last);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Transfer').last);
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('entry-destination')), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  }
-  testWidgets('a transaction entered through the form commits to SQLite', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(390, 1100);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          databaseProvider.overrideWithValue(db),
-          preferencesProvider.overrideWith(
-            (ref) => Stream.value(
-              const AppPreferences(sound: false, haptics: false),
-            ),
-          ),
-          presetsProvider.overrideWith(
-            (ref) => Stream.value([
-              const QuickExpensePreset(
-                id: 'parking',
-                name: 'Parking',
-                amount: 500,
-                walletId: 'cash',
-                categoryId: 'transport',
-              ),
-            ]),
-          ),
-          ledgerProvider.overrideWith((ref) => Stream.value(snapshot)),
-        ],
-        child: const MoneyTrackerApp(),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await openSetup(tester);
-    await tester.ensureVisible(find.text('Search transactions').last);
-    await tester.tap(find.text('Search transactions').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Add transaction'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('entry-title')), 'Lunch');
-    await tester.enterText(
-      find.byKey(const ValueKey('entry-amount')),
-      '125.50',
-    );
-    await tester.tap(find.text('Save transaction'));
-    final result = await tester.runAsync(
-      () =>
-          LedgerRepository(db)
-              .watch()
-              .firstWhere((s) => s.entries.isNotEmpty)
-              .timeout(const Duration(seconds: 5)),
-    );
-    await tester.pumpAndSettle();
-    expect(result!.entries.single.amount, 12550);
-    expect(result.items.single.categoryId, isNull);
-    expect(result.balance('cash'), -12550);
-    expect(find.text('Save transaction'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
+    },
+  );
 }

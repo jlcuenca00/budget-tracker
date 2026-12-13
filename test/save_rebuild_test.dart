@@ -75,8 +75,8 @@ void main() {
       await tester.tap(find.text('Search transactions').last);
       await tester.pumpAndSettle();
       expect(search, findsOneWidget);
-      expect(find.text('Fresh external entry'), findsOneWidget);
-      await tester.tap(find.byTooltip('Back to entry'));
+      expect(find.textContaining('Fresh external entry'), findsOneWidget);
+      await tester.tap(find.byTooltip('Back'));
       await tester.pumpAndSettle();
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,

@@ -10,8 +10,14 @@ class RecentTransactionsList extends StatefulWidget {
     required this.entries,
     required this.controller,
     required this.rowBuilder,
+    this.reverse = true,
+    this.emptyState,
+    this.activeIds,
   });
   final List<Entry> entries;
+  final bool reverse;
+  final Widget? emptyState;
+  final Set<String>? activeIds;
   final ScrollController controller;
   final Widget Function(Entry) rowBuilder;
   @override
@@ -29,7 +35,7 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
     final wanted = widget.entries.map((e) => e.id).toSet();
     void remove(int index) {
       final removed = _entries.removeAt(index);
-      final deleted = !wanted.contains(removed.id);
+      final deleted = !(widget.activeIds ?? wanted).contains(removed.id);
       final original = oldWidget.rowBuilder(removed);
       final row = IgnorePointer(
         child: ExcludeFocus(
@@ -84,14 +90,15 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
   Widget build(BuildContext context) => Stack(
     children: [
       if (_entries.isEmpty)
-        const Center(
-          child: Text('No transactions yet. Enter an amount to begin.'),
-        ),
+        widget.emptyState ??
+            const Center(
+              child: Text('No transactions yet. Enter an amount to begin.'),
+            ),
       AnimatedList(
         key: _listKey,
         controller: widget.controller,
         initialItemCount: _entries.length,
-        reverse: true,
+        reverse: widget.reverse,
         padding: EdgeInsets.zero,
         physics: const AlwaysScrollableScrollPhysics(
           parent: ClampingScrollPhysics(),

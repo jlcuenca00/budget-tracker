@@ -2,9 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../app/currency_scope.dart';
 import '../data/preferences_repository.dart';
-import 'currency_picker.dart';
 import 'list_manager.dart';
 
 class SettingsPanel extends ConsumerWidget {
@@ -80,7 +78,6 @@ class SettingsPanel extends ConsumerWidget {
     final prefs = state.asData?.value ?? const AppPreferences();
     final store = ref.read(preferencesRepositoryProvider);
     final enabled = state.hasValue && !state.hasError;
-    final currency = CurrencyScope.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -120,32 +117,6 @@ class SettingsPanel extends ConsumerWidget {
               ),
             ),
           ),
-          _row(
-            Icons.currency_exchange_rounded,
-            'Currency',
-            subtitle: '${currency.code} · ${currency.name}',
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 48,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      currency.symbol,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                const Icon(Icons.chevron_right_rounded),
-              ],
-            ),
-            onTap: enabled ? () => showCurrencyPicker(context) : null,
-          ),
         ]),
         _section(context, 'Feedback', [
           SwitchListTile(
@@ -171,11 +142,6 @@ class SettingsPanel extends ConsumerWidget {
             onChanged: enabled
                 ? (value) => _save(context, store.setHaptics(value))
                 : null,
-          ),
-          _row(
-            Icons.animation_rounded,
-            'Motion',
-            subtitle: 'Follows your phone’s reduced motion setting',
           ),
         ]),
         _section(context, 'Your lists', [

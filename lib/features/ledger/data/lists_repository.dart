@@ -49,7 +49,7 @@ class ListsRepository {
           )..where((e) => e.deletedAt.isNull())).get();
           if (LedgerSnapshot([], [], entries, []).balance(id) != 0) {
             throw ArgumentError(
-              'Move this balance first: Activity → Add transaction → Transfer. Then hide the wallet.',
+              'Use Transfer on the main keypad to move this wallet’s balance, then hide it.',
             );
           }
           final shortcuts = await (db.select(
