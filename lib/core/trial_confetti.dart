@@ -3,19 +3,19 @@ import 'dart:math' as math;
 /// Independent elapsed-time paper trajectories in upper-panel coordinates.
 /// Coordinates may leave 0..1: the renderer belongs to the viewport overlay.
 const trialConfettiSeconds = 1.5;
-const trialConfettiCount = 32;
+const trialConfettiCount = 36;
 
 class TrialPaper {
   TrialPaper(math.Random random, int index)
     : angle =
           (index + random.nextDouble() * .4) * math.pi * 2 / trialConfettiCount,
-      radius = .16 + random.nextDouble() * .08,
+      radius = .15 + random.nextDouble() * .07,
       speed = .75 + random.nextDouble() * .6,
       phase = random.nextDouble() * math.pi * 2,
       spin = (random.nextDouble() * 2 - 1) * 9,
       lifetime = 1.15 + random.nextDouble() * .35,
       arrival = .75 + random.nextDouble() * .45,
-      sourceAlong = random.nextDouble(),
+      sourceAlong = .04 + random.nextDouble() * .92,
       edge = index % 4,
       targetX = .46 + random.nextDouble() * .08,
       targetY = .46 + random.nextDouble() * .08,

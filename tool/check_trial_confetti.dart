@@ -2,7 +2,7 @@ import '../lib/core/trial_confetti.dart';
 
 void main() {
   final paper = trialPaper(42), repeat = trialPaper(42);
-  if (paper.length != 32) throw StateError('Sparse particle budget');
+  if (paper.length != 36) throw StateError('Sparse particle budget');
   var samples = 0, escaped = 0;
   for (var i = 0; i < paper.length; i++) {
     final p = paper[i];
@@ -53,6 +53,6 @@ void main() {
   }
   if (escaped == 0) throw StateError('Still confined to upper panel');
   print(
-    '32 particles, $samples samples: outward expense, external inward income, visible escape, staggered fade, finite motion and frame independence passed.',
+    '36 particles, $samples samples: outward expense, external inward income, visible escape, staggered fade, finite motion and frame independence passed.',
   );
 }
