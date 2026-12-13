@@ -252,6 +252,12 @@ void main() {
             .map((row) => row.surfaceColor)
             .toSet();
         expect(colors.length, 1);
+        for (final kind in ['expense', 'income', 'transfer']) {
+          final material = tester.widget<Material>(
+            find.byKey(ValueKey('transaction-content-$kind')),
+          );
+          expect(material.type, MaterialType.transparency);
+        }
         final amountColors = [
           for (final kind in ['expense', 'income', 'transfer'])
             tester

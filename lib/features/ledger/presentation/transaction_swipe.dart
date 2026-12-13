@@ -344,8 +344,15 @@ class _ActionFill extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
-    canvas.clipRect(Offset.zero & size);
-    canvas.drawRect(Offset.zero & size, Paint()..color = base);
+    // The full-coverage backing has square bounds. AA at fractional row
+    // heights can expose a one-pixel seam; round only the foreground surface.
+    canvas.clipRect(Offset.zero & size, doAntiAlias: false);
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()
+        ..color = base
+        ..isAntiAlias = false,
+    );
     if (progress == 0) {
       canvas.restore();
       return;

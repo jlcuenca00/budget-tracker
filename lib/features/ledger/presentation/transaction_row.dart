@@ -67,7 +67,8 @@ class TransactionRow extends StatelessWidget {
       child: Semantics(
         label: e.kind,
         child: Material(
-          color: surface,
+          key: ValueKey('transaction-content-${e.id}'),
+          type: MaterialType.transparency,
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: minHeight),
             child: Padding(
