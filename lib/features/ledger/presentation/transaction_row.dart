@@ -11,12 +11,16 @@ class TransactionRow extends StatefulWidget {
     super.key,
     required this.entry,
     required this.wallet,
+    this.tag,
+    this.minHeight = 56,
     required this.onEdit,
     required this.onDetails,
     required this.onDelete,
   });
   final Entry entry;
   final String wallet;
+  final String? tag;
+  final double minHeight;
   final VoidCallback onEdit, onDetails;
   final Future<void> Function() onDelete;
   @override
@@ -114,102 +118,125 @@ class _TransactionRowState extends State<TransactionRow> {
                 onLongPress: () => setState(() => _actions = !_actions),
                 child: Material(
                   color: surface,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 0,
-                      vertical: 22,
-                    ),
-                    child: LayoutBuilder(
-                      builder: (_, constraints) {
-                        final narrow =
-                            constraints.maxWidth < 270 ||
-                            MediaQuery.textScalerOf(context).scale(16) > 23 ||
-                            amount.length > 16;
-                        final amountBlock = Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              amount,
-                              key: ValueKey('transaction-amount-${e.id}'),
-                              style: TextStyle(
-                                fontSize: 29,
-                                fontWeight: FontWeight.w800,
-                                color: colors.onSurface,
-                              ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(minHeight: widget.minHeight),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: LayoutBuilder(
+                        builder: (_, constraints) {
+                          final title = e.title.trim();
+                          final details = <String>[];
+                          for (final value in [
+                            widget.wallet,
+                            widget.tag ?? '',
+                            if (!{
+                              'expense',
+                              'income',
+                              'transfer',
+                            }.contains(title.toLowerCase()))
+                              title,
+                          ]) {
+                            if (value.trim().isNotEmpty &&
+                                !details.any(
+                                  (v) =>
+                                      v.toLowerCase() ==
+                                      value.trim().toLowerCase(),
+                                ))
+                              details.add(value.trim());
+                          }
+                          final detailText = details.join(' · ');
+                          final amountText = Text(
+                            amount,
+                            key: ValueKey('transaction-amount-${e.id}'),
+                            style: TextStyle(
+                              fontSize: 28,
+                              height: 1.15,
+                              fontWeight: FontWeight.w800,
+                              color: colors.onSurface,
                             ),
-                            const SizedBox(height: 5),
-                            DefaultTextStyle(
-                              style: Theme.of(context).textTheme.bodySmall!
-                                  .copyWith(
-                                    fontSize: 13,
+                          );
+                          final marker = Semantics(
+                            label: e.kind,
+                            child: ExcludeSemantics(
+                              child: e.kind == 'transfer'
+                                  ? const Icon(
+                                      Icons.swap_horiz_rounded,
+                                      size: 24,
+                                    )
+                                  : Text(
+                                      e.kind == 'income' ? '+' : '−',
+                                      key: ValueKey('kind-${e.id}'),
+                                      style: const TextStyle(
+                                        fontSize: 26,
+                                        height: 1.15,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                            ),
+                          );
+                          final large =
+                              constraints.maxWidth < 270 ||
+                              MediaQuery.textScalerOf(context).scale(16) > 23 ||
+                              amount.length > 9;
+                          final metadata = Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                '$day $time',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.2,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Tooltip(
+                                message: detailText,
+                                child: Text(
+                                  detailText,
+                                  key: ValueKey('transaction-details-${e.id}'),
+                                  textAlign: TextAlign.right,
+                                  maxLines: large ? null : 1,
+                                  overflow: large
+                                      ? null
+                                      : TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 1.2,
                                     color: colors.onSurfaceVariant,
                                   ),
-                              child: Wrap(
-                                spacing: 4,
-                                children: [
-                                  Text(widget.wallet),
-                                  const Text('·'),
-                                  Text(e.title),
-                                ],
+                                ),
                               ),
-                            ),
-                          ],
-                        );
-                        final metadata = Wrap(
-                          alignment: WrapAlignment.end,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 18,
-                          runSpacing: 4,
-                          children: [
-                            Text(
-                              '$day $time',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                            Semantics(
-                              label: e.kind,
-                              child: ExcludeSemantics(
-                                child: e.kind == 'transfer'
-                                    ? const Icon(
-                                        Icons.swap_horiz_rounded,
-                                        size: 24,
-                                      )
-                                    : Text(
-                                        e.kind == 'income' ? '+' : '−',
-                                        key: ValueKey('kind-${e.id}'),
-                                        style: const TextStyle(
-                                          fontSize: 28,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                              ),
-                            ),
-                          ],
-                        );
-                        return narrow
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  amountBlock,
-                                  const SizedBox(height: 12),
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: metadata,
-                                  ),
-                                ],
-                              )
-                            : Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(child: amountBlock),
-                                  const SizedBox(width: 16),
-                                  metadata,
-                                ],
-                              );
-                      },
+                            ],
+                          );
+                          if (large)
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(child: amountText),
+                                    const SizedBox(width: 12),
+                                    marker,
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                metadata,
+                              ],
+                            );
+                          return Row(
+                            children: [
+                              Expanded(flex: 5, child: amountText),
+                              const SizedBox(width: 12),
+                              Expanded(flex: 7, child: metadata),
+                              const SizedBox(width: 12),
+                              SizedBox(width: 24, child: Center(child: marker)),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),

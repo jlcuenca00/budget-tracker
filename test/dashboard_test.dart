@@ -176,7 +176,7 @@ void main() {
       final entryWidget = tester.widget(find.byType(KeypadHome));
       await openHistory(tester);
       expect(find.text('Recent transactions'), findsOneWidget);
-      expect(find.text('Move money'), findsOneWidget);
+      expect(find.textContaining('Move money'), findsOneWidget);
       expect(
         tester.getRect(find.text(snapshot.entries.first.title)).top,
         greaterThan(tester.getRect(find.text(snapshot.entries.last.title)).top),
@@ -528,14 +528,14 @@ void main() {
       final field = find.byKey(const ValueKey('history-search'));
       await tester.enterText(field, '150.00 cash');
       await tester.pumpAndSettle();
-      expect(find.text('Lunch'), findsOneWidget);
-      expect(find.text('Move money'), findsNothing);
+      expect(find.textContaining('Lunch'), findsOneWidget);
+      expect(find.textContaining('Move money'), findsNothing);
       await tester.enterText(field, '1999-01-01');
       await tester.pumpAndSettle();
       expect(find.text('No matching transactions.'), findsOneWidget);
       await tester.tap(find.text('Clear search and filters'));
       await tester.pumpAndSettle();
-      expect(find.text('Move money'), findsOneWidget);
+      expect(find.textContaining('Move money'), findsOneWidget);
 
       expect(tester.widget<TextField>(field).controller!.text, isEmpty);
       final date = DateTime.now();
@@ -543,7 +543,7 @@ void main() {
           '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
       await tester.enterText(field, iso);
       await tester.pumpAndSettle();
-      expect(find.text('Lunch'), findsOneWidget);
+      expect(find.textContaining('Lunch'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

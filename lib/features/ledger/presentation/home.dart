@@ -200,16 +200,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ? const Center(
                 child: Text('No transactions yet. Enter an amount to begin.'),
               )
-            : ListView.builder(
-                key: const ValueKey('recent-transactions'),
-                controller: _recentController,
-                reverse: true,
-                physics: const AlwaysScrollableScrollPhysics(
-                  parent: ClampingScrollPhysics(),
-                ),
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                itemCount: data.entries.length,
-                itemBuilder: (_, index) => _entryRow(data.entries[index], data),
+            : LayoutBuilder(
+                builder: (_, viewport) {
+                  final rowHeight = ((viewport.maxHeight - 8) / 11)
+                      .clamp(48.0, 64.0)
+                      .toDouble();
+                  return ListView.builder(
+                    key: const ValueKey('recent-transactions'),
+                    controller: _recentController,
+                    reverse: true,
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: ClampingScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                    itemCount: data.entries.length,
+                    itemBuilder: (_, index) => _entryRow(
+                      data.entries[index],
+                      data,
+                      minHeight: rowHeight,
+                    ),
+                  );
+                },
               ),
       ),
     ],
@@ -530,7 +541,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     },
   );
 
-  Widget _entryRow(Entry e, LedgerSnapshot data) {
+  LedgerSnapshot? _tagSnapshot;
+  Map<String, String> _tagLabels = {};
+  Map<String, String> _transactionTags(LedgerSnapshot data) {
+    if (identical(data, _tagSnapshot)) return _tagLabels;
+    final names = {
+      for (final category in data.categories) category.id: category.name,
+    };
+    final labels = <String, Set<String>>{};
+    for (final item in data.items) {
+      final name = names[item.categoryId];
+      if (name != null) (labels[item.entryId] ??= <String>{}).add(name);
+    }
+    _tagSnapshot = data;
+    return _tagLabels = {
+      for (final entry in labels.entries) entry.key: entry.value.join(', '),
+    };
+  }
+
+  Widget _entryRow(Entry e, LedgerSnapshot data, {double minHeight = 56}) {
     final wallet =
         data.wallets.where((w) => w.id == e.walletId).firstOrNull?.name ??
         'Archived wallet';
@@ -538,10 +567,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         .where((w) => w.id == e.destinationId)
         .firstOrNull
         ?.name;
+    final tags = _transactionTags(data)[e.id];
     return TransactionRow(
       key: ValueKey(e.id),
       entry: e,
       wallet: destination == null ? wallet : '$wallet → $destination',
+      tag: tags,
+      minHeight: minHeight,
       onEdit: () => showEntryEditor(context, data, entry: e),
       onDetails: () => _entryDetails(e, data),
       onDelete: () async {

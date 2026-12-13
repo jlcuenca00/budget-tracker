@@ -23,6 +23,7 @@ void main() {
             body: TransactionRow(
               entry: entry,
               wallet: 'Cash',
+              tag: 'Transport',
               onEdit: () => edits++,
               onDetails: () {},
               onDelete: () async {
@@ -44,6 +45,18 @@ void main() {
               .right,
         ),
       );
+      final details = tester.getRect(
+        find.byKey(const ValueKey('transaction-details-a')),
+      );
+      expect(
+        details.left,
+        greaterThan(
+          tester
+              .getRect(find.byKey(const ValueKey('transaction-amount-a')))
+              .right,
+        ),
+      );
+      expect(find.text('Cash · Transport · Parking'), findsOneWidget);
       final row = find.byType(Dismissible);
       await tester.tap(row);
       await tester.pumpAndSettle();
@@ -63,6 +76,65 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Delete'));
       await tester.pumpAndSettle();
       expect(deletes, 1);
+      expect(tester.takeException(), isNull);
+    },
+  );
+  testWidgets(
+    'eleven compact ordinary rows fit and generic titles stay hidden',
+    (tester) async {
+      tester.view.physicalSize = const Size(393, 850);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              height: 660,
+              child: ListView.builder(
+                key: const ValueKey('density-list'),
+                reverse: true,
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                itemCount: 20,
+                itemBuilder: (_, i) => TransactionRow(
+                  key: ValueKey('density-$i'),
+                  entry: Entry(
+                    id: '$i',
+                    kind: 'expense',
+                    walletId: 'cash',
+                    amount: 500,
+                    title: 'Expense',
+                    occurredAt: DateTime(
+                      2026,
+                      12,
+                      13,
+                      8,
+                      30,
+                    ).millisecondsSinceEpoch,
+                    createdAt: i,
+                  ),
+                  wallet: 'Cash',
+                  tag: 'Transport',
+                  minHeight: (660 - 8) / 11,
+                  onEdit: () {},
+                  onDetails: () {},
+                  onDelete: () async {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final viewport = tester.getRect(
+        find.byKey(const ValueKey('density-list')),
+      );
+      for (var i = 0; i < 11; i++) {
+        final rect = tester.getRect(find.byKey(ValueKey('density-$i')));
+        expect(rect.top, greaterThanOrEqualTo(viewport.top - 0.01));
+        expect(rect.bottom, lessThanOrEqualTo(viewport.bottom + 0.01));
+        expect(rect.height, greaterThanOrEqualTo(48));
+      }
+      expect(find.text('Expense'), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
