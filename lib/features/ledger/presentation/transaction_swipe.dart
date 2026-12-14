@@ -288,7 +288,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                   resizeDuration: null,
                   movementDuration: AppMotion.duration(
                     context,
-                    AppMotion.change,
+                    const Duration(milliseconds: 240),
                   ),
                   dismissThresholds: const {
                     DismissDirection.startToEnd: 0.28,

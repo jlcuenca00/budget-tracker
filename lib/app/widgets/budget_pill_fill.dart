@@ -121,6 +121,7 @@ class _BudgetPillFillState extends State<BudgetPillFill>
             marker: () => _marker,
             phase: () => _wave.value,
             quiet: _quiet,
+            density: MediaQuery.devicePixelRatioOf(context),
             color: Theme.of(context).colorScheme.primary,
           ),
           child: const SizedBox.expand(),
@@ -138,14 +139,43 @@ class _FillPainter extends CustomPainter {
     required this.marker,
     required this.phase,
     required this.quiet,
+    required this.density,
     required this.color,
   }) : super(repaint: repaint);
   final double Function() saved, preview, marker, phase;
   final bool quiet;
+  final double density;
   final Color color;
   final _path = Path();
-  late final _fill = Paint()..color = color.withValues(alpha: .10);
+  Path? _dashes;
+  double? _dashHeight;
+
+  Path _markerPath(double height) {
+    if (_dashes != null && _dashHeight == height) return _dashes!;
+    // Build once per painter/height; controller ticks only translate the path.
+    final wave = Path()..moveTo(0, -37.5);
+    for (var i = 0; i < (height / 15).ceil() + 5; i++) {
+      final y = -37.5 + i * 15;
+      wave.quadraticBezierTo(i.isEven ? 4 : -4, y + 7.5, 0, y + 15);
+    }
+    final dashed = Path();
+    // Source uses 15px dashes/gaps; convert physical pixels to logical units.
+    final dash = 15 / density;
+    for (final metric in wave.computeMetrics()) {
+      for (var start = 0.0; start < metric.length; start += dash * 2) {
+        dashed.addPath(
+          metric.extractPath(start, math.min(start + dash, metric.length)),
+          Offset.zero,
+        );
+      }
+    }
+    _dashHeight = height;
+    return _dashes = dashed;
+  }
+
+  late final _fill = Paint()..color = color.withValues(alpha: .075);
   late final _mark = Paint()
+    ..style = PaintingStyle.stroke
     ..isAntiAlias = true
     ..strokeWidth = 1.5
     ..strokeCap = StrokeCap.round;
@@ -157,37 +187,34 @@ class _FillPainter extends CustomPainter {
       final amplitude = quiet
           ? 0.0
           : 2.0 * math.min(fraction * 25, 1) * math.min((1 - fraction) * 25, 1);
-      double x(double y) =>
-          edge +
-          math.sin(y / 36 * math.pi * 2 - phase() * math.pi * 2) * amplitude;
+      final center = edge - amplitude;
+      final shift = quiet ? 0.0 : phase() * 30;
       _path.reset();
-      _path.moveTo(0, 0);
-      _path.lineTo(x(0), 0);
-      for (var y = 4.0; y < size.height; y += 4) {
-        _path.lineTo(x(y), y);
+      _path.moveTo(0, -40);
+      var y = -37.5 + shift;
+      _path.lineTo(center, y);
+      for (var i = 0; y < size.height; i++, y += 15) {
+        _path.quadraticBezierTo(
+          center + (i.isEven ? 2 : -2) * amplitude,
+          y + 7.5,
+          center,
+          y + 15,
+        );
       }
-      _path.lineTo(x(size.height), size.height);
       _path.lineTo(0, size.height);
       _path.close();
       canvas.drawPath(_path, _fill);
     }
     if (marker() > 0) {
-      _mark.color = color.withValues(alpha: .24 * marker().clamp(0.0, 1.0));
+      _mark.color = color.withValues(alpha: .18 * marker().clamp(0.0, 1.0));
       final x = (size.width * saved())
           .clamp(1.0, math.max(1.0, size.width - 1))
           .toDouble();
-      const spacing = 18.0;
-      // Translate a complete / \ pair together. Individual strokes do not sway.
-      final shift = quiet ? 0.0 : phase() * spacing * 2;
-      for (var i = -2; i * spacing + shift < size.height + spacing; i++) {
-        final y = i * spacing + shift;
-        final slope = i.isEven ? 2.0 : -2.0;
-        canvas.drawLine(
-          Offset(x - slope, y - 2.5),
-          Offset(x + slope, y + 2.5),
-          _mark,
-        );
-      }
+      canvas.save();
+      canvas.clipRect(Offset.zero & size);
+      canvas.translate(x - (quiet ? 0 : 2), quiet ? 0 : phase() * 30);
+      canvas.drawPath(_markerPath(size.height), _mark);
+      canvas.restore();
     }
   }
 
@@ -195,6 +222,7 @@ class _FillPainter extends CustomPainter {
   bool shouldRepaint(_FillPainter old) =>
       old.color != color ||
       old.quiet != quiet ||
+      old.density != density ||
       old.preview != preview ||
       old.saved != saved ||
       old.marker != marker;
