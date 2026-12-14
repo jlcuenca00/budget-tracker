@@ -1,3 +1,5 @@
+import '../../features/onboarding/onboarding.dart';
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -255,46 +257,50 @@ class _PullDownSurfaceState extends State<PullDownSurface> {
                         onDecrease: widget.enabled
                             ? () => widget.onSettle(false)
                             : null,
-                        child: GestureDetector(
-                          key: const ValueKey('history-handle'),
-                          behavior: HitTestBehavior.opaque,
-                          onVerticalDragStart: widget.enabled
-                              ? (_) => widget.controller.stop()
-                              : null,
-                          onVerticalDragUpdate: widget.enabled
-                              ? (detail) {
-                                  widget.controller.value =
-                                      (widget.controller.value +
-                                              detail.delta.dy / travel)
-                                          .clamp(0.0, 1.0);
-                                }
-                              : null,
-                          onVerticalDragCancel: widget.enabled
-                              ? () => widget.onSettle(widget.expanded)
-                              : null,
-                          onVerticalDragEnd: widget.enabled
-                              ? (detail) {
-                                  final velocity = detail.primaryVelocity ?? 0;
-                                  widget.onSettle(
-                                    velocity > 200 ||
-                                        (velocity >= -200 &&
-                                            widget.controller.value > 0.5),
-                                  );
-                                }
-                              : null,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Center(
-                              child: Container(
-                                key: const ValueKey('history-handle-line'),
-                                width: 36,
-                                height: 5,
-                                decoration: BoxDecoration(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant
-                                      .withValues(alpha: 0.5),
-                                  borderRadius: BorderRadius.circular(8),
+                        child: WalkthroughTarget(
+                          id: 'history',
+                          child: GestureDetector(
+                            key: const ValueKey('history-handle'),
+                            behavior: HitTestBehavior.opaque,
+                            onVerticalDragStart: widget.enabled
+                                ? (_) => widget.controller.stop()
+                                : null,
+                            onVerticalDragUpdate: widget.enabled
+                                ? (detail) {
+                                    widget.controller.value =
+                                        (widget.controller.value +
+                                                detail.delta.dy / travel)
+                                            .clamp(0.0, 1.0);
+                                  }
+                                : null,
+                            onVerticalDragCancel: widget.enabled
+                                ? () => widget.onSettle(widget.expanded)
+                                : null,
+                            onVerticalDragEnd: widget.enabled
+                                ? (detail) {
+                                    final velocity =
+                                        detail.primaryVelocity ?? 0;
+                                    widget.onSettle(
+                                      velocity > 200 ||
+                                          (velocity >= -200 &&
+                                              widget.controller.value > 0.5),
+                                    );
+                                  }
+                                : null,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Center(
+                                child: Container(
+                                  key: const ValueKey('history-handle-line'),
+                                  width: 36,
+                                  height: 5,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant
+                                        .withValues(alpha: 0.5),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
                                 ),
                               ),
                             ),

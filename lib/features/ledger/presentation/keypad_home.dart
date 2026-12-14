@@ -1,3 +1,4 @@
+import '../../onboarding/onboarding.dart';
 import '../../../core/budget_fill.dart';
 import '../domain/budget.dart';
 import 'budget_panel.dart';
@@ -1046,42 +1047,48 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         final height = scroll
             ? math.max(constraints.maxHeight, 740 * scale)
             : constraints.maxHeight;
-        final walletControl = SizedBox.square(
-          key: _walletAnchor,
-          dimension: 64 * math.min(scale, 1.8),
-          child: IconButton.filled(
-            key: const ValueKey('wallet-selector'),
-            tooltip: _kind == EntryKind.transfer
-                ? 'From wallet: $walletName'
-                : 'Choose wallet: $walletName',
-            style: IconButton.styleFrom(
-              backgroundColor: accent,
-              foregroundColor: scheme.onSurface,
-              shape: const CircleBorder(),
-            ),
-            onPressed: _pickWallet,
-            icon: const Icon(
-              Icons.account_balance_wallet_outlined,
-              size: 25,
-              key: ValueKey('current-wallet'),
+        final walletControl = WalkthroughTarget(
+          id: 'wallet',
+          child: SizedBox.square(
+            key: _walletAnchor,
+            dimension: 64 * math.min(scale, 1.8),
+            child: IconButton.filled(
+              key: const ValueKey('wallet-selector'),
+              tooltip: _kind == EntryKind.transfer
+                  ? 'From wallet: $walletName'
+                  : 'Choose wallet: $walletName',
+              style: IconButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: scheme.onSurface,
+                shape: const CircleBorder(),
+              ),
+              onPressed: _pickWallet,
+              icon: const Icon(
+                Icons.account_balance_wallet_outlined,
+                size: 25,
+                key: ValueKey('current-wallet'),
+              ),
             ),
           ),
         );
-        final tagControl = SizedBox.square(
-          key: _tagAnchor,
-          dimension: 64 * math.min(scale, 1.8),
-          child: IconButton.filled(
-            key: const ValueKey('entry-category'),
-            tooltip: categoryName == null
-                ? 'Category'
-                : 'Category: $categoryName',
-            style: IconButton.styleFrom(
-              backgroundColor: accent,
-              foregroundColor: scheme.onSurface,
-              shape: const CircleBorder(),
+        final tagControl = WalkthroughTarget(
+          id: 'category',
+          child: SizedBox.square(
+            key: _tagAnchor,
+            dimension: 64 * math.min(scale, 1.8),
+            child: IconButton.filled(
+              key: const ValueKey('entry-category'),
+              tooltip: categoryName == null
+                  ? 'Category'
+                  : 'Category: $categoryName',
+              style: IconButton.styleFrom(
+                backgroundColor: accent,
+                foregroundColor: scheme.onSurface,
+                shape: const CircleBorder(),
+              ),
+              onPressed: _pickDetails,
+              icon: const Icon(Icons.sell_outlined, size: 25),
             ),
-            onPressed: _pickDetails,
-            icon: const Icon(Icons.sell_outlined, size: 25),
           ),
         );
         final content = SizedBox(
@@ -1159,57 +1166,65 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                   child: Row(
                                     children: [
                                       Expanded(
-                                        child: ModeSummary(
-                                          editing: _editing != null,
-                                          onTap: busy
-                                              ? null
-                                              : _editing != null
-                                              ? _cancelEditing
-                                              : _openFinance,
-                                          income: _kind != EntryKind.expense,
-                                          amount: projectedAmount,
-                                          labelOverride: budgetPreview?.label,
-                                          budgetFill: expenseBudget == null
-                                              ? null
-                                              : BudgetFillValues.forAmounts(
-                                                  allowance:
-                                                      expenseBudget.allowance,
-                                                  remaining: expenseBudget
-                                                      .todayRemaining,
-                                                  draft: _committedInput == null
-                                                      ? (_input.minor ?? 0)
-                                                      : 0,
-                                                ),
-                                          color: summaryColor,
-                                          height: 68 * math.min(scale, 1.8),
+                                        child: WalkthroughTarget(
+                                          id: 'summary',
+                                          child: ModeSummary(
+                                            editing: _editing != null,
+                                            onTap: busy
+                                                ? null
+                                                : _editing != null
+                                                ? _cancelEditing
+                                                : _openFinance,
+                                            income: _kind != EntryKind.expense,
+                                            amount: projectedAmount,
+                                            labelOverride: budgetPreview?.label,
+                                            budgetFill: expenseBudget == null
+                                                ? null
+                                                : BudgetFillValues.forAmounts(
+                                                    allowance:
+                                                        expenseBudget.allowance,
+                                                    remaining: expenseBudget
+                                                        .todayRemaining,
+                                                    draft:
+                                                        _committedInput == null
+                                                        ? (_input.minor ?? 0)
+                                                        : 0,
+                                                  ),
+                                            color: summaryColor,
+                                            height: 68 * math.min(scale, 1.8),
+                                          ),
                                         ),
                                       ),
                                       const SizedBox(width: 8),
-                                      SizedBox.square(
-                                        key: _typeAnchor,
-                                        dimension: 64 * math.min(scale, 1.8),
-                                        child: TooltipTheme(
-                                          data: TooltipTheme.of(context)
-                                              .copyWith(
-                                                triggerMode:
-                                                    TooltipTriggerMode.manual,
+                                      WalkthroughTarget(
+                                        id: 'type',
+                                        child: SizedBox.square(
+                                          key: _typeAnchor,
+                                          dimension: 64 * math.min(scale, 1.8),
+                                          child: TooltipTheme(
+                                            data: TooltipTheme.of(context)
+                                                .copyWith(
+                                                  triggerMode:
+                                                      TooltipTriggerMode.manual,
+                                                ),
+                                            child: IconButton.filled(
+                                              key: const ValueKey(
+                                                'keypad-edit-type',
                                               ),
-                                          child: IconButton.filled(
-                                            key: const ValueKey(
-                                              'keypad-edit-type',
-                                            ),
-                                            tooltip:
-                                                'Type: ${_kind.name[0].toUpperCase()}${_kind.name.substring(1)}',
-                                            style: IconButton.styleFrom(
-                                              backgroundColor: accent,
-                                              foregroundColor: scheme.onSurface,
-                                              shape: const CircleBorder(),
-                                            ),
-                                            onPressed: _toggleType,
-                                            onLongPress: _startTransfer,
-                                            icon: TransactionTypeSymbol(
-                                              kind: _kind,
-                                              color: scheme.onSurface,
+                                              tooltip:
+                                                  'Type: ${_kind.name[0].toUpperCase()}${_kind.name.substring(1)}',
+                                              style: IconButton.styleFrom(
+                                                backgroundColor: accent,
+                                                foregroundColor:
+                                                    scheme.onSurface,
+                                                shape: const CircleBorder(),
+                                              ),
+                                              onPressed: _toggleType,
+                                              onLongPress: _startTransfer,
+                                              icon: TransactionTypeSymbol(
+                                                kind: _kind,
+                                                color: scheme.onSurface,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -1364,18 +1379,21 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                   alignment: Alignment.centerRight,
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
-                                    child: AmountEditor(
-                                      showSign: _kind != EntryKind.transfer,
-                                      input: _input,
-                                      empty: emptyAmount,
-                                      income: income,
-                                      active:
-                                          !busy &&
-                                          !_historyOpen &&
-                                          !_detailsOpen &&
-                                          !_walletOpen &&
-                                          !_typeOpen &&
-                                          !_financeOpen,
+                                    child: WalkthroughTarget(
+                                      id: 'amount',
+                                      child: AmountEditor(
+                                        showSign: _kind != EntryKind.transfer,
+                                        input: _input,
+                                        empty: emptyAmount,
+                                        income: income,
+                                        active:
+                                            !busy &&
+                                            !_historyOpen &&
+                                            !_detailsOpen &&
+                                            !_walletOpen &&
+                                            !_typeOpen &&
+                                            !_financeOpen,
+                                      ),
                                     ),
                                   ),
                                 ),

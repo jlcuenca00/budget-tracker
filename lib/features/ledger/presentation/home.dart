@@ -1,3 +1,4 @@
+import '../../onboarding/onboarding.dart';
 import '../../../app/currency_scope.dart';
 
 import 'dart:developer' as developer;
@@ -392,50 +393,53 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _settingsButton(LedgerSnapshot data) => Builder(
-    builder: (context) => IconButton(
-      tooltip: 'Settings',
-      key: const ValueKey('open-settings'),
-      style: IconButton.styleFrom(
-        foregroundColor: Theme.of(context).colorScheme.onSurface,
-        fixedSize: const Size.square(56),
-      ),
-      icon: const Icon(Icons.settings_rounded, size: 25),
-      onPressed: () => showTopPanel(
-        context,
-        name: 'settings',
-        builder: (sheetContext, controller) => ListView(
-          key: const ValueKey('settings-sheet'),
-          controller: controller,
-          padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Settings',
-                    style: Theme.of(sheetContext).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w800),
+    builder: (context) => WalkthroughTarget(
+      id: 'settings',
+      child: IconButton(
+        tooltip: 'Settings',
+        key: const ValueKey('open-settings'),
+        style: IconButton.styleFrom(
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          fixedSize: const Size.square(56),
+        ),
+        icon: const Icon(Icons.settings_rounded, size: 25),
+        onPressed: () => showTopPanel(
+          context,
+          name: 'settings',
+          builder: (sheetContext, controller) => ListView(
+            key: const ValueKey('settings-sheet'),
+            controller: controller,
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Settings',
+                      style: Theme.of(sheetContext).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
                   ),
-                ),
-                IconButton.filledTonal(
-                  tooltip: 'Close settings',
-                  onPressed: () => Navigator.pop(sheetContext),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            SettingsPanel(
-              onPresets: () => showPresetManager(
-                sheetContext,
-                ref.read(ledgerProvider).asData?.value ?? data,
+                  IconButton.filledTonal(
+                    tooltip: 'Close settings',
+                    onPressed: () => Navigator.pop(sheetContext),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
               ),
-              onHistory: () {
-                Navigator.pop(sheetContext);
-                _goToPage(1);
-              },
-            ),
-          ],
+              const SizedBox(height: 24),
+              SettingsPanel(
+                onPresets: () => showPresetManager(
+                  sheetContext,
+                  ref.read(ledgerProvider).asData?.value ?? data,
+                ),
+                onHistory: () {
+                  Navigator.pop(sheetContext);
+                  _goToPage(1);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     ),

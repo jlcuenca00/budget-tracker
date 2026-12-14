@@ -8,6 +8,44 @@ import 'package:money_tracker/features/ledger/presentation/transaction_row.dart'
 import 'package:money_tracker/features/ledger/presentation/transaction_swipe.dart';
 
 void main() {
+  testWidgets('committed delete never reverses while snapshot catches up', (
+    tester,
+  ) async {
+    var writes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TransactionSwipe(
+            id: 'committed',
+            onEdit: () {},
+            onDetails: () {},
+            onDelete: () async {
+              writes++;
+              return true;
+            },
+            child: const SizedBox(
+              key: ValueKey('committed-content'),
+              height: 64,
+              width: double.infinity,
+              child: Text('record'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.drag(find.byType(Dismissible), const Offset(-400, 0));
+    await tester.pumpAndSettle();
+    expect(writes, 1);
+    for (final ms in [16, 100, 250]) {
+      await tester.pump(Duration(milliseconds: ms));
+      expect(
+        tester.getRect(find.byKey(const ValueKey('committed-content'))).right,
+        lessThanOrEqualTo(.01),
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('failed accepted delete restores row without a second write', (
     tester,
   ) async {

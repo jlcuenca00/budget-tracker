@@ -76,7 +76,9 @@ class _MoneyTrackerAppState extends ConsumerState<MoneyTrackerApp>
                   : Brightness.dark,
               statusBarBrightness: dark ? Brightness.dark : Brightness.light,
             ),
-            child: child ?? const SizedBox.shrink(),
+            child: widget.showOnboarding
+                ? WalkthroughHost(child: child ?? const SizedBox.shrink())
+                : child ?? const SizedBox.shrink(),
           ),
         );
       },
@@ -99,9 +101,7 @@ class _MoneyTrackerAppState extends ConsumerState<MoneyTrackerApp>
         PreferredTheme.light => ThemeMode.light,
         PreferredTheme.dark => ThemeMode.dark,
       },
-      home: widget.showOnboarding
-          ? OnboardingGate(child: HomeScreen())
-          : HomeScreen(),
+      home: HomeScreen(),
     );
   }
 }

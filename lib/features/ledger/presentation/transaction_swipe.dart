@@ -62,6 +62,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
   bool _busy = false, _deleted = false;
   int _gestureEpoch = 0;
   void _cancelPointer() {
+    if (_busy || _deleted) return;
     // This SDK's Dismissible wires drag-end but no drag-cancel callback.
     // A cancelled pointer must never leave a translated/armed financial row.
     _reveal.stop();
@@ -239,7 +240,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                     if (direction == DismissDirection.startToEnd) {
                       widget.onEdit();
                     } else {
-                      await _delete();
+                      return await _delete();
                     }
                     return false;
                   },
