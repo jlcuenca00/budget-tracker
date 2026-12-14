@@ -11,6 +11,7 @@ class AppPreferences {
     this.haptics = true,
     this.walletId,
     this.navigationHintDismissed = false,
+    this.onboardingCompleted = false,
   });
   final PreferredTheme theme;
   final String currency;
@@ -18,6 +19,7 @@ class AppPreferences {
   final bool haptics;
   final String? walletId;
   final bool navigationHintDismissed;
+  final bool onboardingCompleted;
 }
 
 class PreferencesRepository {
@@ -38,6 +40,7 @@ class PreferencesRepository {
       haptics: values['haptics'] != 'false',
       walletId: values['wallet'],
       navigationHintDismissed: values['navigation_hint_dismissed'] == 'true',
+      onboardingCompleted: values['onboarding_version'] == '1',
     );
   });
   Future<void> _set(String key, String value) => db
@@ -56,5 +59,6 @@ class PreferencesRepository {
   Future<void> setHaptics(bool value) => _set('haptics', '$value');
   Future<void> dismissNavigationHint() =>
       _set('navigation_hint_dismissed', 'true');
+  Future<void> completeOnboarding() => _set('onboarding_version', '1');
   Future<void> setWallet(String id) => _set('wallet', id);
 }

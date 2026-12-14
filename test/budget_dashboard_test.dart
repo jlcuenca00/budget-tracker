@@ -48,7 +48,7 @@ void main() {
             ),
           ),
         ],
-        child: const MoneyTrackerApp(),
+        child: const MoneyTrackerApp(showOnboarding: false),
       ),
     );
     clock.add(now);

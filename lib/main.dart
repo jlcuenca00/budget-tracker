@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/theme.dart';
+import 'features/onboarding/onboarding.dart';
 import 'app/currency_scope.dart';
 import 'core/currencies.dart';
 import 'app/motion.dart';
@@ -23,7 +24,10 @@ Future<void> main() async {
 }
 
 class MoneyTrackerApp extends ConsumerStatefulWidget {
-  const MoneyTrackerApp({super.key});
+  const MoneyTrackerApp({super.key, this.showOnboarding = true});
+
+  /// Allows existing screen fixtures to bypass the separate first-launch flow.
+  final bool showOnboarding;
   @override
   ConsumerState<MoneyTrackerApp> createState() => _MoneyTrackerAppState();
 }
@@ -95,7 +99,9 @@ class _MoneyTrackerAppState extends ConsumerState<MoneyTrackerApp>
         PreferredTheme.light => ThemeMode.light,
         PreferredTheme.dark => ThemeMode.dark,
       },
-      home: HomeScreen(),
+      home: widget.showOnboarding
+          ? OnboardingGate(child: HomeScreen())
+          : HomeScreen(),
     );
   }
 }

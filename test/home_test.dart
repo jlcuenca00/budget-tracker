@@ -49,7 +49,7 @@ void main() {
               ),
               ledgerProvider.overrideWith((ref) => Stream.value(snapshot)),
             ],
-            child: const MoneyTrackerApp(),
+            child: const MoneyTrackerApp(showOnboarding: false),
           ),
         );
         await tester.pumpAndSettle();
@@ -102,7 +102,7 @@ void main() {
             ),
             ledgerProvider.overrideWith((ref) => Stream.value(snapshot)),
           ],
-          child: const MoneyTrackerApp(),
+          child: const MoneyTrackerApp(showOnboarding: false),
         ),
       );
       await tester.pumpAndSettle();

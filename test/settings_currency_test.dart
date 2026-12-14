@@ -42,7 +42,7 @@ void main() {
           databaseProvider.overrideWithValue(db),
           ledgerProvider.overrideWith((_) => Stream.value(initial!)),
         ],
-        child: const MoneyTrackerApp(),
+        child: const MoneyTrackerApp(showOnboarding: false),
       );
       await tester.pumpWidget(app('first'));
       await tester.runAsync(() => db.select(db.appSettings).get());

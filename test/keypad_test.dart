@@ -43,7 +43,7 @@ void main() {
               ),
             ),
           ],
-          child: const MoneyTrackerApp(),
+          child: const MoneyTrackerApp(showOnboarding: false),
         ),
       );
       await tester.pumpAndSettle();
@@ -225,7 +225,7 @@ void main() {
             ),
           ),
         ],
-        child: const MoneyTrackerApp(),
+        child: const MoneyTrackerApp(showOnboarding: false),
       ),
     );
     await tester.pumpAndSettle();

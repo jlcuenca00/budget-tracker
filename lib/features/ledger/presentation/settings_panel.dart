@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../data/preferences_repository.dart';
 import 'list_manager.dart';
+import '../../onboarding/onboarding.dart';
 
 class SettingsPanel extends ConsumerWidget {
   const SettingsPanel({super.key, this.onPresets, this.onHistory});
@@ -202,6 +203,13 @@ class SettingsPanel extends ConsumerWidget {
             _row(Icons.bolt_rounded, 'Expense shortcuts', onTap: onPresets),
           if (onHistory != null)
             _row(Icons.search_rounded, 'Search transactions', onTap: onHistory),
+        ]),
+        _section(context, 'Help', [
+          _row(
+            Icons.touch_app_outlined,
+            'Replay walkthrough',
+            onTap: () => showOnboarding(context),
+          ),
         ]),
         if (state.hasError)
           TextButton.icon(

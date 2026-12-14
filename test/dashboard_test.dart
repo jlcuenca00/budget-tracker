@@ -101,7 +101,7 @@ void main() {
             ),
             child: child!,
           ),
-          home: const MoneyTrackerApp(),
+          home: const MoneyTrackerApp(showOnboarding: false),
         ),
       ),
     );

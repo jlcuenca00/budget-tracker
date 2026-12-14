@@ -40,7 +40,7 @@ void main() {
               ),
             ),
           ],
-          child: const MoneyTrackerApp(),
+          child: const MoneyTrackerApp(showOnboarding: false),
         ),
       );
       await tester.runAsync(() => ledger.watch().first);
@@ -136,7 +136,7 @@ void main() {
             ),
             ledgerProvider.overrideWith((ref) => Stream.value(snapshot!)),
           ],
-          child: const MoneyTrackerApp(),
+          child: const MoneyTrackerApp(showOnboarding: false),
         ),
       );
       await tester.pumpAndSettle();

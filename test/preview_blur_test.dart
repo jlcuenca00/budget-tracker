@@ -30,9 +30,9 @@ void main() {
           .whereType<double>();
       expect(rollingInk.any((alpha) => alpha > 0 && alpha < 1), isTrue);
       await tester.pump(const Duration(milliseconds: 90));
-      // At 180ms the source-matched 200ms slide/fade is still active.
+      // At 180ms the 230ms slide/fade is still active.
       expect(find.byType(ImageFiltered), findsWidgets);
-      await tester.pump(const Duration(milliseconds: 30));
+      await tester.pump(const Duration(milliseconds: 60));
       expect(find.byType(ImageFiltered), findsNothing);
       await show(300, blur: false);
       await tester.pump(const Duration(milliseconds: 90));
