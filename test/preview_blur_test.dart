@@ -32,7 +32,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 120));
       // At 210ms this is still rolling; the former 200ms animation was done.
       expect(find.byType(ImageFiltered), findsWidgets);
-      await tester.pump(const Duration(milliseconds: 60));
+      await tester.pump(const Duration(milliseconds: 40));
       expect(find.byType(ImageFiltered), findsNothing);
       await show(300, blur: false);
       await tester.pump(const Duration(milliseconds: 90));

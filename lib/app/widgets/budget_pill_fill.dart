@@ -34,13 +34,14 @@ class _BudgetPillFillState extends State<BudgetPillFill>
   late double _markerFrom = widget.values.hasDraft ? 1 : 0,
       _markerTo = _markerFrom;
   bool _quiet = false;
+  final _geometry = _MarkerGeometry();
   double get _savedValue =>
       _savedFrom +
-      (_savedTo - _savedFrom) * Curves.easeInOutCubic.transform(_saved.value);
+      (_savedTo - _savedFrom) * Curves.easeOutCubic.transform(_saved.value);
   double get _previewValue =>
       _previewFrom +
       (_previewTo - _previewFrom) *
-          Curves.easeInOutCubic.transform(_preview.value);
+          Curves.easeOutCubic.transform(_preview.value);
   double get _marker =>
       _markerFrom + (_markerTo - _markerFrom) * _preview.value;
 
@@ -84,18 +85,26 @@ class _BudgetPillFillState extends State<BudgetPillFill>
     if (oldWidget.values.saved == widget.values.saved &&
         oldWidget.values.preview == widget.values.preview)
       return;
-    _savedFrom = _savedValue;
-    _previewFrom = _previewValue;
-    _markerFrom = _marker;
-    _savedTo = widget.values.saved;
-    _previewTo = widget.values.preview;
-    _markerTo = widget.values.hasDraft ? 1 : 0;
-    if (_quiet) {
-      _saved.value = 1;
-      _preview.value = 1;
-    } else {
-      _saved.forward(from: 0);
-      _preview.forward(from: 0);
+    final savedChanged = _savedTo != widget.values.saved;
+    final previewChanged =
+        _previewTo != widget.values.preview ||
+        _markerTo != (widget.values.hasDraft ? 1 : 0);
+    final savedNow = _savedValue;
+    final previewNow = _previewValue;
+    final markerNow = _marker;
+    if (savedChanged) {
+      _savedFrom = savedNow;
+      _savedTo = widget.values.saved;
+      _saved.value = _quiet ? 1 : 0;
+      if (!_quiet) _saved.forward();
+    }
+    if (previewChanged) {
+      _previewFrom = previewNow;
+      _markerFrom = markerNow;
+      _previewTo = widget.values.preview;
+      _markerTo = widget.values.hasDraft ? 1 : 0;
+      _preview.value = _quiet ? 1 : 0;
+      if (!_quiet) _preview.forward();
     }
     _syncWave();
   }
@@ -122,6 +131,7 @@ class _BudgetPillFillState extends State<BudgetPillFill>
             phase: () => _wave.value,
             quiet: _quiet,
             density: MediaQuery.devicePixelRatioOf(context),
+            geometry: _geometry,
             color: Theme.of(context).colorScheme.primary,
           ),
           child: const SizedBox.expand(),
@@ -140,40 +150,16 @@ class _FillPainter extends CustomPainter {
     required this.phase,
     required this.quiet,
     required this.density,
+    required this.geometry,
     required this.color,
   }) : super(repaint: repaint);
   final double Function() saved, preview, marker, phase;
   final bool quiet;
   final double density;
+  final _MarkerGeometry geometry;
   final Color color;
   final _path = Path();
-  Path? _dashes;
-  double? _dashHeight;
-
-  Path _markerPath(double height) {
-    if (_dashes != null && _dashHeight == height) return _dashes!;
-    // Build once per painter/height; controller ticks only translate the path.
-    final wave = Path()..moveTo(0, -37.5);
-    for (var i = 0; i < (height / 15).ceil() + 5; i++) {
-      final y = -37.5 + i * 15;
-      wave.quadraticBezierTo(i.isEven ? 4 : -4, y + 7.5, 0, y + 15);
-    }
-    final dashed = Path();
-    // Source uses 15px dashes/gaps; convert physical pixels to logical units.
-    final dash = 15 / density;
-    for (final metric in wave.computeMetrics()) {
-      for (var start = 0.0; start < metric.length; start += dash * 2) {
-        dashed.addPath(
-          metric.extractPath(start, math.min(start + dash, metric.length)),
-          Offset.zero,
-        );
-      }
-    }
-    _dashHeight = height;
-    return _dashes = dashed;
-  }
-
-  late final _fill = Paint()..color = color.withValues(alpha: .075);
+  late final _fill = Paint()..color = color.withValues(alpha: .055);
   late final _mark = Paint()
     ..style = PaintingStyle.stroke
     ..isAntiAlias = true
@@ -206,14 +192,14 @@ class _FillPainter extends CustomPainter {
       canvas.drawPath(_path, _fill);
     }
     if (marker() > 0) {
-      _mark.color = color.withValues(alpha: .18 * marker().clamp(0.0, 1.0));
+      _mark.color = color.withValues(alpha: .13 * marker().clamp(0.0, 1.0));
       final x = (size.width * saved())
           .clamp(1.0, math.max(1.0, size.width - 1))
           .toDouble();
       canvas.save();
       canvas.clipRect(Offset.zero & size);
       canvas.translate(x - (quiet ? 0 : 2), quiet ? 0 : phase() * 30);
-      canvas.drawPath(_markerPath(size.height), _mark);
+      canvas.drawPath(geometry.path(size.height, density), _mark);
       canvas.restore();
     }
   }
@@ -226,4 +212,40 @@ class _FillPainter extends CustomPainter {
       old.preview != preview ||
       old.saved != saved ||
       old.marker != marker;
+}
+
+/// Retained by State, so typed-value rebuilds do not discard tessellation.
+class _MarkerGeometry {
+  Path? _cached;
+  double? _height, _density;
+  Path path(double height, double density) {
+    if (_cached != null && _height == height && _density == density)
+      return _cached!;
+    // A full wave must contain an integer number of dash/gap pairs.
+    // Otherwise resetting the phase at four seconds jumps the dash pattern.
+    final period = Path()
+      ..moveTo(0, 0)
+      ..quadraticBezierTo(4, 7.5, 0, 15)
+      ..quadraticBezierTo(-4, 22.5, 0, 30);
+    final length = period.computeMetrics().single.length;
+    final pairs = math.max(1, (length / (30 / density)).round());
+    final dash = length / (pairs * 2);
+    final wave = Path()..moveTo(0, -37.5);
+    for (var i = 0; i < (height / 15).ceil() + 5; i++) {
+      final y = -37.5 + i * 15;
+      wave.quadraticBezierTo(i.isEven ? 4 : -4, y + 7.5, 0, y + 15);
+    }
+    final dashed = Path();
+    for (final metric in wave.computeMetrics()) {
+      for (var start = 0.0; start < metric.length; start += dash * 2) {
+        dashed.addPath(
+          metric.extractPath(start, math.min(start + dash, metric.length)),
+          Offset.zero,
+        );
+      }
+    }
+    _height = height;
+    _density = density;
+    return _cached = dashed;
+  }
 }

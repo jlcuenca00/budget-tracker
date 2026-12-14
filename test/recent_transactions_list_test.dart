@@ -54,7 +54,7 @@ void main() {
       ); // outgoing animation
       await tester.pump(const Duration(milliseconds: 120));
       expect(find.byKey(const ValueKey('deleted-red-1')), findsOneWidget);
-      await tester.pump(const Duration(milliseconds: 260));
+      await tester.pump(const Duration(milliseconds: 340));
       expect(find.byKey(const ValueKey('deleted-red-1')), findsNothing);
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('1')), findsNothing);

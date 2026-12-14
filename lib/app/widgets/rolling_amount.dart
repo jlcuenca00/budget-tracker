@@ -25,7 +25,7 @@ class _RollingAmountState extends State<RollingAmount>
     with SingleTickerProviderStateMixin {
   late final _motion = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 260),
+    duration: const Duration(milliseconds: 240),
     value: 1,
   );
   late int _previous = widget.amount;

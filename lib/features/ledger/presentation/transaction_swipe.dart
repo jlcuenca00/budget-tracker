@@ -243,7 +243,11 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                 -(start + (1 - start) * (1 - remaining.value)),
                 0,
               ),
-              child: child,
+              child: ColoredBox(
+                color:
+                    widget.surfaceColor ?? TransactionSwipeSurface.of(context),
+                child: child,
+              ),
             ),
           ),
         ),
@@ -312,17 +316,6 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                         animation: Listenable.merge([_drag, _reveal]),
                         child: RepaintBoundary(child: widget.child),
                         builder: (context, child) {
-                          if (_deleted)
-                            return ColoredBox(
-                              color: Theme.of(context).colorScheme.error,
-                              child: Visibility(
-                                visible: false,
-                                maintainSize: true,
-                                maintainState: true,
-                                maintainAnimation: true,
-                                child: child!,
-                              ),
-                            );
                           final value = _drag.value;
                           final edit = value.$2 == DismissDirection.startToEnd;
                           final offset =
