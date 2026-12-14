@@ -29,10 +29,10 @@ void main() {
           .map((text) => text.style?.color?.a)
           .whereType<double>();
       expect(rollingInk.any((alpha) => alpha > 0 && alpha < 1), isTrue);
-      await tester.pump(const Duration(milliseconds: 120));
-      // At 210ms this is still rolling; the former 200ms animation was done.
+      await tester.pump(const Duration(milliseconds: 90));
+      // At 180ms the source-matched 200ms slide/fade is still active.
       expect(find.byType(ImageFiltered), findsWidgets);
-      await tester.pump(const Duration(milliseconds: 40));
+      await tester.pump(const Duration(milliseconds: 30));
       expect(find.byType(ImageFiltered), findsNothing);
       await show(300, blur: false);
       await tester.pump(const Duration(milliseconds: 90));
