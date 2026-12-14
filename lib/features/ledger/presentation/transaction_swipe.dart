@@ -25,27 +25,6 @@ class TransactionSwipeSurface extends InheritedWidget {
   bool updateShouldNotify(TransactionSwipeSurface old) => color != old.color;
 }
 
-/// Carries only presentation progress across AnimatedList's removal handoff.
-class TransactionExitState {
-  double progress = 0;
-}
-
-class TransactionExitScope extends InheritedWidget {
-  const TransactionExitScope({
-    super.key,
-    required this.state,
-    this.remaining,
-    required super.child,
-  });
-  final TransactionExitState state;
-  final Animation<double>? remaining;
-  static TransactionExitScope? of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<TransactionExitScope>();
-  @override
-  bool updateShouldNotify(TransactionExitScope old) =>
-      state != old.state || remaining != old.remaining;
-}
-
 class TransactionSwipe extends StatefulWidget {
   const TransactionSwipe({
     super.key,
@@ -82,13 +61,9 @@ class _TransactionSwipeState extends State<TransactionSwipe>
   late final _icon = AnimationController.unbounded(vsync: this, value: 1);
   bool _busy = false, _deleted = false;
   int _gestureEpoch = 0;
-  Future<bool>? _pendingDelete;
-  bool _released = false;
-  TransactionExitState? _exitState;
   void _cancelPointer() {
     // This SDK's Dismissible wires drag-end but no drag-cancel callback.
     // A cancelled pointer must never leave a translated/armed financial row.
-    _released = false;
     _reveal.stop();
     _reveal.value = 0;
     _icon.stop();
@@ -140,18 +115,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
 
   void _update(DismissUpdateDetails details) {
     final before = _drag.value;
-    _exitState?.progress = details.direction == DismissDirection.endToStart
-        ? details.progress
-        : 0;
     _drag.value = (details.progress, details.direction, details.reached);
-    // Let Dismissible decide fling/threshold acceptance. Only an advancing
-    // left exit after release can start a write; a reversing/cancelled drag cannot.
-    if (_released &&
-        details.direction == DismissDirection.endToStart &&
-        details.progress > before.$1 &&
-        _pendingDelete == null) {
-      _pendingDelete = _delete();
-    }
     final activated =
         details.reached && (!before.$3 || before.$2 != details.direction);
     if (activated) {
@@ -228,31 +192,6 @@ class _TransactionSwipeState extends State<TransactionSwipe>
 
   @override
   Widget build(BuildContext context) {
-    final exit = TransactionExitScope.of(context);
-    _exitState = exit?.state;
-    if (exit?.remaining case final remaining?) {
-      final start = exit!.state.progress.clamp(0.0, 1.0);
-      return AnimatedBuilder(
-        animation: remaining,
-        child: widget.child,
-        builder: (_, child) => ClipRect(
-          child: ColoredBox(
-            color: Theme.of(context).colorScheme.error,
-            child: FractionalTranslation(
-              translation: Offset(
-                -(start + (1 - start) * (1 - remaining.value)),
-                0,
-              ),
-              child: ColoredBox(
-                color:
-                    widget.surfaceColor ?? TransactionSwipeSurface.of(context),
-                child: child,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
     return Focus(
       onKeyEvent: (_, event) {
         if (_busy || _deleted || event is! KeyDownEvent)
@@ -278,11 +217,6 @@ class _TransactionSwipeState extends State<TransactionSwipe>
           mainAxisSize: MainAxisSize.min,
           children: [
             Listener(
-              onPointerDown: (_) {
-                _released = false;
-                _pendingDelete = null;
-              },
-              onPointerUp: (_) => _released = true,
               onPointerCancel: (_) => _cancelPointer(),
               child: AbsorbPointer(
                 absorbing: _busy || _deleted,
@@ -305,7 +239,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                     if (direction == DismissDirection.startToEnd) {
                       widget.onEdit();
                     } else {
-                      await (_pendingDelete ??= _delete());
+                      await _delete();
                     }
                     return false;
                   },

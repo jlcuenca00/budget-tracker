@@ -1,13 +1,26 @@
 import 'dart:math' as math;
 
-/// Non-bouncy normalized spring response with a gentler 480ms collapse.
-/// AnimatedList supplies a value descending from 1 to 0 during removal.
-const deletedRowCollapse = Duration(milliseconds: 480);
-double deletedRowHeight(double remaining) {
-  final t = remaining.clamp(0.0, 1.0);
-  final elapsed = (1 - t) * .240;
-  double displacement(double seconds) =>
-      (1 + 20 * seconds) * math.exp(-20 * seconds);
-  final tail = displacement(.240);
-  return ((displacement(elapsed) - tail) / (1 - tail)).clamp(0.0, 1.0);
+/// Critically damped unit-mass spring, matching Compose shrinkVertically's
+/// stiffness 400 and no-bounce damping. Input extent is physical pixels.
+double _response(double seconds) =>
+    (1 + 20 * seconds) * math.exp(-20 * seconds);
+Duration deletionDuration(double pixels) {
+  final extent = math.max(1.0, pixels);
+  var ms = 0;
+  while (ms < 2000) {
+    final t = ms / 1000;
+    final displacement = extent * _response(t);
+    final velocity = extent * 400 * t * math.exp(-20 * t);
+    // Compose's IntSize visibility threshold is one physical pixel;
+    // spring velocity threshold is 1000/16 times that distance.
+    if (displacement <= 1 && velocity <= 62.5) break;
+    ms++;
+  }
+  return Duration(milliseconds: ms);
+}
+
+double deletionHeight(double remaining, double pixels, Duration duration) {
+  if (remaining <= 0) return 0;
+  if (remaining >= 1) return 1;
+  return _response((1 - remaining) * duration.inMicroseconds / 1000000);
 }

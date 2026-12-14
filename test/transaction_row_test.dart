@@ -33,47 +33,14 @@ void main() {
     await tester.drag(row, const Offset(-300, 0));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    expect(calls, 1);
+    expect(calls, 0);
     await tester.pump(const Duration(milliseconds: 300));
+    expect(calls, 1);
     result.complete(false);
     await tester.pumpAndSettle();
     expect(calls, 1);
     expect(find.text('retained'), findsOneWidget);
     expect(tester.getTopLeft(find.text('retained')).dx, 0);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('outgoing row keeps moving left during collapse handoff', (
-    tester,
-  ) async {
-    final remaining = AnimationController(vsync: tester, value: 1);
-    addTearDown(remaining.dispose);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: TransactionExitScope(
-            state: TransactionExitState()..progress = .35,
-            remaining: remaining,
-            child: TransactionSwipe(
-              id: 'exit',
-              onEdit: () {},
-              onDetails: () {},
-              onDelete: () async => true,
-              child: const SizedBox(
-                width: 400,
-                height: 64,
-                child: Text('outgoing'),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    final before = tester.getTopLeft(find.text('outgoing')).dx;
-    expect(before, lessThan(0));
-    remaining.value = .6;
-    await tester.pump();
-    expect(tester.getTopLeft(find.text('outgoing')).dx, lessThan(before));
     expect(tester.takeException(), isNull);
   });
 
@@ -100,7 +67,15 @@ void main() {
               onEdit: () => edits++,
               onDetails: () {},
               onDelete: () async {
-                // Accepted release starts the write before the exit finishes.
+                // The foreground must be fully outside before gap closing can begin.
+                expect(
+                  tester
+                      .getRect(
+                        find.byKey(const ValueKey('transaction-content-a')),
+                      )
+                      .right,
+                  lessThanOrEqualTo(.01),
+                );
                 deletes++;
                 return true;
               },
@@ -153,7 +128,7 @@ void main() {
       await tester.drag(row, const Offset(-300, 0));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
-      expect(deletes, 1);
+      expect(deletes, 0);
       await tester.pumpAndSettle();
       expect(deletes, 1);
       expect(find.widgetWithText(TextButton, 'Edit'), findsNothing);
