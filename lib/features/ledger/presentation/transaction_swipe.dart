@@ -25,6 +25,27 @@ class TransactionSwipeSurface extends InheritedWidget {
   bool updateShouldNotify(TransactionSwipeSurface old) => color != old.color;
 }
 
+/// Carries only presentation progress across AnimatedList's removal handoff.
+class TransactionExitState {
+  double progress = 0;
+}
+
+class TransactionExitScope extends InheritedWidget {
+  const TransactionExitScope({
+    super.key,
+    required this.state,
+    this.remaining,
+    required super.child,
+  });
+  final TransactionExitState state;
+  final Animation<double>? remaining;
+  static TransactionExitScope? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TransactionExitScope>();
+  @override
+  bool updateShouldNotify(TransactionExitScope old) =>
+      state != old.state || remaining != old.remaining;
+}
+
 class TransactionSwipe extends StatefulWidget {
   const TransactionSwipe({
     super.key,
@@ -61,9 +82,13 @@ class _TransactionSwipeState extends State<TransactionSwipe>
   late final _icon = AnimationController.unbounded(vsync: this, value: 1);
   bool _busy = false, _deleted = false;
   int _gestureEpoch = 0;
+  Future<bool>? _pendingDelete;
+  bool _released = false;
+  TransactionExitState? _exitState;
   void _cancelPointer() {
     // This SDK's Dismissible wires drag-end but no drag-cancel callback.
     // A cancelled pointer must never leave a translated/armed financial row.
+    _released = false;
     _reveal.stop();
     _reveal.value = 0;
     _icon.stop();
@@ -115,7 +140,18 @@ class _TransactionSwipeState extends State<TransactionSwipe>
 
   void _update(DismissUpdateDetails details) {
     final before = _drag.value;
+    _exitState?.progress = details.direction == DismissDirection.endToStart
+        ? details.progress
+        : 0;
     _drag.value = (details.progress, details.direction, details.reached);
+    // Let Dismissible decide fling/threshold acceptance. Only an advancing
+    // left exit after release can start a write; a reversing/cancelled drag cannot.
+    if (_released &&
+        details.direction == DismissDirection.endToStart &&
+        details.progress > before.$1 &&
+        _pendingDelete == null) {
+      _pendingDelete = _delete();
+    }
     final activated =
         details.reached && (!before.$3 || before.$2 != details.direction);
     if (activated) {
@@ -191,105 +227,137 @@ class _TransactionSwipeState extends State<TransactionSwipe>
   }
 
   @override
-  Widget build(BuildContext context) => Focus(
-    onKeyEvent: (_, event) {
-      if (_busy || _deleted || event is! KeyDownEvent)
-        return KeyEventResult.ignored;
-      if (event.logicalKey == LogicalKeyboardKey.enter) {
-        widget.onEdit();
-      } else if (event.logicalKey == LogicalKeyboardKey.delete) {
-        _delete();
-      } else {
-        return KeyEventResult.ignored;
-      }
-      return KeyEventResult.handled;
-    },
-    child: Semantics(
-      hint: 'Swipe right to edit. Swipe left to delete. Undo is available afterward.',
-      customSemanticsActions: {
-        const CustomSemanticsAction(label: 'Edit transaction'): widget.onEdit,
-        const CustomSemanticsAction(label: 'Inspect transaction'):
-            widget.onDetails,
-        const CustomSemanticsAction(label: 'Delete transaction'): _delete,
+  Widget build(BuildContext context) {
+    final exit = TransactionExitScope.of(context);
+    _exitState = exit?.state;
+    if (exit?.remaining case final remaining?) {
+      final start = exit!.state.progress.clamp(0.0, 1.0);
+      return AnimatedBuilder(
+        animation: remaining,
+        child: widget.child,
+        builder: (_, child) => ClipRect(
+          child: ColoredBox(
+            color: Theme.of(context).colorScheme.error,
+            child: FractionalTranslation(
+              translation: Offset(
+                -(start + (1 - start) * (1 - remaining.value)),
+                0,
+              ),
+              child: child,
+            ),
+          ),
+        ),
+      );
+    }
+    return Focus(
+      onKeyEvent: (_, event) {
+        if (_busy || _deleted || event is! KeyDownEvent)
+          return KeyEventResult.ignored;
+        if (event.logicalKey == LogicalKeyboardKey.enter) {
+          widget.onEdit();
+        } else if (event.logicalKey == LogicalKeyboardKey.delete) {
+          _delete();
+        } else {
+          return KeyEventResult.ignored;
+        }
+        return KeyEventResult.handled;
       },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Listener(
-            onPointerCancel: (_) => _cancelPointer(),
-            child: Dismissible(
-              key: ValueKey('swipe-${widget.id}-$_gestureEpoch'),
-              direction: _busy || _deleted
-                  ? DismissDirection.none
-                  : DismissDirection.horizontal,
-              resizeDuration: null,
-              movementDuration: AppMotion.duration(context, AppMotion.change),
-              dismissThresholds: const {
-                DismissDirection.startToEnd: 0.28,
-                DismissDirection.endToStart: 0.28,
+      child: Semantics(
+        hint: 'Swipe right to edit. Swipe left to delete. Undo is available afterward.',
+        customSemanticsActions: {
+          const CustomSemanticsAction(label: 'Edit transaction'): widget.onEdit,
+          const CustomSemanticsAction(label: 'Inspect transaction'):
+              widget.onDetails,
+          const CustomSemanticsAction(label: 'Delete transaction'): _delete,
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Listener(
+              onPointerDown: (_) {
+                _released = false;
+                _pendingDelete = null;
               },
-              onUpdate: _update,
-              background: _background(true),
-              secondaryBackground: _background(false),
-              confirmDismiss: (direction) async {
-                if (direction == DismissDirection.startToEnd) {
-                  widget.onEdit();
-                } else {
-                  await _delete();
-                }
-                return false;
-              },
-              child: GestureDetector(
-                onLongPress: widget.onDetails,
-                child: LayoutBuilder(
-                  builder: (_, constraints) => AnimatedBuilder(
-                    animation: Listenable.merge([_drag, _reveal]),
-                    child: RepaintBoundary(child: widget.child),
-                    builder: (context, child) {
-                      if (_deleted)
-                        return ColoredBox(
-                          color: Theme.of(context).colorScheme.error,
-                          child: Visibility(
-                            visible: false,
-                            maintainSize: true,
-                            maintainState: true,
-                            maintainAnimation: true,
-                            child: child!,
-                          ),
-                        );
-                      final value = _drag.value;
-                      final edit = value.$2 == DismissDirection.startToEnd;
-                      final offset =
-                          value.$1 * constraints.maxWidth * (edit ? 1 : -1);
-                      final distance = AppMotion.reduced(context)
-                          ? 0.0
-                          : offset.abs();
-                      return CustomPaint(
-                        key: ValueKey('swipe-underlay-${widget.id}'),
-                        painter: value.$1 == 0
-                            ? null
-                            : _fill(edit, horizontalOffset: offset),
-                        child: ClipRRect(
-                          key: ValueKey('swipe-surface-${widget.id}'),
-                          clipper: _MovingShape(distance),
-                          child: ColoredBox(
-                            color:
-                                widget.surfaceColor ??
-                                TransactionSwipeSurface.of(context),
-                            child: child,
-                          ),
-                        ),
-                      );
-                    },
+              onPointerUp: (_) => _released = true,
+              onPointerCancel: (_) => _cancelPointer(),
+              child: AbsorbPointer(
+                absorbing: _busy || _deleted,
+                child: Dismissible(
+                  key: ValueKey('swipe-${widget.id}-$_gestureEpoch'),
+                  direction: DismissDirection.horizontal,
+                  resizeDuration: null,
+                  movementDuration: AppMotion.duration(
+                    context,
+                    AppMotion.change,
+                  ),
+                  dismissThresholds: const {
+                    DismissDirection.startToEnd: 0.28,
+                    DismissDirection.endToStart: 0.28,
+                  },
+                  onUpdate: _update,
+                  background: _background(true),
+                  secondaryBackground: _background(false),
+                  confirmDismiss: (direction) async {
+                    if (direction == DismissDirection.startToEnd) {
+                      widget.onEdit();
+                    } else {
+                      await (_pendingDelete ??= _delete());
+                    }
+                    return false;
+                  },
+                  child: GestureDetector(
+                    onLongPress: widget.onDetails,
+                    child: LayoutBuilder(
+                      builder: (_, constraints) => AnimatedBuilder(
+                        animation: Listenable.merge([_drag, _reveal]),
+                        child: RepaintBoundary(child: widget.child),
+                        builder: (context, child) {
+                          if (_deleted)
+                            return ColoredBox(
+                              color: Theme.of(context).colorScheme.error,
+                              child: Visibility(
+                                visible: false,
+                                maintainSize: true,
+                                maintainState: true,
+                                maintainAnimation: true,
+                                child: child!,
+                              ),
+                            );
+                          final value = _drag.value;
+                          final edit = value.$2 == DismissDirection.startToEnd;
+                          final offset =
+                              value.$1 * constraints.maxWidth * (edit ? 1 : -1);
+                          final distance = AppMotion.reduced(context)
+                              ? 0.0
+                              : offset.abs();
+                          return CustomPaint(
+                            key: ValueKey('swipe-underlay-${widget.id}'),
+                            painter: value.$1 == 0
+                                ? null
+                                : _fill(edit, horizontalOffset: offset),
+                            child: ClipRRect(
+                              key: ValueKey('swipe-surface-${widget.id}'),
+                              clipper: _MovingShape(distance),
+                              child: ColoredBox(
+                                color:
+                                    widget.surfaceColor ??
+                                    TransactionSwipeSurface.of(context),
+                                child: child,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _MovingShape extends CustomClipper<RRect> {

@@ -8,7 +8,7 @@ Source inspection on 12 December 2026 found one family, Manrope, with role-depen
 | Main currency | same weight, half the amount size | Manrope 750, 40 base, centered beside digits |
 | Keypad | displaySmall weight 600, capped at 46sp | Manrope 600, base 46 |
 | Pill caption | headlineMedium weight 700 at titleMedium size | Manrope 700, 16 |
-| Pill amount | headlineLarge weight 800 at headlineMedium size | Manrope 800, 28 |
+| Pill amount | headlineLarge weight 800 at headlineMedium size | Manrope axis 800, 28, with a subtle 0.4 same-ink outline for the requested extra weight |
 | Most headings/body/labels | 700 | Theme role styles at 700 |
 | Small secondary copy | 600 | Theme small roles at 600 |
 | Display-large theme role | 750, 57sp | 750, 57 |

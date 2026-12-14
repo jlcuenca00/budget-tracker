@@ -118,16 +118,44 @@ class _RollingAmountState extends State<RollingAmount>
     );
   }
 
+  Widget _weightedGlyph(String value, TextStyle style) {
+    final ink =
+        style.color ??
+        DefaultTextStyle.of(context).style.color ??
+        Theme.of(context).colorScheme.onSurface;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Text(
+          value,
+          style: style.copyWith(
+            foreground: Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = AppTypography.pillInkStroke
+              ..strokeJoin = StrokeJoin.round
+              ..color = ink,
+          ),
+          softWrap: false,
+          overflow: TextOverflow.visible,
+        ),
+        Text(
+          value,
+          style: style,
+          softWrap: false,
+          overflow: TextOverflow.visible,
+        ),
+      ],
+    );
+  }
+
   Widget _fadedGlyph(String value, TextStyle style, double opacity) {
     final ink =
         style.color ??
         DefaultTextStyle.of(context).style.color ??
         Theme.of(context).colorScheme.onSurface;
-    return Text(
+    return _weightedGlyph(
       value,
-      style: style.copyWith(color: ink.withValues(alpha: ink.a * opacity)),
-      softWrap: false,
-      overflow: TextOverflow.visible,
+      style.copyWith(color: ink.withValues(alpha: ink.a * opacity)),
     );
   }
 
@@ -155,10 +183,10 @@ class _RollingAmountState extends State<RollingAmount>
     double glyphHeight,
   ) {
     if (before == after) {
-      return Text(after, style: style);
+      return _weightedGlyph(after, style);
     }
     final direction = after.compareTo(before) > 0 ? 1.0 : -1.0;
-    if (progress == 1) return Text(after, style: style);
+    if (progress == 1) return _weightedGlyph(after, style);
     return Stack(
       clipBehavior: Clip.none,
       children: [

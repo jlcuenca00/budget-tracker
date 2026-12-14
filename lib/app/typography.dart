@@ -28,7 +28,10 @@ abstract final class AppTypography {
     fontFamily: family,
     fontSize: 28,
     fontWeight: FontWeight.w800,
+    fontVariations: [FontVariation.weight(800)],
   );
+  // Manrope ends at 800; a thin matching outline adds real visual weight.
+  static const pillInkStroke = .4;
 
   static TextStyle _role(double size, FontWeight weight) => TextStyle(
     fontFamily: family,

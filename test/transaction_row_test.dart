@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:money_tracker/app/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +8,75 @@ import 'package:money_tracker/features/ledger/presentation/transaction_row.dart'
 import 'package:money_tracker/features/ledger/presentation/transaction_swipe.dart';
 
 void main() {
+  testWidgets('failed accepted delete restores row without a second write', (
+    tester,
+  ) async {
+    final result = Completer<bool>();
+    var calls = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TransactionSwipe(
+            id: 'failure',
+            onEdit: () {},
+            onDetails: () {},
+            onDelete: () {
+              calls++;
+              return result.future;
+            },
+            child: const SizedBox(height: 64, child: Text('retained')),
+          ),
+        ),
+      ),
+    );
+    final row = find.byType(Dismissible);
+    await tester.drag(row, const Offset(-300, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(calls, 1);
+    await tester.pump(const Duration(milliseconds: 300));
+    result.complete(false);
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+    expect(find.text('retained'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('retained')).dx, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('outgoing row keeps moving left during collapse handoff', (
+    tester,
+  ) async {
+    final remaining = AnimationController(vsync: tester, value: 1);
+    addTearDown(remaining.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TransactionExitScope(
+            state: TransactionExitState()..progress = .35,
+            remaining: remaining,
+            child: TransactionSwipe(
+              id: 'exit',
+              onEdit: () {},
+              onDetails: () {},
+              onDelete: () async => true,
+              child: const SizedBox(
+                width: 400,
+                height: 64,
+                child: Text('outgoing'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final before = tester.getTopLeft(find.text('outgoing')).dx;
+    expect(before, lessThan(0));
+    remaining.value = .6;
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('outgoing')).dx, lessThan(before));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'tap and cancelled swipes do nothing; edit and delete are separate',
     (tester) async {
@@ -29,15 +100,7 @@ void main() {
               onEdit: () => edits++,
               onDetails: () {},
               onDelete: () async {
-                // Dismissible must finish the left translation before the write.
-                expect(
-                  tester
-                      .getRect(
-                        find.byKey(const ValueKey('transaction-content-a')),
-                      )
-                      .right,
-                  lessThanOrEqualTo(0.01),
-                );
+                // Accepted release starts the write before the exit finishes.
                 deletes++;
                 return true;
               },
@@ -87,7 +150,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(edits, 1);
       expect(row, findsOneWidget);
-      await tester.drag(row, const Offset(-600, 0));
+      await tester.drag(row, const Offset(-300, 0));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(deletes, 1);
       await tester.pumpAndSettle();
       expect(deletes, 1);
       expect(find.widgetWithText(TextButton, 'Edit'), findsNothing);

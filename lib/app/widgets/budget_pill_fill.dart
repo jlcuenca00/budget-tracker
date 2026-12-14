@@ -144,7 +144,7 @@ class _FillPainter extends CustomPainter {
   final bool quiet;
   final Color color;
   final _path = Path();
-  late final _fill = Paint()..color = color.withValues(alpha: .16);
+  late final _fill = Paint()..color = color.withValues(alpha: .10);
   late final _mark = Paint()
     ..isAntiAlias = true
     ..strokeWidth = 1.5
@@ -159,7 +159,7 @@ class _FillPainter extends CustomPainter {
           : 2.0 * math.min(fraction * 25, 1) * math.min((1 - fraction) * 25, 1);
       double x(double y) =>
           edge +
-          math.sin(y / 30 * math.pi * 2 + phase() * math.pi * 2) * amplitude;
+          math.sin(y / 36 * math.pi * 2 - phase() * math.pi * 2) * amplitude;
       _path.reset();
       _path.moveTo(0, 0);
       _path.lineTo(x(0), 0);
@@ -172,21 +172,19 @@ class _FillPainter extends CustomPainter {
       canvas.drawPath(_path, _fill);
     }
     if (marker() > 0) {
-      _mark.color = color.withValues(alpha: .42 * marker().clamp(0.0, 1.0));
+      _mark.color = color.withValues(alpha: .24 * marker().clamp(0.0, 1.0));
       final x = (size.width * saved())
           .clamp(1.0, math.max(1.0, size.width - 1))
           .toDouble();
-      const spacing = 12.0;
-      final shift = quiet ? 0.0 : (phase() * spacing * 2) % spacing;
-      double markerX(double y) =>
-          x +
-          (quiet
-              ? 0.0
-              : math.sin(y / 30 * math.pi * 2 + phase() * math.pi * 2) * 1.25);
-      for (var y = -spacing + shift; y < size.height + spacing; y += spacing) {
+      const spacing = 18.0;
+      // Translate a complete / \ pair together. Individual strokes do not sway.
+      final shift = quiet ? 0.0 : phase() * spacing * 2;
+      for (var i = -2; i * spacing + shift < size.height + spacing; i++) {
+        final y = i * spacing + shift;
+        final slope = i.isEven ? 2.0 : -2.0;
         canvas.drawLine(
-          Offset(markerX(y - 2.5), y - 2.5),
-          Offset(markerX(y + 2.5), y + 2.5),
+          Offset(x - slope, y - 2.5),
+          Offset(x + slope, y + 2.5),
           _mark,
         );
       }

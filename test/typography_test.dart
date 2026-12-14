@@ -37,6 +37,8 @@ void main() {
       expect(AppTypography.keypad.fontSize, 46);
       expect(AppTypography.pillLabel.fontWeight, FontWeight.w700);
       expect(AppTypography.pillValue.fontWeight, FontWeight.w800);
+      expect(AppTypography.pillValue.fontVariations!.single.value, 800);
+      expect(AppTypography.pillInkStroke, .4);
       expect(
         theme.filledButtonTheme.style!.textStyle!.resolve({})!.fontFamily,
         'Manrope',

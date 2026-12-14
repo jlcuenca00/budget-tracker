@@ -1,7 +1,10 @@
+import '../../../core/deletion_motion.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/motion.dart';
 import '../data/database.dart';
+import 'transaction_swipe.dart';
 
 /// Animates committed snapshot changes, never optimistic financial writes.
 class RecentTransactionsList extends StatefulWidget {
@@ -25,6 +28,7 @@ class RecentTransactionsList extends StatefulWidget {
 }
 
 class _RecentTransactionsListState extends State<RecentTransactionsList> {
+  final _exits = <String, TransactionExitState>{};
   final _listKey = GlobalKey<AnimatedListState>();
   late final _entries = [...widget.entries];
 
@@ -37,35 +41,33 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
       final removed = _entries.removeAt(index);
       final deleted = !(widget.activeIds ?? wanted).contains(removed.id);
       final original = oldWidget.rowBuilder(removed);
-      final row = IgnorePointer(
-        child: ExcludeFocus(
-          child: ExcludeSemantics(
-            child: deleted
-                ? ColoredBox(
-                    key: ValueKey('deleted-red-${removed.id}'),
-                    color: Theme.of(context).colorScheme.error,
-                    child: Visibility(
-                      visible: false,
-                      maintainSize: true,
-                      maintainState: true,
-                      maintainAnimation: true,
-                      child: original,
-                    ),
-                  )
-                : original,
-          ),
-        ),
-      );
+      final exit = _exits.remove(removed.id) ?? TransactionExitState();
       _listKey.currentState!.removeItem(
         index,
         (_, animation) => SizeTransition(
           sizeFactor: deleted
-              ? animation.drive(CurveTween(curve: Curves.easeInOutCubic))
+              ? animation.drive(CurveTween(curve: const _DeletionSpringCurve()))
               : animation,
-          child: row,
+          child: IgnorePointer(
+            child: ExcludeFocus(
+              child: ExcludeSemantics(
+                child: deleted
+                    ? ColoredBox(
+                        key: ValueKey('deleted-red-${removed.id}'),
+                        color: Theme.of(context).colorScheme.error,
+                        child: TransactionExitScope(
+                          state: exit,
+                          remaining: animation,
+                          child: original,
+                        ),
+                      )
+                    : original,
+              ),
+            ),
+          ),
         ),
         duration: deleted
-            ? AppMotion.duration(context, const Duration(milliseconds: 140))
+            ? AppMotion.duration(context, deletedRowCollapse)
             : duration,
       );
     }
@@ -105,9 +107,21 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
         ),
         itemBuilder: (_, index, animation) => SizeTransition(
           sizeFactor: animation,
-          child: widget.rowBuilder(_entries[index]),
+          child: TransactionExitScope(
+            state: _exits.putIfAbsent(
+              _entries[index].id,
+              TransactionExitState.new,
+            ),
+            child: widget.rowBuilder(_entries[index]),
+          ),
         ),
       ),
     ],
   );
+}
+
+class _DeletionSpringCurve extends Curve {
+  const _DeletionSpringCurve();
+  @override
+  double transformInternal(double t) => deletedRowHeight(t);
 }
