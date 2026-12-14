@@ -13,18 +13,48 @@ class WalkthroughController extends ChangeNotifier {
   final _anchors = <String, Set<GlobalKey>>{};
   bool active = false;
   int step = 0;
+  bool finished = false;
+  final opened = <String>{};
+  static const actions = [
+    'typed',
+    'type-changed',
+    'wallet-closed',
+    'category-closed',
+    'money-closed',
+    'history-opened',
+    'settings-opened',
+  ];
+  void act(String action) {
+    if (!active || finished) return;
+    for (final panel in ['wallet', 'category', 'money']) {
+      if (action == '$panel-opened') opened.add(panel);
+      if (action == '$panel-closed') opened.remove(panel);
+    }
+    if (action == actions[step]) {
+      if (step == actions.length - 1) {
+        finished = true;
+      } else {
+        step++;
+      }
+    }
+    notifyListeners();
+  }
+
   bool _scheduled = false, _disposed = false;
   void attach(String id, GlobalKey key) =>
       _anchors.putIfAbsent(id, () => <GlobalKey>{}).add(key);
   void detach(String id, GlobalKey key) => _anchors[id]?.remove(key);
   void start() {
     step = 0;
+    finished = false;
+    opened.clear();
     active = true;
     notifyListeners();
   }
 
   void go(int value) {
-    step = value;
+    step = value.clamp(0, actions.length - 1);
+    finished = false;
     notifyListeners();
   }
 
@@ -151,46 +181,29 @@ class WalkthroughHost extends ConsumerStatefulWidget {
   ConsumerState<WalkthroughHost> createState() => _WalkthroughHostState();
 }
 
-class _WalkthroughHostState extends ConsumerState<WalkthroughHost> {
+class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
+    with SingleTickerProviderStateMixin {
+  late final _gesture = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+  @override
+  void dispose() {
+    _gesture.dispose();
+    super.dispose();
+  }
+
   final _surface = GlobalKey();
   bool _initialized = false, _finishing = false;
   String? _error;
   static const _steps = [
-    (
-      'summary',
-      'Your money',
-      'Tap this real balance pill for insights, currency and optional budgets. Close any sheet to continue exploring.',
-    ),
-    (
-      'amount',
-      'Fast entry',
-      'Type with the keypad below. This is the real app: pressing the check records a real transaction. You do not need to save anything for this tour.',
-    ),
-    (
-      'type',
-      'Expense, income, transfer',
-      'Tap − / + to switch expense and income. Hold the same control for transfer.',
-    ),
-    (
-      'wallet',
-      'Choose the wallet',
-      'Type an amount to reveal the wallet and tag icons beside it. Tap the wallet icon to change wallets; the selection stays after saving.',
-    ),
-    (
-      'category',
-      'Categories are optional',
-      'Tap the tag icon to choose a category. None is the default. You can change details after saving.',
-    ),
-    (
-      'history',
-      'Pull down for history',
-      'Drag this handle or the upper section down. Swipe a transaction right to edit, left to delete. Real deletes offer Undo. Pull up to return.',
-    ),
-    (
-      'settings',
-      'Settings lives in history',
-      'With history open, tap Settings for theme, sound, vibration, wallets, categories and expense shortcuts. Replay this tour under Help.',
-    ),
+    ('entry-key', 'Type an amount. Don’t save yet.'),
+    ('type', 'Tap − / + to switch type.'),
+    ('wallet', 'Tap the wallet. Choose, then close ×.'),
+    ('category', 'Try a tag—or None. Close ×.'),
+    ('summary', 'Tap your balance. Explore, then close.'),
+    ('history', 'Pull this handle down.'),
+    ('settings', 'Tap Settings.'),
   ];
 
   Future<void> _finish() async {
@@ -231,30 +244,65 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost> {
         builder: (context, child) {
           final surface = _surface.currentContext?.findRenderObject();
           final step = _steps[controller.step];
+          Rect? locate(RenderBox box) {
+            final id = controller.opened.contains('wallet')
+                ? 'close-wallet-picker'
+                : controller.opened.contains('category')
+                ? 'close-entry-details'
+                : controller.opened.contains('money')
+                ? 'money-panel'
+                : step.$1;
+            final bounds = controller.target(id, box);
+            return bounds != null && controller.opened.contains('money')
+                ? Rect.fromLTWH(bounds.left, bounds.top, bounds.width, 32)
+                : bounds;
+          }
+
           final target =
               controller.active && surface is RenderBox && surface.hasSize
-              ? controller.target(step.$1, surface)
+              ? locate(surface)
               : null;
+          final quiet = MediaQuery.disableAnimationsOf(context);
+          if (controller.active &&
+              !controller.finished &&
+              !quiet &&
+              target != null) {
+            if (!_gesture.isAnimating) _gesture.repeat();
+          } else {
+            _gesture.stop();
+          }
           final atBottom =
-              controller.step != 1 &&
-              target != null &&
-              target.center.dy < MediaQuery.sizeOf(context).height / 2;
+              controller.step == 6 ||
+              (controller.step != 0 &&
+                  !(controller.step == 4 &&
+                      controller.opened.contains('money')) &&
+                  target != null &&
+                  target.center.dy < MediaQuery.sizeOf(context).height / 2);
           return Stack(
             key: _surface,
             fit: StackFit.expand,
             children: [
               _WalkthroughScope(controller: controller, child: child!),
-              if (controller.active && target != null)
-                Positioned.fromRect(
-                  rect: target.inflate(5),
+              if (controller.active && !controller.finished)
+                Positioned.fill(
                   child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        border: Border.all(
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _GestureHint(
+                          repaint: _gesture,
+                          phase: () => quiet ? .5 : _gesture.value,
+                          rect: () {
+                            final box = _surface.currentContext
+                                ?.findRenderObject();
+                            return box is RenderBox && box.hasSize
+                                ? locate(box)
+                                : null;
+                          },
+                          drag:
+                              controller.step == 5 ||
+                              controller.opened.contains('money'),
                           color: Theme.of(context).colorScheme.primary,
-                          width: 2,
                         ),
-                        borderRadius: BorderRadius.circular(24),
                       ),
                     ),
                   ),
@@ -296,14 +344,24 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost> {
                                     header: true,
                                     liveRegion: true,
                                     child: Text(
-                                      '${controller.step + 1}/${_steps.length} · ${step.$2}',
+                                      controller.finished
+                                          ? 'You’re ready.'
+                                          : '${controller.step + 1}/${_steps.length} · ${controller.opened.isEmpty
+                                                ? step.$2
+                                                : controller.opened.contains('money')
+                                                ? 'Pull down to close.'
+                                                : 'Close × when you’re done.'}',
                                       style: Theme.of(context)
                                           .textTheme
                                           .titleMedium,
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  Text(step.$3),
+                                  if (controller.step == 0)
+                                    const Text(
+                                      'Real app · Save records a transaction',
+                                      style: TextStyle(fontSize: 12),
+                                    ),
                                   if (_error != null)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 8),
@@ -335,31 +393,45 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost> {
                                               : () => controller.go(
                                                   controller.step - 1,
                                                 ),
-                                          child: const Text('Back'),
+                                          child: const Icon(
+                                            Icons.arrow_back_rounded,
+                                            semanticLabel: 'Previous hint',
+                                          ),
                                         ),
-                                      FilledButton(
-                                        key: const ValueKey('onboarding-next'),
-                                        onPressed: _finishing
-                                            ? null
-                                            : () {
-                                                if (controller.step ==
-                                                    _steps.length - 1) {
-                                                  _finish();
-                                                } else {
-                                                  controller.go(
-                                                    controller.step + 1,
-                                                  );
-                                                }
-                                              },
-                                        child: Text(
-                                          _finishing
-                                              ? 'Saving…'
-                                              : controller.step ==
-                                                    _steps.length - 1
-                                              ? 'Finish'
-                                              : 'Next',
+                                      if (controller.finished)
+                                        FilledButton(
+                                          key: const ValueKey(
+                                            'onboarding-next',
+                                          ),
+                                          onPressed: _finishing
+                                              ? null
+                                              : _finish,
+                                          child: Text(
+                                            _finishing ? 'Saving…' : 'Done',
+                                          ),
+                                        )
+                                      else
+                                        IconButton(
+                                          key: const ValueKey(
+                                            'onboarding-next',
+                                          ),
+                                          tooltip: 'Skip this step',
+                                          onPressed: _finishing
+                                              ? null
+                                              : () {
+                                                  if (controller.step ==
+                                                      _steps.length - 1) {
+                                                    _finish();
+                                                  } else {
+                                                    controller.go(
+                                                      controller.step + 1,
+                                                    );
+                                                  }
+                                                },
+                                          icon: const Icon(
+                                            Icons.arrow_forward_rounded,
+                                          ),
                                         ),
-                                      ),
                                     ],
                                   ),
                                 ],
@@ -377,4 +449,48 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost> {
       ),
     );
   }
+}
+
+/// One small repaint-only gesture cue; it neither blocks nor triggers input.
+class _GestureHint extends CustomPainter {
+  _GestureHint({
+    required Listenable repaint,
+    required this.phase,
+    required this.rect,
+    required this.drag,
+    required this.color,
+  }) : super(repaint: repaint);
+  final double Function() phase;
+  final Rect? Function() rect;
+  final bool drag;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final target = rect();
+    if (target == null) return;
+    final t = phase();
+    final paint = Paint()
+      ..color = color.withValues(alpha: .65)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(target.inflate(5), const Radius.circular(24)),
+      paint,
+    );
+    final position = target.center + Offset(0, drag ? -18 + 60 * t : 0);
+    final pulse = drag ? 12.0 : 9 + 9 * t;
+    paint.color = color.withValues(alpha: 1 - t * .8);
+    canvas.drawCircle(position, pulse, paint);
+    canvas.drawCircle(position, 4, Paint()..color = color);
+    if (drag) {
+      final path = Path()
+        ..moveTo(position.dx - 7, position.dy + 15)
+        ..lineTo(position.dx, position.dy + 22)
+        ..lineTo(position.dx + 7, position.dy + 15);
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GestureHint old) => true;
 }

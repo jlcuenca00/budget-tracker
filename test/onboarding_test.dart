@@ -23,7 +23,7 @@ void main() {
       final setting = (await db.select(db.appSettings).get()).singleWhere(
         (s) => s.key == 'onboarding_version',
       );
-      expect(setting.value, '2');
+      expect(setting.value, '3');
     },
   );
 
@@ -72,17 +72,21 @@ void main() {
           child: const MoneyTrackerApp(),
         ),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const ValueKey('walkthrough-coach')), findsOneWidget);
       expect(find.byKey(const ValueKey('keypad-amount')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('onboarding-next')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.byKey(const ValueKey('key-5')));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       final amount = tester
           .widget<Text>(find.byKey(const ValueKey('keypad-amount')))
           .data;
       expect(amount, contains('5'));
+      expect(find.textContaining('Tap − / +'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('onboarding-skip')));
       await tester.runAsync(
         () =>
@@ -90,7 +94,8 @@ void main() {
                 .watch()
                 .firstWhere((p) => p.onboardingCompleted),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const ValueKey('walkthrough-coach')), findsNothing);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
@@ -100,6 +105,39 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  test('only expected real actions advance; opening is not closing', () {
+    final guide = WalkthroughController();
+    addTearDown(guide.dispose);
+    guide.start();
+    guide.act('settings-opened');
+    expect(guide.step, 0);
+    guide.act('typed');
+    expect(guide.step, 1);
+    guide.act('typed');
+    expect(guide.step, 1);
+    guide.act('type-changed');
+    expect(guide.step, 2);
+    guide.act('wallet-opened');
+    expect(guide.step, 2);
+    expect(guide.opened, contains('wallet'));
+    guide.act('wallet-closed');
+    expect(guide.step, 3);
+    guide.act('category-opened');
+    guide.act('category-closed');
+    expect(guide.step, 4);
+    guide.act('money-opened');
+    guide.act('money-closed');
+    expect(guide.step, 5);
+    guide.act('history-opened');
+    expect(guide.step, 6);
+    guide.act('settings-opened');
+    expect(guide.finished, isTrue);
+    guide.stop();
+    guide.start();
+    expect(guide.finished, isFalse);
+    expect(guide.step, 0);
+  });
 
   test('replay resets guide only; stop does not keep hidden guide active', () {
     final guide = WalkthroughController();

@@ -1,3 +1,5 @@
+import '../../onboarding/onboarding.dart';
+
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -418,42 +420,48 @@ Future<void> _showEntryChoiceOverlay({
                   top: anchor.top,
                   width: anchor.width,
                   height: anchor.height,
-                  child: IconButton.filled(
-                    key: ValueKey(closeKey),
-                    tooltip: closeLabel,
-                    autofocus: true,
-                    style: IconButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: theme.colorScheme.onSurface,
-                      shape: const CircleBorder(),
-                    ),
-                    onPressed: () => Navigator.of(routeContext).pop(),
-                    icon: AnimatedBuilder(
-                      animation: animation,
-                      builder: (context, _) {
-                        final t = reduced
-                            ? 1.0
-                            : AppMotion.enter.transform(animation.value);
-                        return Transform.rotate(
-                          angle: t * math.pi / 2,
-                          child: SizedBox.square(
-                            dimension: 28,
-                            child: Center(
-                              child: t < .5
-                                  ? Opacity(
-                                      opacity: 1 - t * 2,
-                                      child:
-                                          sourceBuilder?.call() ??
-                                          Icon(sourceIcon, size: 25),
-                                    )
-                                  : Opacity(
-                                      opacity: (t - .5) * 2,
-                                      child: const Icon(Icons.close, size: 25),
-                                    ),
+                  child: WalkthroughTarget(
+                    id: closeKey,
+                    child: IconButton.filled(
+                      key: ValueKey(closeKey),
+                      tooltip: closeLabel,
+                      autofocus: true,
+                      style: IconButton.styleFrom(
+                        backgroundColor: accent,
+                        foregroundColor: theme.colorScheme.onSurface,
+                        shape: const CircleBorder(),
+                      ),
+                      onPressed: () => Navigator.of(routeContext).pop(),
+                      icon: AnimatedBuilder(
+                        animation: animation,
+                        builder: (context, _) {
+                          final t = reduced
+                              ? 1.0
+                              : AppMotion.enter.transform(animation.value);
+                          return Transform.rotate(
+                            angle: t * math.pi / 2,
+                            child: SizedBox.square(
+                              dimension: 28,
+                              child: Center(
+                                child: t < .5
+                                    ? Opacity(
+                                        opacity: 1 - t * 2,
+                                        child:
+                                            sourceBuilder?.call() ??
+                                            Icon(sourceIcon, size: 25),
+                                      )
+                                    : Opacity(
+                                        opacity: (t - .5) * 2,
+                                        child: const Icon(
+                                          Icons.close,
+                                          size: 25,
+                                        ),
+                                      ),
+                              ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),

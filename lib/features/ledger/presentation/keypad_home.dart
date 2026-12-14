@@ -438,6 +438,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _input.press(key);
       _error = _input.message;
     });
+    if ((_input.minor ?? 0) > 0 && key != 'backspace' && key != 'C')
+      ref.read(walkthroughProvider).act('typed');
     unawaited(GameFeedback.play(_prefs, 'tap'));
   }
 
@@ -543,6 +545,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (_saving || _financeOpen || _detailsOpen || _walletOpen || _typeOpen)
       return;
     setState(() => _financeOpen = true);
+    ref.read(walkthroughProvider).act('money-opened');
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -561,52 +564,56 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         maxChildSize: 0.68,
         expand: false,
         shouldCloseOnMinExtent: true,
-        builder: (sheetContext, scrollController) => ListView(
-          controller: scrollController,
-          key: const ValueKey('finance-sheet'),
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
-          children: [
-            Text(
-              'Your money',
-              style: Theme.of(sheetContext).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 24),
-            ListTile(
-              leading: const Icon(Icons.bar_chart_rounded),
-              title: const Text('Insights'),
-              subtitle: const Text('Explore income and spending'),
-              onTap: widget.onOpenInsights == null
-                  ? null
-                  : widget.onOpenInsights,
-            ),
-            const BudgetShortcut(),
-            const Divider(height: 32),
-            ListTile(
-              leading: const Icon(Icons.currency_exchange),
-              title: const Text('Currency'),
-              subtitle: Text(
-                '${CurrencyScope.of(sheetContext).code} · ${CurrencyScope.of(sheetContext).name}',
+        builder: (sheetContext, scrollController) => WalkthroughTarget(
+          id: 'money-panel',
+          child: ListView(
+            controller: scrollController,
+            key: const ValueKey('finance-sheet'),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+            children: [
+              Text(
+                'Your money',
+                style: Theme.of(sheetContext).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
-              trailing: const Icon(Icons.expand_more),
-              onTap: () => showCurrencyPicker(sheetContext),
-            ),
-            const ListTile(
-              leading: Icon(Icons.import_export),
-              title: Text('Export and import'),
-              subtitle: Text('Planned'),
-            ),
-            const ListTile(
-              leading: Icon(Icons.computer_outlined),
-              title: Text('PC sync'),
-              subtitle: Text('Local Wi-Fi sync planned'),
-            ),
-          ],
+              const SizedBox(height: 24),
+              ListTile(
+                leading: const Icon(Icons.bar_chart_rounded),
+                title: const Text('Insights'),
+                subtitle: const Text('Explore income and spending'),
+                onTap: widget.onOpenInsights == null
+                    ? null
+                    : widget.onOpenInsights,
+              ),
+              const BudgetShortcut(),
+              const Divider(height: 32),
+              ListTile(
+                leading: const Icon(Icons.currency_exchange),
+                title: const Text('Currency'),
+                subtitle: Text(
+                  '${CurrencyScope.of(sheetContext).code} · ${CurrencyScope.of(sheetContext).name}',
+                ),
+                trailing: const Icon(Icons.expand_more),
+                onTap: () => showCurrencyPicker(sheetContext),
+              ),
+              const ListTile(
+                leading: Icon(Icons.import_export),
+                title: Text('Export and import'),
+                subtitle: Text('Planned'),
+              ),
+              const ListTile(
+                leading: Icon(Icons.computer_outlined),
+                title: Text('PC sync'),
+                subtitle: Text('Local Wi-Fi sync planned'),
+              ),
+            ],
+          ),
         ),
       ),
     );
     if (!mounted) return;
     setState(() => _financeOpen = false);
+    ref.read(walkthroughProvider).act('money-closed');
   }
 
   void _presets() {
@@ -709,6 +716,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     _changeKind(
       _kind == EntryKind.expense ? EntryKind.income : EntryKind.expense,
     );
+    ref.read(walkthroughProvider).act('type-changed');
   }
 
   void _startTransfer() {
@@ -777,6 +785,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
               .toList();
     final anchor = box.localToGlobal(Offset.zero) & box.size;
     setState(() => _walletOpen = true);
+    ref.read(walkthroughProvider).act('wallet-opened');
     try {
       await showWalletPickerOverlay(
         context: _walletAnchor.currentContext ?? context,
@@ -799,7 +808,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         },
       );
     } finally {
-      if (mounted) setState(() => _walletOpen = false);
+      if (mounted) {
+        setState(() => _walletOpen = false);
+        ref.read(walkthroughProvider).act('wallet-closed');
+      }
     }
   }
 
@@ -814,6 +826,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (box == null || !box.hasSize) return;
     final anchor = box.localToGlobal(Offset.zero) & box.size;
     setState(() => _detailsOpen = true);
+    ref.read(walkthroughProvider).act('category-opened');
     try {
       await showEntryDetailsOverlay(
         context: _tagAnchor.currentContext ?? context,
@@ -833,7 +846,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         },
       );
     } finally {
-      if (mounted) setState(() => _detailsOpen = false);
+      if (mounted) {
+        setState(() => _detailsOpen = false);
+        ref.read(walkthroughProvider).act('category-closed');
+      }
     }
   }
 
@@ -842,6 +858,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (open && _editing != null) return;
     if (open && !_historyOpen && reset) widget.onHistoryOpen?.call();
     setState(() => _historyOpen = open);
+    if (open) ref.read(walkthroughProvider).act('history-opened');
     _history.animateTo(
       open ? 1 : 0,
       duration: AppMotion.duration(
@@ -1673,7 +1690,7 @@ class _Key extends StatelessWidget {
     final color = label == 'backspace'
         ? scheme.secondaryContainer
         : scheme.surfaceContainerLow;
-    return Padding(
+    final key = Padding(
       padding: const EdgeInsets.all(4),
       child: RepaintBoundary(
         key: ValueKey('paint-key-$label'),
@@ -1693,6 +1710,7 @@ class _Key extends StatelessWidget {
         ),
       ),
     );
+    return label == '5' ? WalkthroughTarget(id: 'entry-key', child: key) : key;
   }
 }
 

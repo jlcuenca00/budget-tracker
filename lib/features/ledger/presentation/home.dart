@@ -403,44 +403,47 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           fixedSize: const Size.square(56),
         ),
         icon: const Icon(Icons.settings_rounded, size: 25),
-        onPressed: () => showTopPanel(
-          context,
-          name: 'settings',
-          builder: (sheetContext, controller) => ListView(
-            key: const ValueKey('settings-sheet'),
-            controller: controller,
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Settings',
-                      style: Theme.of(sheetContext).textTheme.headlineSmall
-                          ?.copyWith(fontWeight: FontWeight.w800),
+        onPressed: () {
+          ref.read(walkthroughProvider).act('settings-opened');
+          return showTopPanel(
+            context,
+            name: 'settings',
+            builder: (sheetContext, controller) => ListView(
+              key: const ValueKey('settings-sheet'),
+              controller: controller,
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Settings',
+                        style: Theme.of(sheetContext).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
                     ),
-                  ),
-                  IconButton.filledTonal(
-                    tooltip: 'Close settings',
-                    onPressed: () => Navigator.pop(sheetContext),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              SettingsPanel(
-                onPresets: () => showPresetManager(
-                  sheetContext,
-                  ref.read(ledgerProvider).asData?.value ?? data,
+                    IconButton.filledTonal(
+                      tooltip: 'Close settings',
+                      onPressed: () => Navigator.pop(sheetContext),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
                 ),
-                onHistory: () {
-                  Navigator.pop(sheetContext);
-                  _goToPage(1);
-                },
-              ),
-            ],
-          ),
-        ),
+                const SizedBox(height: 24),
+                SettingsPanel(
+                  onPresets: () => showPresetManager(
+                    sheetContext,
+                    ref.read(ledgerProvider).asData?.value ?? data,
+                  ),
+                  onHistory: () {
+                    Navigator.pop(sheetContext);
+                    _goToPage(1);
+                  },
+                ),
+              ],
+            ),
+          );
+        },
       ),
     ),
   );
