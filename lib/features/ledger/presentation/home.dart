@@ -405,7 +405,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         icon: const Icon(Icons.settings_rounded, size: 25),
         onPressed: () {
           ref.read(walkthroughProvider).act('settings-opened');
-          return showTopPanel(
+          showTopPanel(
             context,
             name: 'settings',
             builder: (sheetContext, controller) => ListView(
