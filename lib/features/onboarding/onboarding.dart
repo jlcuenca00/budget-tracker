@@ -225,11 +225,16 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
 
   @override
   Widget build(BuildContext context) {
-    final preferences = ref.watch(preferencesProvider);
+    final completion = ref.watch(
+      preferencesProvider.select(
+        (state) =>
+            (state.hasValue, state.asData?.value.onboardingCompleted ?? false),
+      ),
+    );
     final controller = ref.watch(walkthroughProvider);
-    if (!_initialized && preferences.hasValue) {
+    if (!_initialized && completion.$1) {
       _initialized = true;
-      if (!preferences.requireValue.onboardingCompleted) {
+      if (!completion.$2) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) controller.start();
         });

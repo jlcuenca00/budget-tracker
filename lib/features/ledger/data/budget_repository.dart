@@ -15,7 +15,10 @@ class BudgetRepository {
   BudgetBook _decode(AppSetting? row) => row == null
       ? BudgetBook([])
       : BudgetBook.fromJson(jsonDecode(row.value) as Map<String, dynamic>);
-  Stream<BudgetBook> watch() => _query().watchSingleOrNull().map(_decode);
+  Stream<BudgetBook> watch() => _query()
+      .watchSingleOrNull()
+      .distinct((a, b) => a?.value == b?.value)
+      .map(_decode);
   Future<BudgetBook> read() async => _decode(await _query().getSingleOrNull());
   Future<void> save(BudgetPlan plan, {required bool create}) =>
       db.transaction(() async {

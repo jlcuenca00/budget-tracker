@@ -50,8 +50,8 @@ void main() {
       expect(find.byKey(const ValueKey('deleted-red-1')), findsOneWidget);
       expect(
         find.byKey(const ValueKey('1')),
-        findsOneWidget,
-      ); // outgoing animation
+        findsNothing,
+      ); // Only the measured red placeholder remains; no hidden row subtree.
       await tester.pump(const Duration(milliseconds: 120));
       expect(find.byKey(const ValueKey('deleted-red-1')), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 340));

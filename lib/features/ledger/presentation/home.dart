@@ -551,38 +551,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     },
   );
 
-  LedgerSnapshot? _tagSnapshot;
-  Map<String, String> _tagLabels = {};
-  Map<String, String> _transactionTags(LedgerSnapshot data) {
-    if (identical(data, _tagSnapshot)) return _tagLabels;
-    final names = {
-      for (final category in data.categories) category.id: category.name,
-    };
-    final labels = <String, Set<String>>{};
-    for (final item in data.items) {
-      final name = names[item.categoryId];
-      if (name != null) (labels[item.entryId] ??= <String>{}).add(name);
-    }
-    _tagSnapshot = data;
-    return _tagLabels = {
-      for (final entry in labels.entries) entry.key: entry.value.join(', '),
-    };
-  }
-
   Widget _entryRow(
     Entry e,
     LedgerSnapshot data, {
     double minHeight = 56,
     double contentInset = 0,
   }) {
-    final wallet =
-        data.wallets.where((w) => w.id == e.walletId).firstOrNull?.name ??
-        'Archived wallet';
-    final destination = data.wallets
-        .where((w) => w.id == e.destinationId)
-        .firstOrNull
-        ?.name;
-    final tags = _transactionTags(data)[e.id];
+    final wallet = data.walletsById[e.walletId]?.name ?? 'Archived wallet';
+    final destination = data.walletsById[e.destinationId]?.name;
+    final tags = data.categoryLabelsByEntry[e.id];
     return TransactionRow(
       key: ValueKey(e.id),
       entry: e,

@@ -66,6 +66,22 @@ class KeypadHome extends ConsumerStatefulWidget {
 class _KeypadHomeState extends ConsumerState<KeypadHome>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final _input = AmountInput();
+  final _inputRevision = ValueNotifier<int>(0);
+  Widget _inputRegion(Widget Function() builder) => ValueListenableBuilder<int>(
+    valueListenable: _inputRevision,
+    builder: (_, _, _) => builder(),
+  );
+  Widget _inputSemantics(Widget child) => ValueListenableBuilder<int>(
+    valueListenable: _inputRevision,
+    child: child,
+    builder: (_, _, child) => Semantics(
+      liveRegion: true,
+      label: _saving
+          ? 'Saving'
+          : _error ?? (_lastId == null ? '' : 'Saved $_lastLabel'),
+      child: child,
+    ),
+  );
   final _saveTrace = SaveTrace();
   final _entryScroll = ScrollController();
   double _panelTravel = 0;
@@ -167,8 +183,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       originalKind: EntryKind.values.byName(entry.kind),
       originalAmount: entry.amount,
       originalTitle: entry.title,
-      originalItems: request.data.items
-          .where((i) => i.entryId == entry.id)
+      originalItems: request.data
+          .itemsForEntry(entry.id)
           .map(
             (i) => SplitItem(
               name: i.name,
@@ -429,7 +445,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       return;
     }
     ScaffoldMessenger.of(context).removeCurrentSnackBar();
-    setState(() {
+    {
       if (_committedInput != null) {
         _input.clear();
         _committedInput = null;
@@ -437,7 +453,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _previewFloor = null;
       _input.press(key);
       _error = _input.message;
-    });
+    }
+    _inputRevision.value++;
     if ((_input.minor ?? 0) > 0 && key != 'backspace' && key != 'C')
       ref.read(walkthroughProvider).act('typed');
     unawaited(GameFeedback.play(_prefs, 'tap'));
@@ -874,6 +891,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     WidgetsBinding.instance.removeObserver(this);
     widget.editRequest?.removeListener(_receiveEdit);
     _saveTrace.finish();
+    _inputRevision.dispose();
     _burst.dispose();
     _history.dispose();
     _entryScroll.dispose();
@@ -926,9 +944,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     });
     final dark = scheme.brightness == Brightness.dark;
     final busy = _saving;
-    final emptyAmount = _committedInput != null || _input.text == '0';
-    final prefs =
-        ref.watch(preferencesProvider).asData?.value ?? const AppPreferences();
+    final preferredWallet = ref.watch(
+      preferencesProvider.select((state) => state.asData?.value.walletId),
+    );
+    final preferencesReady = ref.watch(
+      preferencesProvider.select((state) => state.hasValue),
+    );
     final presets = _kind != EntryKind.expense || _editing != null
         ? const <QuickExpensePreset>[]
         : ref.watch(presetsProvider).asData?.value ??
@@ -946,10 +967,10 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
               .toList();
     final activeId = wallets.any((w) => w.id == _wallet)
         ? _wallet
-        : wallets.any((w) => w.id == prefs.walletId)
-        ? prefs.walletId
+        : wallets.any((w) => w.id == preferredWallet)
+        ? preferredWallet
         : wallets.firstOrNull?.id;
-    if (ref.watch(preferencesProvider).hasValue || _wallet != null) {
+    if (preferencesReady || _wallet != null) {
       _wallet = activeId;
     }
     final walletName =
@@ -973,48 +994,26 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (!identical(_summaryData, data) || _summaryDay != day) {
       _summaryData = data;
       _summaryDay = day;
-      final walletIds = data.wallets.map((wallet) => wallet.id).toSet();
-      final start = day.millisecondsSinceEpoch;
-      final end = DateTime(
-        now.year,
-        now.month,
-        now.day + 1,
-      ).millisecondsSinceEpoch;
-      var balance = 0;
-      var today = 0;
-      for (final entry in data.entries) {
-        if (entry.kind == 'transfer' &&
-            walletIds.contains(entry.destinationId)) {
-          balance += entry.amount;
-        }
-        if (walletIds.contains(entry.walletId)) {
-          balance += entry.kind == 'income' ? entry.amount : -entry.amount;
-        }
-        if (entry.kind == 'expense' &&
-            entry.occurredAt >= start &&
-            entry.occurredAt < end) {
-          today += entry.amount;
-        }
-      }
-      _balance = balance;
-      _today = today;
+      _balance = data.totalBalance;
+      _today = data.expensesOn(day);
     }
     final accent = scheme.primaryContainer;
     final panel = Color((dark ? AppPalette.dark : AppPalette.light).panel);
     final keypadColor = scheme.surface;
     final summaryColor = scheme.primaryContainer;
     final currentTotal = _kind == EntryKind.expense ? _today : _balance;
-    final standardProjection = _kind == EntryKind.transfer
-        ? currentTotal
-        : _saving && !_savingPreset
-        ? (_previewFloor ?? currentTotal)
-        : _committedInput != null
-        ? math.max(currentTotal, _previewFloor ?? currentTotal)
-        : currentTotal + (_input.minor ?? 0);
-    final budgetPreview = expenseBudget?.pillPreview(
+    BudgetPillPreview? budgetPreview() => expenseBudget?.pillPreview(
       _committedInput == null ? (_input.minor ?? 0) : 0,
     );
-    final projectedAmount = budgetPreview?.amount ?? standardProjection;
+    int projectedAmount() =>
+        budgetPreview()?.amount ??
+        (_kind == EntryKind.transfer
+            ? currentTotal
+            : _saving && !_savingPreset
+            ? (_previewFloor ?? currentTotal)
+            : _committedInput != null
+            ? math.max(currentTotal, _previewFloor ?? currentTotal)
+            : currentTotal + (_input.minor ?? 0));
     double shortcutHeight(double scale) =>
         (scale > 1.2
             ? 144
@@ -1140,13 +1139,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                 (velocity >= -200 && _history.value > 0.5),
                           );
                         },
-                  child: Semantics(
-                    liveRegion: true,
-                    label: _saving
-                        ? 'Saving'
-                        : _error ??
-                              (_lastId == null ? '' : 'Saved $_lastLabel'),
-                    child: AnimatedContainer(
+                  child: _inputSemantics(
+                    AnimatedContainer(
                       duration: AppMotion.duration(
                         context,
                         const Duration(milliseconds: 260),
@@ -1185,30 +1179,35 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                       Expanded(
                                         child: WalkthroughTarget(
                                           id: 'summary',
-                                          child: ModeSummary(
-                                            editing: _editing != null,
-                                            onTap: busy
-                                                ? null
-                                                : _editing != null
-                                                ? _cancelEditing
-                                                : _openFinance,
-                                            income: _kind != EntryKind.expense,
-                                            amount: projectedAmount,
-                                            labelOverride: budgetPreview?.label,
-                                            budgetFill: expenseBudget == null
-                                                ? null
-                                                : BudgetFillValues.forAmounts(
-                                                    allowance:
-                                                        expenseBudget.allowance,
-                                                    remaining: expenseBudget
-                                                        .todayRemaining,
-                                                    draft:
-                                                        _committedInput == null
-                                                        ? (_input.minor ?? 0)
-                                                        : 0,
-                                                  ),
-                                            color: summaryColor,
-                                            height: 68 * math.min(scale, 1.8),
+                                          child: _inputRegion(
+                                            () => ModeSummary(
+                                              editing: _editing != null,
+                                              onTap: busy
+                                                  ? null
+                                                  : _editing != null
+                                                  ? _cancelEditing
+                                                  : _openFinance,
+                                              income:
+                                                  _kind != EntryKind.expense,
+                                              amount: projectedAmount(),
+                                              labelOverride:
+                                                  budgetPreview()?.label,
+                                              budgetFill: expenseBudget == null
+                                                  ? null
+                                                  : BudgetFillValues.forAmounts(
+                                                      allowance: expenseBudget
+                                                          .allowance,
+                                                      remaining: expenseBudget
+                                                          .todayRemaining,
+                                                      draft:
+                                                          _committedInput ==
+                                                              null
+                                                          ? (_input.minor ?? 0)
+                                                          : 0,
+                                                    ),
+                                              color: summaryColor,
+                                              height: 68 * math.min(scale, 1.8),
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1250,79 +1249,86 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                   ),
                                 ),
                                 if (_editing != null)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 24,
-                                    ),
-                                    child: Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Wrap(
-                                          alignment: WrapAlignment.end,
-                                          crossAxisAlignment:
-                                              WrapCrossAlignment.center,
-                                          spacing: 4,
-                                          children: [
-                                            TextButton(
-                                              key: const ValueKey(
-                                                'keypad-edit-date',
+                                  _inputRegion(
+                                    () => Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 24,
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Wrap(
+                                            alignment: WrapAlignment.end,
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 4,
+                                            children: [
+                                              TextButton(
+                                                key: const ValueKey(
+                                                  'keypad-edit-date',
+                                                ),
+                                                onPressed: busy
+                                                    ? null
+                                                    : () => _pickEditDate(
+                                                        time: false,
+                                                      ),
+                                                child: Text(
+                                                  MaterialLocalizations.of(
+                                                    context,
+                                                  ).formatMediumDate(
+                                                    _editDate!,
+                                                  ),
+                                                ),
                                               ),
-                                              onPressed: busy
-                                                  ? null
-                                                  : () => _pickEditDate(
-                                                      time: false,
-                                                    ),
-                                              child: Text(
-                                                MaterialLocalizations.of(
-                                                  context,
-                                                ).formatMediumDate(_editDate!),
+                                              TextButton(
+                                                key: const ValueKey(
+                                                  'keypad-edit-time',
+                                                ),
+                                                onPressed: busy
+                                                    ? null
+                                                    : () => _pickEditDate(
+                                                        time: true,
+                                                      ),
+                                                child: Text(
+                                                  TimeOfDay.fromDateTime(
+                                                    _editDate!,
+                                                  ).format(context),
+                                                ),
                                               ),
-                                            ),
-                                            TextButton(
-                                              key: const ValueKey(
-                                                'keypad-edit-time',
-                                              ),
-                                              onPressed: busy
-                                                  ? null
-                                                  : () => _pickEditDate(
-                                                      time: true,
-                                                    ),
-                                              child: Text(
-                                                TimeOfDay.fromDateTime(
-                                                  _editDate!,
-                                                ).format(context),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        if (_editPlan!.replacesBreakdown(
-                                          kind: _kind,
-                                          amount: _input.minor ?? 0,
-                                          categoryChanged: _categoryChanged,
-                                        ))
-                                          const Text(
-                                            'Saving combines the original item breakdown.',
-                                            style: TextStyle(fontSize: 12),
+                                            ],
                                           ),
-                                      ],
-                                    ),
-                                  ),
-                                const Expanded(child: SizedBox.shrink()),
-                                if (_error != null)
-                                  Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 24,
-                                    ),
-                                    child: Text(
-                                      _error!,
-                                      style: TextStyle(
-                                        color: scheme.error,
-                                        fontSize: 12,
+                                          if (_editPlan!.replacesBreakdown(
+                                            kind: _kind,
+                                            amount: _input.minor ?? 0,
+                                            categoryChanged: _categoryChanged,
+                                          ))
+                                            const Text(
+                                              'Saving combines the original item breakdown.',
+                                              style: TextStyle(fontSize: 12),
+                                            ),
+                                        ],
                                       ),
                                     ),
                                   ),
+                                const Expanded(child: SizedBox.shrink()),
+                                _inputRegion(
+                                  () => _error == null
+                                      ? const SizedBox.shrink()
+                                      : Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 24,
+                                          ),
+                                          child: Text(
+                                            _error!,
+                                            style: TextStyle(
+                                              color: scheme.error,
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                ),
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(
                                     24,
@@ -1350,35 +1356,38 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                           ),
                                         ),
                                         const SizedBox(width: 12),
-                                        EntryIndicators(
-                                          key: const ValueKey(
-                                            'entry-indicators',
+                                        _inputRegion(
+                                          () => EntryIndicators(
+                                            key: const ValueKey(
+                                              'entry-indicators',
+                                            ),
+                                            visible:
+                                                _committedInput == null &&
+                                                _input.text != '0',
+                                            child: scale > 1.2
+                                                ? Column(
+                                                    mainAxisAlignment:
+                                                        MainAxisAlignment
+                                                            .center,
+                                                    children: [
+                                                      if (_kind !=
+                                                          EntryKind.transfer)
+                                                        tagControl,
+                                                      walletControl,
+                                                    ],
+                                                  )
+                                                : Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      walletControl,
+                                                      const SizedBox(width: 8),
+                                                      if (_kind !=
+                                                          EntryKind.transfer)
+                                                        tagControl,
+                                                    ],
+                                                  ),
                                           ),
-                                          visible:
-                                              _committedInput == null &&
-                                              _input.text != '0',
-                                          child: scale > 1.2
-                                              ? Column(
-                                                  mainAxisAlignment:
-                                                      MainAxisAlignment.center,
-                                                  children: [
-                                                    if (_kind !=
-                                                        EntryKind.transfer)
-                                                      tagControl,
-                                                    walletControl,
-                                                  ],
-                                                )
-                                              : Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    walletControl,
-                                                    const SizedBox(width: 8),
-                                                    if (_kind !=
-                                                        EntryKind.transfer)
-                                                      tagControl,
-                                                  ],
-                                                ),
                                         ),
                                       ],
                                     ),
@@ -1398,18 +1407,22 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                     fit: BoxFit.scaleDown,
                                     child: WalkthroughTarget(
                                       id: 'amount',
-                                      child: AmountEditor(
-                                        showSign: _kind != EntryKind.transfer,
-                                        input: _input,
-                                        empty: emptyAmount,
-                                        income: income,
-                                        active:
-                                            !busy &&
-                                            !_historyOpen &&
-                                            !_detailsOpen &&
-                                            !_walletOpen &&
-                                            !_typeOpen &&
-                                            !_financeOpen,
+                                      child: _inputRegion(
+                                        () => AmountEditor(
+                                          showSign: _kind != EntryKind.transfer,
+                                          input: _input,
+                                          empty:
+                                              _committedInput != null ||
+                                              _input.text == '0',
+                                          income: income,
+                                          active:
+                                              !busy &&
+                                              !_historyOpen &&
+                                              !_detailsOpen &&
+                                              !_walletOpen &&
+                                              !_typeOpen &&
+                                              !_financeOpen,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -1506,37 +1519,40 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                                         flex: 3,
                                         child: Padding(
                                           padding: const EdgeInsets.all(4),
-                                          child: ConfirmKey(
-                                            label: _editing != null
-                                                ? (_editPlan!.replacesBreakdown(
-                                                        kind: _kind,
-                                                        amount:
-                                                            _input.minor ?? 0,
-                                                        categoryChanged:
-                                                            _categoryChanged,
-                                                      )
-                                                      ? 'Combine and save changes'
-                                                      : 'Save changes')
-                                                : 'Save ${_kind.name}',
-                                            onReleaseComplete:
-                                                _confirmKeyReleased,
-                                            background:
-                                                scheme.secondaryContainer,
-                                            foreground: scheme.onSurface,
-                                            saving: _saving && !_savingPreset,
-                                            onPressed:
-                                                (busy && !_savingPreset) ||
-                                                    _committedInput != null ||
-                                                    _input.minor == null ||
-                                                    activeId == null ||
-                                                    (_kind ==
-                                                            EntryKind
-                                                                .transfer &&
-                                                        (_destination == null ||
-                                                            _destination ==
-                                                                activeId))
-                                                ? null
-                                                : _save,
+                                          child: _inputRegion(
+                                            () => ConfirmKey(
+                                              label: _editing != null
+                                                  ? (_editPlan!.replacesBreakdown(
+                                                          kind: _kind,
+                                                          amount:
+                                                              _input.minor ?? 0,
+                                                          categoryChanged:
+                                                              _categoryChanged,
+                                                        )
+                                                        ? 'Combine and save changes'
+                                                        : 'Save changes')
+                                                  : 'Save ${_kind.name}',
+                                              onReleaseComplete:
+                                                  _confirmKeyReleased,
+                                              background:
+                                                  scheme.secondaryContainer,
+                                              foreground: scheme.onSurface,
+                                              saving: _saving && !_savingPreset,
+                                              onPressed:
+                                                  (busy && !_savingPreset) ||
+                                                      _committedInput != null ||
+                                                      _input.minor == null ||
+                                                      activeId == null ||
+                                                      (_kind ==
+                                                              EntryKind
+                                                                  .transfer &&
+                                                          (_destination ==
+                                                                  null ||
+                                                              _destination ==
+                                                                  activeId))
+                                                  ? null
+                                                  : _save,
+                                            ),
                                           ),
                                         ),
                                       ),

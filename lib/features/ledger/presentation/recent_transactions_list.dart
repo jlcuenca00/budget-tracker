@@ -1,4 +1,5 @@
 import '../../../core/deletion_motion.dart';
+import '../../../core/list_reconciliation.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -28,18 +29,32 @@ class RecentTransactionsList extends StatefulWidget {
 
 class _RecentTransactionsListState extends State<RecentTransactionsList> {
   final _rowKeys = <String, GlobalKey>{};
-  final _listKey = GlobalKey<AnimatedListState>();
+  var _listKey = GlobalKey<AnimatedListState>();
   late final _entries = [...widget.entries];
 
   @override
   void didUpdateWidget(covariant RecentTransactionsList oldWidget) {
     super.didUpdateWidget(oldWidget);
     final duration = AppMotion.duration(context, AppMotion.change);
-    final wanted = widget.entries.map((e) => e.id).toSet();
+    final nextIds = widget.entries.map((e) => e.id).toList();
+    final wanted = nextIds.toSet();
+    final retained = retainedListIds(
+      _entries.map((e) => e.id).toList(),
+      nextIds,
+    );
+    // Large filter/reorder changes should not mount hundreds of exiting rows.
+    if (_entries.length + widget.entries.length - retained.length * 2 > 64) {
+      _entries
+        ..clear()
+        ..addAll(widget.entries);
+      _rowKeys.clear();
+      _listKey = GlobalKey<AnimatedListState>();
+      return;
+    }
     void remove(int index) {
       final removed = _entries.removeAt(index);
       final deleted = !(widget.activeIds ?? wanted).contains(removed.id);
-      final original = oldWidget.rowBuilder(removed);
+      final original = deleted ? null : oldWidget.rowBuilder(removed);
       final height =
           _rowKeys.remove(removed.id)?.currentContext?.size?.height ?? 56.0;
       final pixels = height * MediaQuery.devicePixelRatioOf(context);
@@ -59,18 +74,9 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
                     ? ColoredBox(
                         key: ValueKey('deleted-red-${removed.id}'),
                         color: Theme.of(context).colorScheme.error,
-                        child: SizedBox(
-                          height: height,
-                          child: Visibility(
-                            visible: false,
-                            maintainState: true,
-                            maintainSize: true,
-                            maintainAnimation: true,
-                            child: original,
-                          ),
-                        ),
+                        child: SizedBox(height: height),
                       )
-                    : original,
+                    : original!,
               ),
             ),
           ),
@@ -80,7 +86,7 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
     }
 
     for (var i = _entries.length - 1; i >= 0; i--) {
-      if (!wanted.contains(_entries[i].id)) remove(i);
+      if (!retained.contains(_entries[i].id)) remove(i);
     }
     for (var i = 0; i < widget.entries.length; i++) {
       final entry = widget.entries[i];
@@ -88,11 +94,10 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
         _entries[i] = entry;
         continue;
       }
-      final previous = _entries.indexWhere((e) => e.id == entry.id);
-      if (previous >= 0) remove(previous);
       _entries.insert(i, entry);
       _listKey.currentState!.insertItem(i, duration: duration);
     }
+    _rowKeys.removeWhere((_, key) => key.currentContext == null);
   }
 
   @override

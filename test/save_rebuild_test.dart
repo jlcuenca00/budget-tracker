@@ -51,8 +51,22 @@ void main() {
         skipOffstage: false,
       );
       expect(search, findsNothing);
+      final panelBeforeTyping = tester.widget(
+        find.byKey(const ValueKey('entry-panel')),
+      );
       await tester.tap(find.byKey(const ValueKey('key-5')));
       await tester.pump();
+      expect(
+        identical(
+          panelBeforeTyping,
+          tester.widget(find.byKey(const ValueKey('entry-panel'))),
+        ),
+        isTrue,
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '5',
+      );
       final changed = LedgerSnapshot(initial!.wallets, initial.categories, [
         Entry(
           id: 'external',

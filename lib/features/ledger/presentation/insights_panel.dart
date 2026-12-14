@@ -55,22 +55,22 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
   Widget _content(LedgerSnapshot data) {
     final colors = Theme.of(context).colorScheme;
     final stats = InsightStats(
-      data.entries.map(
-        (e) => InsightRecord(
-          e.kind,
-          e.amount,
-          DateTime.fromMillisecondsSinceEpoch(e.occurredAt),
-        ),
-      ),
+      data
+          .inMonth(_month)
+          .map(
+            (e) => InsightRecord(
+              e.kind,
+              e.amount,
+              DateTime.fromMillisecondsSinceEpoch(e.occurredAt),
+            ),
+          ),
       _month,
       DateTime.now(),
     );
-    final balance = data.wallets.fold<int>(
-      0,
-      (sum, w) => sum + data.balance(w.id),
-    );
+    final balance = data.totalBalance;
     final end = DateTime(_month.year, _month.month, stats.expense.length + 1);
-    final expenseIds = data.entries
+    final expenseIds = data
+        .inMonth(_month)
         .where(
           (e) =>
               e.kind == 'expense' &&
@@ -80,8 +80,8 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
         .map((e) => e.id)
         .toSet();
     final categories = <String?, int>{};
-    for (final item in data.items) {
-      if (expenseIds.contains(item.entryId))
+    for (final id in expenseIds) {
+      for (final item in data.itemsForEntry(id))
         categories.update(
           item.categoryId,
           (v) => v + item.amount,
