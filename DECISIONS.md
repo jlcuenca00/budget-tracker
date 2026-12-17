@@ -945,3 +945,8 @@ Windows D144 markers confirm the entire tour widget test body completes, includi
 ## D146 — Budget fixture initialization and shared native cleanup
 
 Full-suite Windows run confirms additional failures. Budget dashboard fixture directly awaits SQLite save inside the widget fake clock before mounting, unlike the bounded runAsync setup used elsewhere. Move that initial native save into runAsync and bound it to five seconds. Unmount and drain zero-duration disposal callbacks before bounded real-async database close in budget/dashboard/appearance fixtures, following the now-passing onboarding cleanup. Release the injected clock's listener before closing its controller. Let theme-selection frames run before awaiting persistence. Budget form's zero-value expectation now matches BudgetPlan's actual positive-amount validation message rather than the unrelated Money parser wording. These are targeted fixture changes; formatting/whitespace only, Windows verification still pending. Other full-suite failures remain open.
+
+
+## D147 — Center scroll targets and settle before tapping
+
+Windows focused run: budget dashboard passes; two remaining failures contain explicit hit-test misses. Budget Save center is below the 600px fixture viewport; sound switch center hits the modal barrier. Scroll these targets with center alignment and settle layout/route motion before tapping. Keep validation and persistence assertions, without silencing missed-tap warnings. No production behavior change. Formatting and whitespace pass; actual reachability after scrolling requires Windows rerun.

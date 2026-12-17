@@ -69,9 +69,11 @@ void main() {
         Theme.of(tester.element(find.text('Appearance'))).brightness,
         Brightness.light,
       );
-      await tester.ensureVisible(
-        find.widgetWithText(SwitchListTile, 'Sound effects'),
+      await Scrollable.ensureVisible(
+        tester.element(find.widgetWithText(SwitchListTile, 'Sound effects')),
+        alignment: .5,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(SwitchListTile, 'Sound effects'));
       await tester.runAsync(
         () =>
@@ -81,9 +83,11 @@ void main() {
                 .timeout(const Duration(seconds: 5)),
       );
       await tester.pumpAndSettle();
-      await tester.ensureVisible(
-        find.widgetWithText(SwitchListTile, 'Vibration'),
+      await Scrollable.ensureVisible(
+        tester.element(find.widgetWithText(SwitchListTile, 'Vibration')),
+        alignment: .5,
       );
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(SwitchListTile, 'Vibration'));
       final muted = await tester.runAsync(
         () =>

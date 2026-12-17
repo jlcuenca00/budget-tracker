@@ -77,7 +77,11 @@ void main() {
       expect(focusedAmount.decoration!.hintText, isNull);
       expect(focusedAmount.controller!.text, isEmpty);
       await tester.enterText(find.byKey(const ValueKey('budget-amount')), '0');
-      await tester.ensureVisible(find.byKey(const ValueKey('save-budget')));
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const ValueKey('save-budget'))),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('save-budget')));
       await tester.pumpAndSettle();
       expect(find.textContaining('Choose a positive amount'), findsOneWidget);
@@ -92,7 +96,11 @@ void main() {
         find.byKey(const ValueKey('budget-amount')),
         '1000.05',
       );
-      await tester.ensureVisible(find.byKey(const ValueKey('save-budget')));
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const ValueKey('save-budget'))),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('save-budget')));
       await tester.runAsync(
         () =>
