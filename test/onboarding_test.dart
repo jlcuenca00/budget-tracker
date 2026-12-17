@@ -52,8 +52,13 @@ void main() {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(db.close);
       final data = await tester.runAsync(
-        () => LedgerRepository(db).watch().first,
+        () =>
+            LedgerRepository(db)
+                .watch()
+                .first
+                .timeout(const Duration(seconds: 5)),
       );
+      final completion = _TourCompletionRepository(db);
       tester.view.physicalSize = const Size(390, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -62,6 +67,7 @@ void main() {
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
+            preferencesRepositoryProvider.overrideWithValue(completion),
             ledgerProvider.overrideWith((ref) => Stream.value(data!)),
             preferencesProvider.overrideWith(
               (ref) => Stream.value(
@@ -87,19 +93,10 @@ void main() {
           .data;
       expect(amount, contains('5'));
       expect(find.textContaining('Tap − / +'), findsOneWidget);
-      // Start the native database write in the same real async zone that
-      // waits for it; fake-async continuations otherwise cannot make progress.
-      await tester.runAsync(() async {
-        await tester.tap(find.byKey(const ValueKey('onboarding-skip')));
-        // Material buttons may dispatch activation after their release frames.
-        // Advance the widget clock while native IO runs in the real zone.
-        await tester.pump();
-        await tester.pump(const Duration(milliseconds: 300));
-        await PreferencesRepository(db)
-            .watch()
-            .firstWhere((p) => p.onboardingCompleted)
-            .timeout(const Duration(seconds: 5));
-      });
+      await tester.tap(find.byKey(const ValueKey('onboarding-skip')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(completion.calls, 1);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const ValueKey('walkthrough-coach')), findsNothing);
@@ -157,4 +154,15 @@ void main() {
     expect(guide.active, isTrue);
     expect(guide.step, 0);
   });
+}
+
+// Repository persistence is covered by the real SQLite test above. Keep native
+// IO out of the widget interaction's fake clock while observing the real tap.
+class _TourCompletionRepository extends PreferencesRepository {
+  _TourCompletionRepository(super.db);
+  int calls = 0;
+  @override
+  Future<void> completeOnboarding() async {
+    calls++;
+  }
 }

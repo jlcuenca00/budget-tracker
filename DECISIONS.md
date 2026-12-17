@@ -925,3 +925,8 @@ Formatting and whitespace checks only in this environment. Flutter execution rem
 ## D142 — Pump release frames before waiting for onboarding persistence
 
 Windows focused rerun: six passed, only onboarding completion timed out. The test sent the skip tap then waited on native persistence without advancing the widget clock. Pump the release frames before awaiting completion within runAsync; retain the bounded wait, actual UI tap, persisted completion assertion and no-financial-writes check. This is a scheduling correction to verify on Windows, not a confirmed production persistence defect. Formatting/whitespace checks only; Flutter test execution remains blocked under D071.
+
+
+## D143 — Separate tour interaction from completion persistence
+
+D142 Windows test hung for ten minutes; adding release pumps inside runAsync did not establish the timeout cause. Remove that mixed-clock block. The widget test now injects a recording PreferencesRepository completion method and asserts exactly one call plus coach disappearance and draft preservation. The separate real SQLite test continues to assert the stored onboarding version and no financial writes. Bound initial snapshot loading to five seconds. No production behavior changed. Formatting/whitespace checked; Windows rerun still required, and root cause of the native/test-clock hang is unverified.
