@@ -930,3 +930,8 @@ Windows focused rerun: six passed, only onboarding completion timed out. The tes
 ## D143 — Separate tour interaction from completion persistence
 
 D142 Windows test hung for ten minutes; adding release pumps inside runAsync did not establish the timeout cause. Remove that mixed-clock block. The widget test now injects a recording PreferencesRepository completion method and asserts exactly one call plus coach disappearance and draft preservation. The separate real SQLite test continues to assert the stored onboarding version and no financial writes. Bound initial snapshot loading to five seconds. No production behavior changed. Formatting/whitespace checked; Windows rerun still required, and root cause of the native/test-clock hang is unverified.
+
+
+## D144 — Diagnose tour hang with bounded phases and native cleanup
+
+D143 still times out after ten minutes on Windows. Stop claiming a known cause. Add explicit progress markers for snapshot, mounting, coach, skip, records and teardown; lower this test's overall timeout to 45 seconds. Close its native SQLite database inside tester.runAsync after explicitly unmounting the provider tree, with a five-second bound. Bound final native read too. These markers identify which phase actually stalls on the next Windows run. No production change; formatting and whitespace only, engine tests restricted under D071.
