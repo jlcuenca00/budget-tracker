@@ -935,3 +935,8 @@ D142 Windows test hung for ten minutes; adding release pumps inside runAsync did
 ## D144 — Diagnose tour hang with bounded phases and native cleanup
 
 D143 still times out after ten minutes on Windows. Stop claiming a known cause. Add explicit progress markers for snapshot, mounting, coach, skip, records and teardown; lower this test's overall timeout to 45 seconds. Close its native SQLite database inside tester.runAsync after explicitly unmounting the provider tree, with a five-second bound. Bound final native read too. These markers identify which phase actually stalls on the next Windows run. No production change; formatting and whitespace only, engine tests restricted under D071.
+
+
+## D145 — Flush cancelled Drift stream cleanup before native close
+
+Windows D144 markers confirm the entire tour widget test body completes, including skip invocation, coach dismissal, draft preservation and empty financial records. Failure is in teardown: Drift StreamQueryStore.markAsClosed schedules zero-duration fake timers during ProviderScope unmount; native database close waits while those callbacks remain pending. Pump the fake clock after unmount before awaiting native close, both in the body and the defensive teardown. Keep phase markers and bounded waits until verified. No production change. Formatting and whitespace passed; Windows execution still required.

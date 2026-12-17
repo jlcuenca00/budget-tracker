@@ -53,6 +53,8 @@ void main() {
       addTearDown(() async {
         print('TOUR: teardown begin');
         await tester.pumpWidget(const SizedBox.shrink());
+        // Drift defers cancelled stream cleanup with zero-duration timers.
+        await tester.pump(Duration.zero);
         await tester.runAsync(
           () => db.close().timeout(const Duration(seconds: 5)),
         );
@@ -126,6 +128,7 @@ void main() {
       print('TOUR: records checked');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
       print('TOUR: body complete');
     },
     timeout: const Timeout(Duration(seconds: 45)),
