@@ -18,21 +18,35 @@ void main() {
     tester,
   ) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(
+        () => db.close().timeout(const Duration(seconds: 5)),
+      );
+    });
     final now = DateTime.now();
     final day = budgetDay(now);
-    await BudgetRepository(db).save(
-      BudgetPlan(
-        id: 'test',
-        amount: 100000,
-        start: day,
-        end: day + 9,
-        rollover: BudgetRollover.spread,
-      ),
-      create: true,
+    await tester.runAsync(
+      () => BudgetRepository(db)
+          .save(
+            BudgetPlan(
+              id: 'test',
+              amount: 100000,
+              start: day,
+              end: day + 9,
+              rollover: BudgetRollover.spread,
+            ),
+            create: true,
+          )
+          .timeout(const Duration(seconds: 5)),
     );
     final clock = StreamController<DateTime>();
-    addTearDown(clock.close);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await clock.close();
+    });
     tester.view.physicalSize = const Size(390, 850);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);

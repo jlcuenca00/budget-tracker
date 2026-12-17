@@ -940,3 +940,8 @@ D143 still times out after ten minutes on Windows. Stop claiming a known cause. 
 ## D145 — Flush cancelled Drift stream cleanup before native close
 
 Windows D144 markers confirm the entire tour widget test body completes, including skip invocation, coach dismissal, draft preservation and empty financial records. Failure is in teardown: Drift StreamQueryStore.markAsClosed schedules zero-duration fake timers during ProviderScope unmount; native database close waits while those callbacks remain pending. Pump the fake clock after unmount before awaiting native close, both in the body and the defensive teardown. Keep phase markers and bounded waits until verified. No production change. Formatting and whitespace passed; Windows execution still required.
+
+
+## D146 — Budget fixture initialization and shared native cleanup
+
+Full-suite Windows run confirms additional failures. Budget dashboard fixture directly awaits SQLite save inside the widget fake clock before mounting, unlike the bounded runAsync setup used elsewhere. Move that initial native save into runAsync and bound it to five seconds. Unmount and drain zero-duration disposal callbacks before bounded real-async database close in budget/dashboard/appearance fixtures, following the now-passing onboarding cleanup. Release the injected clock's listener before closing its controller. Let theme-selection frames run before awaiting persistence. Budget form's zero-value expectation now matches BudgetPlan's actual positive-amount validation message rather than the unrelated Money parser wording. These are targeted fixture changes; formatting/whitespace only, Windows verification still pending. Other full-suite failures remain open.

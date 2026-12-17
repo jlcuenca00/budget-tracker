@@ -15,7 +15,13 @@ void main() {
     'budget form validates without losing input then saves metadata',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       await tester.pumpWidget(
         ProviderScope(
           overrides: [databaseProvider.overrideWithValue(db)],
@@ -74,7 +80,7 @@ void main() {
       await tester.ensureVisible(find.byKey(const ValueKey('save-budget')));
       await tester.tap(find.byKey(const ValueKey('save-budget')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('greater than zero'), findsOneWidget);
+      expect(find.textContaining('Choose a positive amount'), findsOneWidget);
       expect(
         tester
             .widget<TextField>(find.byKey(const ValueKey('budget-amount')))
@@ -193,7 +199,13 @@ void main() {
     tester,
   ) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(
+        () => db.close().timeout(const Duration(seconds: 5)),
+      );
+    });
     final snapshot = await tester.runAsync(
       () => LedgerRepository(db).watch().first,
     );

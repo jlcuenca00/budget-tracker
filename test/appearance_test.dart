@@ -21,7 +21,13 @@ void main() {
     'System follows phone brightness and Appearance/Feedback controls persist overrides',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final snapshot = await tester.runAsync(
         () => LedgerRepository(db).watch().first,
       );
@@ -49,6 +55,7 @@ void main() {
       );
       await openSetup(tester);
       await tester.tap(find.byKey(const ValueKey('theme-light')));
+      await tester.pumpAndSettle();
       final light = await tester.runAsync(
         () =>
             PreferencesRepository(db)
