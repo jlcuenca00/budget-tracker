@@ -91,6 +91,10 @@ void main() {
       // waits for it; fake-async continuations otherwise cannot make progress.
       await tester.runAsync(() async {
         await tester.tap(find.byKey(const ValueKey('onboarding-skip')));
+        // Material buttons may dispatch activation after their release frames.
+        // Advance the widget clock while native IO runs in the real zone.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
         await PreferencesRepository(db)
             .watch()
             .firstWhere((p) => p.onboardingCompleted)

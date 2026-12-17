@@ -920,3 +920,8 @@ Validation is pending; these changes do not establish that the full Windows test
 Windows focused run on D140: four passed, three failed. Measurement wrapper now uses a namespaced record key instead of the transaction's string key, avoiding ambiguous row finders. Baseline alignment coverage now computes independent TextPainter line metrics plus rendered text origins, avoiding both layout-only RenderBox baseline APIs. The onboarding integration test starts its SQLite-writing tap within runAsync, waits for persisted completion with a five-second bound, and explicitly unmounts the app before database teardown. This addresses a fake-async/native-IO scheduling risk; the timeout cause remains unconfirmed until rerun on Windows.
 
 Formatting and whitespace checks only in this environment. Flutter execution remains restricted by D071. Do not claim these focused tests or the full suite pass until rerun.
+
+
+## D142 — Pump release frames before waiting for onboarding persistence
+
+Windows focused rerun: six passed, only onboarding completion timed out. The test sent the skip tap then waited on native persistence without advancing the widget clock. Pump the release frames before awaiting completion within runAsync; retain the bounded wait, actual UI tap, persisted completion assertion and no-financial-writes check. This is a scheduling correction to verify on Windows, not a confirmed production persistence defect. Formatting/whitespace checks only; Flutter test execution remains blocked under D071.
