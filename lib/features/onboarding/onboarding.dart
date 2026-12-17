@@ -420,7 +420,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                           key: const ValueKey(
                                             'onboarding-next',
                                           ),
-                                          tooltip: 'Skip this step',
+
                                           onPressed: _finishing
                                               ? null
                                               : () {
@@ -435,6 +435,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                                 },
                                           icon: const Icon(
                                             Icons.arrow_forward_rounded,
+                                            semanticLabel: 'Skip this step',
                                           ),
                                         ),
                                     ],

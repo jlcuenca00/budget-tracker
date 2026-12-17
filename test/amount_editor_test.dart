@@ -34,10 +34,10 @@ void main() {
       final currencyBox = tester.renderObject<RenderBox>(currency);
       final numberBaseline =
           tester.getRect(digits).top +
-          numberBox.getDistanceToBaseline(TextBaseline.alphabetic)!;
+          numberBox.getDistanceToActualBaseline(TextBaseline.alphabetic)!;
       final currencyBaseline =
           tester.getRect(currency).top +
-          currencyBox.getDistanceToBaseline(TextBaseline.alphabetic)!;
+          currencyBox.getDistanceToActualBaseline(TextBaseline.alphabetic)!;
       expect(currencyBaseline, closeTo(numberBaseline, .5));
       final text = tester.widget<Text>(digits);
       final metrics = TextPainter(

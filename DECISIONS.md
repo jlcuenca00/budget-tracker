@@ -902,3 +902,14 @@ Replace history indexWhere lookup with a linear same-order path and O(n log n) m
 Validation run: formatting/whitespace; pure reconciliation analysis/probe passes 2,500 randomized cases against a maximal-common-order oracle plus 50k-ID scale cases. Extracted actual read-index implementation compiles against typed row stand-ins and passes 9,100 comparisons over 30k synthetic records; seven-field preference equality probe passes. Existing budget executable passes 14,490 allocation and continuity/boundary cases. Add/update unrun widget/repository tests for parent-widget identity on typing, red-only removal, index values/immutability and scoped preference emissions. Full Flutter analysis/suite, Android compile and native profiling remain unrun due the incomplete restored cache and D071 restriction. Do not equate extracted probes with full integration validation.
 
 Publish this shared-state refactor on refactor/performance-first-pass with a draft PR; do not replace main or distribute an APK until full checks pass. User's go-ahead authorizes implementation; the draft isolation is a validation measure, not another design-approval request. docs/REFACTOR_FIRST_PASS.md contains exact Windows verification commands and checks. No measured speedup or production-readiness claim.
+
+
+## D140 — Address failures from Windows verification
+
+The supplied Windows test log confirms that RecentTransactionsList reads Element.size during didUpdateWidget. Cache each row's completed layout height in a RenderProxyBox instead; removal uses that cached height and keeps the existing spring collapse. Capture immutable entry IDs in measurement callbacks so reconciliation cannot redirect a size to another row.
+
+The walkthrough coach is above Navigator and therefore has no Overlay ancestor for its skip-step tooltip. Keep the icon's accessible action name directly on the icon and remove that tooltip. Other application tooltips are unaffected.
+
+The amount editor baseline test queried the parent-layout-only baseline API from test code. Use the actual-baseline query instead, retaining the alignment assertion.
+
+Validation is pending; these changes do not establish that the full Windows test suite passes. Remaining failures need current-UI expectation and lifecycle review before release.

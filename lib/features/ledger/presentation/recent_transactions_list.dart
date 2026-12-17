@@ -1,3 +1,5 @@
+import 'package:flutter/rendering.dart';
+
 import '../../../core/deletion_motion.dart';
 import '../../../core/list_reconciliation.dart';
 
@@ -28,7 +30,7 @@ class RecentTransactionsList extends StatefulWidget {
 }
 
 class _RecentTransactionsListState extends State<RecentTransactionsList> {
-  final _rowKeys = <String, GlobalKey>{};
+  final _rowHeights = <String, double>{};
   var _listKey = GlobalKey<AnimatedListState>();
   late final _entries = [...widget.entries];
 
@@ -47,7 +49,7 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
       _entries
         ..clear()
         ..addAll(widget.entries);
-      _rowKeys.clear();
+      _rowHeights.clear();
       _listKey = GlobalKey<AnimatedListState>();
       return;
     }
@@ -55,8 +57,7 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
       final removed = _entries.removeAt(index);
       final deleted = !(widget.activeIds ?? wanted).contains(removed.id);
       final original = deleted ? null : oldWidget.rowBuilder(removed);
-      final height =
-          _rowKeys.remove(removed.id)?.currentContext?.size?.height ?? 56.0;
+      final height = _rowHeights.remove(removed.id) ?? 56.0;
       final pixels = height * MediaQuery.devicePixelRatioOf(context);
       final collapse = deletionDuration(pixels);
       _listKey.currentState!.removeItem(
@@ -97,7 +98,7 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
       _entries.insert(i, entry);
       _listKey.currentState!.insertItem(i, duration: duration);
     }
-    _rowKeys.removeWhere((_, key) => key.currentContext == null);
+    _rowHeights.removeWhere((id, _) => !wanted.contains(id));
   }
 
   @override
@@ -117,13 +118,17 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
         physics: const AlwaysScrollableScrollPhysics(
           parent: ClampingScrollPhysics(),
         ),
-        itemBuilder: (_, index, animation) => SizeTransition(
-          sizeFactor: animation,
-          child: KeyedSubtree(
-            key: _rowKeys.putIfAbsent(_entries[index].id, GlobalKey.new),
-            child: widget.rowBuilder(_entries[index]),
-          ),
-        ),
+        itemBuilder: (_, index, animation) {
+          final entry = _entries[index];
+          return SizeTransition(
+            sizeFactor: animation,
+            child: _MeasuredRow(
+              key: ValueKey(entry.id),
+              onHeight: (height) => _rowHeights[entry.id] = height,
+              child: widget.rowBuilder(entry),
+            ),
+          );
+        },
       ),
     ],
   );
@@ -135,4 +140,30 @@ class _DeletionSpringCurve extends Curve {
   final Duration duration;
   @override
   double transformInternal(double t) => deletionHeight(t, pixels, duration);
+}
+
+/// Records completed row layout without reading Element.size during build.
+class _MeasuredRow extends SingleChildRenderObjectWidget {
+  const _MeasuredRow({super.key, required this.onHeight, required super.child});
+  final ValueChanged<double> onHeight;
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RowMeasure(onHeight);
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RowMeasure renderObject,
+  ) {
+    renderObject.onHeight = onHeight;
+  }
+}
+
+class _RowMeasure extends RenderProxyBox {
+  _RowMeasure(this.onHeight);
+  ValueChanged<double> onHeight;
+  @override
+  void performLayout() {
+    super.performLayout();
+    onHeight(size.height);
+  }
 }
