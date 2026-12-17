@@ -87,13 +87,15 @@ void main() {
           .data;
       expect(amount, contains('5'));
       expect(find.textContaining('Tap − / +'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('onboarding-skip')));
-      await tester.runAsync(
-        () =>
-            PreferencesRepository(db)
-                .watch()
-                .firstWhere((p) => p.onboardingCompleted),
-      );
+      // Start the native database write in the same real async zone that
+      // waits for it; fake-async continuations otherwise cannot make progress.
+      await tester.runAsync(() async {
+        await tester.tap(find.byKey(const ValueKey('onboarding-skip')));
+        await PreferencesRepository(db)
+            .watch()
+            .firstWhere((p) => p.onboardingCompleted)
+            .timeout(const Duration(seconds: 5));
+      });
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const ValueKey('walkthrough-coach')), findsNothing);
@@ -103,6 +105,7 @@ void main() {
       );
       expect(await tester.runAsync(() => db.select(db.entries).get()), isEmpty);
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
     },
   );
 

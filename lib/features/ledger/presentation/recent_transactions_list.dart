@@ -123,7 +123,7 @@ class _RecentTransactionsListState extends State<RecentTransactionsList> {
           return SizeTransition(
             sizeFactor: animation,
             child: _MeasuredRow(
-              key: ValueKey(entry.id),
+              key: ValueKey(('measured-row', entry.id)),
               onHeight: (height) => _rowHeights[entry.id] = height,
               child: widget.rowBuilder(entry),
             ),

@@ -913,3 +913,10 @@ The walkthrough coach is above Navigator and therefore has no Overlay ancestor f
 The amount editor baseline test queried the parent-layout-only baseline API from test code. Use the actual-baseline query instead, retaining the alignment assertion.
 
 Validation is pending; these changes do not establish that the full Windows test suite passes. Remaining failures need current-UI expectation and lifecycle review before release.
+
+
+## D141 — Correct focused verification failures
+
+Windows focused run on D140: four passed, three failed. Measurement wrapper now uses a namespaced record key instead of the transaction's string key, avoiding ambiguous row finders. Baseline alignment coverage now computes independent TextPainter line metrics plus rendered text origins, avoiding both layout-only RenderBox baseline APIs. The onboarding integration test starts its SQLite-writing tap within runAsync, waits for persisted completion with a five-second bound, and explicitly unmounts the app before database teardown. This addresses a fake-async/native-IO scheduling risk; the timeout cause remains unconfirmed until rerun on Windows.
+
+Formatting and whitespace checks only in this environment. Flutter execution remains restricted by D071. Do not claim these focused tests or the full suite pass until rerun.
