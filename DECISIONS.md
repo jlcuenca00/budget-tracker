@@ -995,3 +995,8 @@ Latest full-suite output is interrupted after 77 passes and two home test failur
 ## D156 — Scope edit-session button assertion and native cleanup
 
 Latest captured suite reaches 82 passes then edit-session failures. The assertion banning all FilledButton widgets incorrectly includes all standard numeric keys. Assert absence of a separate visible Save changes label and presence of integrated keypad-save instead. Preserve tooltip action and edit persistence/cancel/failure checks. Apply explicit unmount/timer drain/bounded native close and 45-second test timeout. Production code unchanged; formatting/whitespace only here. Full-suite output is incomplete and must not be reported as complete.
+
+
+## D157 — Remaining keypad fixture scrolling, burst completion and cleanup
+
+Focused Windows output confirms Wallets menu center is outside viewport and Search navigation tap is obscured. Center and settle both before tapping, without suppressing warnings. Burst cleanup test's fixed one-second assumption predates current effect timing; settle finite animation before asserting paint removal and non-restart. Apply verified native database disposal pattern to keypad geometry and save/failure fixtures. Preserve geometry, persistence, error and feedback assertions. Formatting/whitespace only; focused Windows validation required. The reported later failed-save binding assertion follows an earlier timed-out test and is not yet an independent diagnosed app defect.
