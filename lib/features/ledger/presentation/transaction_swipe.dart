@@ -193,6 +193,7 @@ class _TransactionSwipeState extends State<TransactionSwipe>
 
   @override
   Widget build(BuildContext context) {
+    final gestureEpoch = _gestureEpoch;
     return Focus(
       onKeyEvent: (_, event) {
         if (_busy || _deleted || event is! KeyDownEvent)
@@ -233,10 +234,13 @@ class _TransactionSwipeState extends State<TransactionSwipe>
                     DismissDirection.startToEnd: 0.28,
                     DismissDirection.endToStart: 0.28,
                   },
-                  onUpdate: _update,
+                  onUpdate: (details) {
+                    if (gestureEpoch == _gestureEpoch) _update(details);
+                  },
                   background: _background(true),
                   secondaryBackground: _background(false),
                   confirmDismiss: (direction) async {
+                    if (gestureEpoch != _gestureEpoch) return false;
                     if (direction == DismissDirection.startToEnd) {
                       widget.onEdit();
                     } else {

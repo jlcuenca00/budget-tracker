@@ -1015,3 +1015,8 @@ Windows D158 focused batch completes in eight seconds with six passes and one fa
 ## D160 — Swipe test gesture distances and frame-safe assertions
 
 Focused result: six pass and five swipe failures. Fixed 200px gesture does not cross 28% of default 800px fixture after touch slop. Use width-relative threshold crossing and explicit initial slop movement; cross back below and above for repeated feedback. Paint tests now establish drag before sampling background. Failure test waits for outgoing motion before observing one pending write instead of assuming no callback at 16ms (flings are velocity-dependent). Move fully-left geometry assertion out of onDelete callback to after settled layout; preserve independent committed-no-rebound test, no-duplicate write, cancel and color assertions. Production swipe implementation unchanged. Formatting/whitespace checked; these hypotheses require Windows verification, no full-suite success claim.
+
+
+## D161 — Ignore stale updates from cancelled swipe generation
+
+Windows swipe tests: eight pass, motion-enabled cancellation retains 16px rounding. Pointer cancellation resets shape and changes Dismissible key, but outgoing gesture callbacks can run before old widget disposal and restore drag state. Capture the generation at build and ignore onUpdate/confirmDismiss from invalidated generations. This also prevents cancelled old recognizers from dispatching edit/delete, while existing busy/deleted cancellation guards preserve accepted writes. Keep regression assertions unchanged. Formatting/whitespace passed; actual cancellation fix requires Windows rerun, no native performance claim.
