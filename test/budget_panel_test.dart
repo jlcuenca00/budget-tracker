@@ -84,7 +84,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('save-budget')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Choose a positive amount'), findsOneWidget);
+      expect(
+        find.text(
+          'Enter an amount greater than zero and within the supported range.',
+        ),
+        findsOneWidget,
+      );
       expect(
         tester
             .widget<TextField>(find.byKey(const ValueKey('budget-amount')))

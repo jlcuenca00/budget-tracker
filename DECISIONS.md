@@ -950,3 +950,8 @@ Full-suite Windows run confirms additional failures. Budget dashboard fixture di
 ## D147 — Center scroll targets and settle before tapping
 
 Windows focused run: budget dashboard passes; two remaining failures contain explicit hit-test misses. Budget Save center is below the 600px fixture viewport; sound switch center hits the modal barrier. Scroll these targets with center alignment and settle layout/route motion before tapping. Keep validation and persistence assertions, without silencing missed-tap warnings. No production behavior change. Formatting and whitespace pass; actual reachability after scrolling requires Windows rerun.
+
+
+## D148 — Restore correct zero-amount validation expectation
+
+Windows rerun confirms appearance passes and taps no longer miss. Source tracing confirms budget _save calls Money.parse before BudgetPlan; Money.parse('0') throws 'Enter an amount greater than zero and within the supported range.'. D146 incorrectly changed this expectation to the later BudgetPlan error. Restore the parser message, preserving the invalid-input and successful-save assertions. Production validation is unchanged. Formatting/whitespace checked; focused Windows rerun pending.
