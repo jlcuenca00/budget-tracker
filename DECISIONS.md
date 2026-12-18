@@ -970,3 +970,8 @@ Windows dashboard run reaches 15 passes with two assertions failing and final ra
 ## D151 — Advance dismiss animation before rapid-delete persistence wait
 
 Windows dashboard run now passes 17 tests; only rapid-delete times out three times. Its loop drags then immediately awaits native persistence without pumping Dismissible's outgoing animation. The passing single-delete test pumps before the identical repository wait. Apply that ordering to the repeated-delete loop, preserving checks that every requested record is removed, only one Undo snackbar exists, and it expires without queued older messages. This covers consecutive completed deletions, not overlapping in-flight gestures. No production change; formatting/whitespace only pending Windows verification.
+
+
+## D152 — Legacy edit frame and current mode transition lookup
+
+Latest interrupted full suite reaches 72 passes and two failures. The aggregate edit test checks conditional warning text immediately after enterText without pumping its scheduled rebuild; pump a frame before the warning assertion, retaining aggregate save and stored-item checks. Motion test references removed mode-current-slide key; locate the FractionalTranslation directly above the current opacity key, retaining direction and width progression assertions. No production behavior change. Formatting/whitespace checked; focused and full suite results pending.
