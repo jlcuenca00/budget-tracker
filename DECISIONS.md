@@ -980,3 +980,8 @@ Latest interrupted full suite reaches 72 passes and two failures. The aggregate 
 ## D153 — Bound finance sheet test and flush native cleanup
 
 Windows full suite stalls at finance_sheet_test after 75 passes. This fixture still uses unbounded native db.close teardown without draining Drift cancellation timers, the pattern confirmed and corrected in onboarding. Apply explicit unmount, zero-duration pump and bounded runAsync close; bound initial snapshot acquisition and total test duration (45 seconds) too. This is a code-based likely cause pending isolated verification, not a confirmed device defect. Formatting/whitespace only; full Flutter execution remains restricted under D071.
+
+
+## D154 — Bound transfer fixture and drain native teardown
+
+Finance sheet focused run passes after D153. Header-transfer test still times out after ten minutes and uses the same unbounded db.close teardown. Apply verified unmount/zero-timer drain/bounded runAsync database close, bound initial snapshot waits and set 45-second test timeout. Preserve all transfer source/destination, amount, item and conservation assertions. No production changes. Timeout cause in this specific fixture remains a hypothesis pending rerun; formatting/whitespace only here.

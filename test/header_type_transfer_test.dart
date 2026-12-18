@@ -24,10 +24,16 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final repository = LedgerRepository(db);
       final initial = await tester.runAsync(() async {
-        await repository.watch().first;
+        await repository.watch().first.timeout(const Duration(seconds: 5));
         await repository.create(
           EntryDraft(
             kind: EntryKind.income,
@@ -38,7 +44,7 @@ void main() {
             items: const [SplitItem(name: 'Income', amount: 100000)],
           ),
         );
-        return repository.watch().first;
+        return repository.watch().first.timeout(const Duration(seconds: 5));
       });
       await tester.pumpWidget(
         ProviderScope(
@@ -157,6 +163,9 @@ void main() {
       expect(symbol(), EntryKind.expense);
       expect(find.byKey(const ValueKey('entry-type-panel')), findsNothing);
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 }
