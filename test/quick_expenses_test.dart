@@ -99,7 +99,12 @@ void main() {
       await tester.pumpAndSettle();
       updates.add(twice!);
       await tester.pumpAndSettle();
-      expect(find.text('₱17.00'), findsWidgets);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Spent today ₱17',
+        ),
+        findsOneWidget,
+      );
       expect(find.byTooltip('Undo'), findsNothing);
       expect(find.byTooltip('Redo'), findsNothing);
       expect(find.byTooltip('Edit last entry'), findsNothing);

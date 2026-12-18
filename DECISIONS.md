@@ -1005,3 +1005,8 @@ Focused Windows output confirms Wallets menu center is outside viewport and Sear
 ## D158 — Bound suite waits at the Flutter binding and drain remaining fixtures
 
 Completed Windows suite: 141 passed, 12 failed, roughly 20 minutes spent in two default widget timeouts. CLI/package timeout did not override Flutter binding's ten-minute default. test/flutter_test_config.dart sets AutomatedTestWidgetsFlutterBinding.defaultTestTimeout to 45 seconds; dart_test.yaml sets the package default too. Preserve explicit test timeouts. Apply verified database unmount/drain/native close to quick-expense, save-rebuild and currency fixtures; correct centered settings-menu scrolling, current summary semantic expectation and transition lookup. Swipe behavior failures remain under investigation and are not waived. Formatting/whitespace checked; Windows validation pending.
+
+
+## D159 — Correct repeated-preset projected summary assertion
+
+Windows D158 focused batch completes in eight seconds with six passes and one failure. Second quick-expense assertion still expects obsolete whole Text ₱17.00; assert current summary semantic label Spent today ₱17, matching the first preset check and decimal-omitting display. Keep both actual saved expense/count/balance assertions. No production changes. Formatting/whitespace checked; focused rerun pending.
