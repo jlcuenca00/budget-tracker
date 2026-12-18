@@ -54,7 +54,6 @@ void main() {
     }
     snapshot = await repo.watch().first;
   });
-  tearDown(() => db.close());
 
   Future<void> showDashboard(
     WidgetTester tester, {
@@ -64,6 +63,13 @@ void main() {
     bool livePreferences = false,
     EdgeInsets safeInsets = EdgeInsets.zero,
   }) async {
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(
+        () => db.close().timeout(const Duration(seconds: 5)),
+      );
+    });
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -113,7 +119,14 @@ void main() {
     (tester) async {
       await showDashboard(tester);
       expect(find.text('Spent today'), findsOneWidget);
-      expect(find.text('₱150.00'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Spent today ₱150',
+        ),
+        findsOneWidget,
+      );
       expect(find.byType(PageView), findsNothing);
       expect(find.byType(NavigationBar), findsNothing);
       await chooseWallet(tester, 'gcash');
@@ -124,13 +137,27 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         '5',
       );
-      expect(find.text('₱155.00'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Spent today ₱155',
+        ),
+        findsOneWidget,
+      );
       await chooseType(tester, 'income');
       await tester.pumpAndSettle();
       expect(find.text('Overall balance'), findsOneWidget);
       expect(find.byKey(const ValueKey('direct-parking')), findsNothing);
       expect(find.byTooltip('Add expense shortcut'), findsNothing);
-      expect(find.text('₱855.00'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Overall balance ₱855',
+        ),
+        findsOneWidget,
+      );
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         '5',
@@ -175,8 +202,10 @@ void main() {
       expect(find.text('Recent transactions'), findsOneWidget);
       expect(find.textContaining('Move money'), findsOneWidget);
       expect(
-        tester.getRect(find.text(snapshot.entries.first.title)).top,
-        greaterThan(tester.getRect(find.text(snapshot.entries.last.title)).top),
+        tester.getRect(find.byKey(ValueKey(snapshot.entries.first.id))).top,
+        greaterThan(
+          tester.getRect(find.byKey(ValueKey(snapshot.entries.last.id))).top,
+        ),
       );
       final panel = tester.getRect(find.byKey(const ValueKey('pull-surface')));
       final top = tester.getRect(find.byKey(const ValueKey('entry-panel')));
@@ -546,7 +575,14 @@ void main() {
       await showDashboard(tester, width: width, scale: 2, reduceMotion: true);
       await chooseType(tester, 'income');
       await tester.pumpAndSettle();
-      expect(find.text('₱850.00'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Overall balance ₱850',
+        ),
+        findsOneWidget,
+      );
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('keypad-save')),
         120,

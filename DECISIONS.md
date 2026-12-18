@@ -955,3 +955,8 @@ Windows focused run: budget dashboard passes; two remaining failures contain exp
 ## D148 — Restore correct zero-amount validation expectation
 
 Windows rerun confirms appearance passes and taps no longer miss. Source tracing confirms budget _save calls Money.parse before BudgetPlan; Money.parse('0') throws 'Enter an amount greater than zero and within the supported range.'. D146 incorrectly changed this expectation to the later BudgetPlan error. Restore the parser message, preserving the invalid-input and successful-save assertions. Production validation is unchanged. Formatting/whitespace checked; focused Windows rerun pending.
+
+
+## D149 — Update dashboard assertions to current summary and row identity
+
+Windows focused dashboard run: first failure expects obsolete whole Text '₱150.00', while ModeSummary renders animated digits and exposes a formatted, decimal-omitting semantic label. Assert the actual summary semantic label including its expected projected value. History row geometry now targets stable transaction ID keys instead of titles that the compact row intentionally does not paint. Add explicit widget unmount and zero-duration Drift disposal drain before bounded native database close using the verified onboarding cleanup pattern. No production behavior changed. Formatting/whitespace checked; dashboard and full suite remain unverified.
