@@ -965,3 +965,8 @@ Windows focused dashboard run: first failure expects obsolete whole Text '₱150
 ## D150 — Dashboard popup bounds and search scrolling
 
 Windows dashboard run reaches 15 passes with two assertions failing and final rapid-delete test incomplete. Popup is clamped to a 16px screen gutter at this 390px fixture width, so right edge is 374 rather than the anchor's 366; keep separate close-icon anchor assertion. Center and settle Search transactions before tapping, matching the verified settings scrolling correction. Restore fallback database teardown for tests that never call showDashboard, retaining native cleanup for mounted fixtures. Rapid-delete incomplete result remains unverified; do not claim full file passes. Formatting/whitespace only.
+
+
+## D151 — Advance dismiss animation before rapid-delete persistence wait
+
+Windows dashboard run now passes 17 tests; only rapid-delete times out three times. Its loop drags then immediately awaits native persistence without pumping Dismissible's outgoing animation. The passing single-delete test pumps before the identical repository wait. Apply that ordering to the repeated-delete loop, preserving checks that every requested record is removed, only one Undo snackbar exists, and it expires without queued older messages. This covers consecutive completed deletions, not overlapping in-flight gestures. No production change; formatting/whitespace only pending Windows verification.

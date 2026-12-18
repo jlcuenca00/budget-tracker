@@ -696,6 +696,8 @@ void main() {
         find.byKey(ValueKey('swipe-${entry.id}-0')),
         const Offset(-340, 0),
       );
+      // Dismissible must finish its outgoing frames before confirmDismiss writes.
+      await tester.pumpAndSettle();
       removed.add(entry.id);
       await tester.runAsync(
         () => LedgerRepository(db)
