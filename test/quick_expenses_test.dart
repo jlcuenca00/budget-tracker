@@ -18,7 +18,13 @@ void main() {
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       final ledger = LedgerRepository(db);
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final initial = await tester.runAsync(() => ledger.watch().first);
       final updates = StreamController<LedgerSnapshot>.broadcast();
       addTearDown(updates.close);
@@ -77,7 +83,12 @@ void main() {
         '7',
       );
       expect(saved.items.single.categoryId, 'transport');
-      expect(find.text('₱12.00'), findsWidgets);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Spent today ₱12',
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey('direct-parking')));
       final twice = await tester.runAsync(
         () => ledger
@@ -111,7 +122,13 @@ void main() {
     'shortcut editor validates then persists a new preset from the UI',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final snapshot = await tester.runAsync(
         () => LedgerRepository(db).watch().first,
       );
@@ -141,7 +158,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       await openSetup(tester);
-      await tester.ensureVisible(find.text('Expense shortcuts'));
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Expense shortcuts')),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Expense shortcuts'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('New shortcut'));

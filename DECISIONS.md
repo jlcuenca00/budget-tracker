@@ -1000,3 +1000,8 @@ Latest captured suite reaches 82 passes then edit-session failures. The assertio
 ## D157 — Remaining keypad fixture scrolling, burst completion and cleanup
 
 Focused Windows output confirms Wallets menu center is outside viewport and Search navigation tap is obscured. Center and settle both before tapping, without suppressing warnings. Burst cleanup test's fixed one-second assumption predates current effect timing; settle finite animation before asserting paint removal and non-restart. Apply verified native database disposal pattern to keypad geometry and save/failure fixtures. Preserve geometry, persistence, error and feedback assertions. Formatting/whitespace only; focused Windows validation required. The reported later failed-save binding assertion follows an earlier timed-out test and is not yet an independent diagnosed app defect.
+
+
+## D158 — Bound suite waits at the Flutter binding and drain remaining fixtures
+
+Completed Windows suite: 141 passed, 12 failed, roughly 20 minutes spent in two default widget timeouts. CLI/package timeout did not override Flutter binding's ten-minute default. test/flutter_test_config.dart sets AutomatedTestWidgetsFlutterBinding.defaultTestTimeout to 45 seconds; dart_test.yaml sets the package default too. Preserve explicit test timeouts. Apply verified database unmount/drain/native close to quick-expense, save-rebuild and currency fixtures; correct centered settings-menu scrolling, current summary semantic expectation and transition lookup. Swipe behavior failures remain under investigation and are not waived. Formatting/whitespace checked; Windows validation pending.

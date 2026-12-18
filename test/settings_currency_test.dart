@@ -17,7 +17,13 @@ void main() {
     'currency search saves locally, relabels history and survives restart without ledger writes',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final repository = LedgerRepository(db);
       final initial = await tester.runAsync(() async {
         await repository.watch().first;
@@ -109,7 +115,13 @@ void main() {
     'failed currency preference save retains search and allows retry',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final store = _FailingPreferences(db);
       await tester.pumpWidget(
         ProviderScope(
