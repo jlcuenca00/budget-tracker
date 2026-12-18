@@ -975,3 +975,8 @@ Windows dashboard run now passes 17 tests; only rapid-delete times out three tim
 ## D152 — Legacy edit frame and current mode transition lookup
 
 Latest interrupted full suite reaches 72 passes and two failures. The aggregate edit test checks conditional warning text immediately after enterText without pumping its scheduled rebuild; pump a frame before the warning assertion, retaining aggregate save and stored-item checks. Motion test references removed mode-current-slide key; locate the FractionalTranslation directly above the current opacity key, retaining direction and width progression assertions. No production behavior change. Formatting/whitespace checked; focused and full suite results pending.
+
+
+## D153 — Bound finance sheet test and flush native cleanup
+
+Windows full suite stalls at finance_sheet_test after 75 passes. This fixture still uses unbounded native db.close teardown without draining Drift cancellation timers, the pattern confirmed and corrected in onboarding. Apply explicit unmount, zero-duration pump and bounded runAsync close; bound initial snapshot acquisition and total test duration (45 seconds) too. This is a code-based likely cause pending isolated verification, not a confirmed device defect. Formatting/whitespace only; full Flutter execution remains restricted under D071.
