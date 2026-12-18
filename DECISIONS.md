@@ -990,3 +990,8 @@ Finance sheet focused run passes after D153. Header-transfer test still times ou
 ## D155 — Home search scroll and native cleanup
 
 Latest full-suite output is interrupted after 77 passes and two home test failures. Home fixtures retain old ensureVisible/tap ordering and unbounded database teardown. Center and settle Search transactions before tapping, preserving empty-state assertions. Register explicit unmount, zero-timer drain and bounded native close for each home widget test. No production behavior changes. Formatting/whitespace checked; home tests and completed full suite pending Windows verification.
+
+
+## D156 — Scope edit-session button assertion and native cleanup
+
+Latest captured suite reaches 82 passes then edit-session failures. The assertion banning all FilledButton widgets incorrectly includes all standard numeric keys. Assert absence of a separate visible Save changes label and presence of integrated keypad-save instead. Preserve tooltip action and edit persistence/cancel/failure checks. Apply explicit unmount/timer drain/bounded native close and 45-second test timeout. Production code unchanged; formatting/whitespace only here. Full-suite output is incomplete and must not be reported as complete.

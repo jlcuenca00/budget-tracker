@@ -21,7 +21,13 @@ void main() {
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
         final db = AppDatabase.forTesting(NativeDatabase.memory());
-        addTearDown(db.close);
+        addTearDown(() async {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pump(Duration.zero);
+          await tester.runAsync(
+            () => db.close().timeout(const Duration(seconds: 5)),
+          );
+        });
         final repository = LedgerRepository(db);
         final date = DateTime(2026, 12, 1, 8, 23, 17);
         final snapshot = await tester.runAsync(() async {
@@ -76,7 +82,8 @@ void main() {
         );
         expect(find.byTooltip('Add expense shortcut'), findsNothing);
         expect(find.byKey(const ValueKey('keypad-edit-note')), findsNothing);
-        expect(find.byType(FilledButton), findsNothing);
+        expect(find.text('Save changes'), findsNothing);
+        expect(find.byKey(const ValueKey('keypad-save')), findsOneWidget);
         expect(find.byTooltip('Choose wallet: Cash'), findsOneWidget);
         expect(find.byKey(const ValueKey('keypad-edit-type')), findsOneWidget);
         await tester.longPress(find.byKey(const ValueKey('keypad-edit-type')));
@@ -167,7 +174,10 @@ void main() {
           save ? '423' : '3',
         );
         expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
       },
+      timeout: const Timeout(Duration(seconds: 45)),
     );
   }
 }
