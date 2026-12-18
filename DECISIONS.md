@@ -985,3 +985,8 @@ Windows full suite stalls at finance_sheet_test after 75 passes. This fixture st
 ## D154 — Bound transfer fixture and drain native teardown
 
 Finance sheet focused run passes after D153. Header-transfer test still times out after ten minutes and uses the same unbounded db.close teardown. Apply verified unmount/zero-timer drain/bounded runAsync database close, bound initial snapshot waits and set 45-second test timeout. Preserve all transfer source/destination, amount, item and conservation assertions. No production changes. Timeout cause in this specific fixture remains a hypothesis pending rerun; formatting/whitespace only here.
+
+
+## D155 — Home search scroll and native cleanup
+
+Latest full-suite output is interrupted after 77 passes and two home test failures. Home fixtures retain old ensureVisible/tap ordering and unbounded database teardown. Center and settle Search transactions before tapping, preserving empty-state assertions. Register explicit unmount, zero-timer drain and bounded native close for each home widget test. No production behavior changes. Formatting/whitespace checked; home tests and completed full suite pending Windows verification.
