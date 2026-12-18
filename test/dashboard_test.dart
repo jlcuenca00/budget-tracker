@@ -17,8 +17,10 @@ import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 void main() {
   late AppDatabase db;
   late LedgerSnapshot snapshot;
+  var closed = false;
 
   setUp(() async {
+    closed = false;
     db = AppDatabase.forTesting(NativeDatabase.memory());
     final repo = LedgerRepository(db);
     final now = DateTime.now();
@@ -53,6 +55,10 @@ void main() {
       await repo.create(entry);
     }
     snapshot = await repo.watch().first;
+  });
+
+  tearDown(() async {
+    if (!closed) await db.close();
   });
 
   Future<void> showDashboard(
@@ -307,7 +313,10 @@ void main() {
       final panel = tester.getRect(
         find.byKey(const ValueKey('entry-details-panel')),
       );
-      expect(panel.right, closeTo(anchor.right, 0.1));
+      expect(
+        panel.right,
+        closeTo(374, 0.1),
+      ); // 390px viewport, 16px safe gutter
       expect(panel.bottom, lessThan(anchor.top));
       expect(
         tester.getRect(find.byKey(const ValueKey('close-entry-details'))),
@@ -542,7 +551,11 @@ void main() {
     (tester) async {
       await showDashboard(tester);
       await openSetup(tester);
-      await tester.ensureVisible(find.text('Search transactions').last);
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Search transactions').last),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Search transactions').last);
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('history-search'));

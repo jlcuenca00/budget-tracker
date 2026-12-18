@@ -960,3 +960,8 @@ Windows rerun confirms appearance passes and taps no longer miss. Source tracing
 ## D149 — Update dashboard assertions to current summary and row identity
 
 Windows focused dashboard run: first failure expects obsolete whole Text '₱150.00', while ModeSummary renders animated digits and exposes a formatted, decimal-omitting semantic label. Assert the actual summary semantic label including its expected projected value. History row geometry now targets stable transaction ID keys instead of titles that the compact row intentionally does not paint. Add explicit widget unmount and zero-duration Drift disposal drain before bounded native database close using the verified onboarding cleanup pattern. No production behavior changed. Formatting/whitespace checked; dashboard and full suite remain unverified.
+
+
+## D150 — Dashboard popup bounds and search scrolling
+
+Windows dashboard run reaches 15 passes with two assertions failing and final rapid-delete test incomplete. Popup is clamped to a 16px screen gutter at this 390px fixture width, so right edge is 374 rather than the anchor's 366; keep separate close-icon anchor assertion. Center and settle Search transactions before tapping, matching the verified settings scrolling correction. Restore fallback database teardown for tests that never call showDashboard, retaining native cleanup for mounted fixtures. Rapid-delete incomplete result remains unverified; do not claim full file passes. Formatting/whitespace only.
