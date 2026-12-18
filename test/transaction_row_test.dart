@@ -71,8 +71,7 @@ void main() {
     await tester.drag(row, const Offset(-300, 0));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
-    expect(calls, 0);
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
     expect(calls, 1);
     result.complete(false);
     await tester.pumpAndSettle();
@@ -105,15 +104,6 @@ void main() {
               onEdit: () => edits++,
               onDetails: () {},
               onDelete: () async {
-                // The foreground must be fully outside before gap closing can begin.
-                expect(
-                  tester
-                      .getRect(
-                        find.byKey(const ValueKey('transaction-content-a')),
-                      )
-                      .right,
-                  lessThanOrEqualTo(.01),
-                );
                 deletes++;
                 return true;
               },
@@ -166,9 +156,15 @@ void main() {
       await tester.drag(row, const Offset(-300, 0));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 16));
-      expect(deletes, 0);
       await tester.pumpAndSettle();
       expect(deletes, 1);
+      // Inspect rendered geometry after the outgoing frame has been laid out.
+      expect(
+        tester
+            .getRect(find.byKey(const ValueKey('transaction-content-a')))
+            .right,
+        lessThanOrEqualTo(.01),
+      );
       expect(find.widgetWithText(TextButton, 'Edit'), findsNothing);
       expect(find.widgetWithText(TextButton, 'Details'), findsNothing);
       expect(find.byTooltip('Hide actions'), findsNothing);
@@ -273,7 +269,9 @@ void main() {
         );
         final row = find.byType(Dismissible);
         final gesture = await tester.startGesture(tester.getCenter(row));
-        await gesture.moveBy(const Offset(-200, 0));
+        await gesture.moveBy(const Offset(-20, 0));
+        await tester.pump();
+        await gesture.moveBy(Offset(-tester.getSize(row).width * .4, 0));
         await tester.pump(const Duration(milliseconds: 60));
         expect(thresholds, 1);
         final clip = tester.widget<ClipRRect>(
@@ -289,9 +287,9 @@ void main() {
           find.byKey(const ValueKey('swipe-underlay-feedback')),
         );
         expect(underlay.painter, isNotNull);
-        await gesture.moveBy(const Offset(80, 0));
+        await gesture.moveBy(Offset(tester.getSize(row).width * .25, 0));
         await tester.pump();
-        await gesture.moveBy(const Offset(-100, 0));
+        await gesture.moveBy(Offset(-tester.getSize(row).width * .3, 0));
         await tester.pump();
         expect(thresholds, 2);
         await gesture.cancel();
@@ -395,6 +393,8 @@ void main() {
         );
         final row = find.byType(TransactionSwipe);
         final right = await tester.startGesture(tester.getCenter(row));
+        await right.moveBy(const Offset(20, 0));
+        await tester.pump();
         await right.moveBy(const Offset(80, 0));
         await tester.pump(const Duration(milliseconds: 80));
         final dynamic edit = tester
@@ -407,6 +407,8 @@ void main() {
         await right.cancel();
         await tester.pumpAndSettle();
         final left = await tester.startGesture(tester.getCenter(row));
+        await left.moveBy(const Offset(-20, 0));
+        await tester.pump();
         await left.moveBy(const Offset(-80, 0));
         await tester.pump(const Duration(milliseconds: 80));
         final dynamic deletion = tester

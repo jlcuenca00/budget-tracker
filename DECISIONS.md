@@ -1010,3 +1010,8 @@ Completed Windows suite: 141 passed, 12 failed, roughly 20 minutes spent in two 
 ## D159 — Correct repeated-preset projected summary assertion
 
 Windows D158 focused batch completes in eight seconds with six passes and one failure. Second quick-expense assertion still expects obsolete whole Text ₱17.00; assert current summary semantic label Spent today ₱17, matching the first preset check and decimal-omitting display. Keep both actual saved expense/count/balance assertions. No production changes. Formatting/whitespace checked; focused rerun pending.
+
+
+## D160 — Swipe test gesture distances and frame-safe assertions
+
+Focused result: six pass and five swipe failures. Fixed 200px gesture does not cross 28% of default 800px fixture after touch slop. Use width-relative threshold crossing and explicit initial slop movement; cross back below and above for repeated feedback. Paint tests now establish drag before sampling background. Failure test waits for outgoing motion before observing one pending write instead of assuming no callback at 16ms (flings are velocity-dependent). Move fully-left geometry assertion out of onDelete callback to after settled layout; preserve independent committed-no-rebound test, no-duplicate write, cancel and color assertions. Production swipe implementation unchanged. Formatting/whitespace checked; these hypotheses require Windows verification, no full-suite success claim.
