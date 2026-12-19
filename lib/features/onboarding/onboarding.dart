@@ -472,7 +472,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
             instruction = 'Choose the start and end dates, then tap Save.';
           }
           if (controller.finished) {
-            instruction = 'You’re ready to track your money.\n\nYou’ve tried income, expenses, editing, Undo and budgets. Demo transactions and budgets will be discarded when you continue. Your personal records stay unchanged.';
+            instruction = 'Welcome to Money Tracker.\n\nYou’re all set. Track your spending, keep your wallets in view, and make your budget work for you.';
           } else if (target != null) {
             _completionAnchor = target;
           }
@@ -511,6 +511,13 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
               fit: StackFit.expand,
               children: [
                 _WalkthroughScope(controller: controller, child: child!),
+                if (controller.active && controller.finished)
+                  Positioned.fill(
+                    child: ModalBarrier(
+                      dismissible: false,
+                      color: Colors.black.withValues(alpha: .58),
+                    ),
+                  ),
                 if (controller.active && !controller.finished)
                   Positioned.fill(
                     child: IgnorePointer(
@@ -547,7 +554,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
                             maxWidth: 480,
-                            maxHeight: MediaQuery.sizeOf(context).height * .43,
+                            maxHeight:
+                                MediaQuery.sizeOf(context).height *
+                                (controller.finished ? .75 : .43),
                           ),
                           child: Material(
                             elevation: controller.practice ? 0 : 8,
@@ -558,7 +567,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                             clipBehavior: Clip.antiAlias,
                             child: SingleChildScrollView(
                               child: Padding(
-                                padding: const EdgeInsets.all(16),
+                                padding: EdgeInsets.all(
+                                  controller.finished ? 24 : 16,
+                                ),
                                 child: Column(
                                   key: const ValueKey('walkthrough-coach'),
                                   mainAxisSize: MainAxisSize.min,
@@ -605,22 +616,25 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                       crossAxisAlignment:
                                           WrapCrossAlignment.center,
                                       children: [
-                                        Text(
-                                          '${controller.step + 1}/${_steps.length}',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .labelSmall,
-                                        ),
-                                        TextButton(
-                                          key: const ValueKey(
-                                            'onboarding-skip',
+                                        if (!controller.finished)
+                                          Text(
+                                            '${controller.step + 1}/${_steps.length}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelSmall,
                                           ),
-                                          onPressed: _finishing
-                                              ? null
-                                              : _finish,
-                                          child: const Text('Skip tour'),
-                                        ),
-                                        if (!controller.practice &&
+                                        if (!controller.finished)
+                                          TextButton(
+                                            key: const ValueKey(
+                                              'onboarding-skip',
+                                            ),
+                                            onPressed: _finishing
+                                                ? null
+                                                : _finish,
+                                            child: const Text('Skip tour'),
+                                          ),
+                                        if (!controller.finished &&
+                                            !controller.practice &&
                                             controller.step > 0)
                                           TextButton(
                                             onPressed: _finishing
@@ -766,10 +780,13 @@ class _CoachPlacement extends SingleChildLayoutDelegate {
   @override
   BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
       BoxConstraints(
-        maxWidth: (constraints.maxWidth - 16).clamp(0.0, 360.0),
+        maxWidth: (constraints.maxWidth - (completed ? 32 : 16)).clamp(
+          0.0,
+          completed ? 440.0 : 360.0,
+        ),
         maxHeight: (constraints.maxHeight - insets.vertical - 24).clamp(
           0.0,
-          240.0,
+          completed ? double.infinity : 240.0,
         ),
       );
   @override

@@ -1126,3 +1126,8 @@ Windows analyzer reports unnecessary_null_comparison and dead_code after D179. T
 ## D181 — Follow keypad editing and moving sheet targets
 
 User reports amount-edit cue highlights the display instead of keypad and Budget cue loops on Overall balance. Point edit input at the existing real number-key anchor until a change, then confirm. Suppress summary fallback while money menu is open. Refresh target bounds during the owning modal route animation, removing listeners on route changes/disposal, so moving Budget controls are tracked after opening instead of retaining their initial offscreen position. Financial writes and practice isolation unchanged. Formatting and whitespace checked; actual phone menu progression and Flutter regressions remain unverified.
+
+
+## D182 — Welcome completion modal with room to read
+
+User requests a larger final walkthrough modal, welcome copy instead of sandbox cleanup explanation, no Skip/count and darker backdrop. Increase only completion width to 440 logical pixels (32px viewport margin) and available height to 75% rather than the hint 240px cap; retain scrolling for unusually large text/small displays. Use 24px padding, concise welcome copy, one Continue to Money Tracker action, and a nondismissible 58% black backdrop. Ordinary hints retain prior sizing and controls. Practice isolation/disposal behavior is unchanged. Formatting/whitespace checked; phone fit and Flutter regression execution pending.

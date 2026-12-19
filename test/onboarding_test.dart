@@ -10,6 +10,46 @@ import 'package:money_tracker/features/onboarding/onboarding.dart';
 import 'package:money_tracker/main.dart';
 
 void main() {
+  testWidgets('completion welcomes without tour controls and fits normally', (
+    tester,
+  ) async {
+    final guide = WalkthroughController(practice: true);
+    addTearDown(guide.dispose);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          walkthroughProvider.overrideWithValue(guide),
+          preferencesProvider.overrideWith(
+            (ref) =>
+                Stream.value(const AppPreferences(onboardingCompleted: true)),
+          ),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => WalkthroughHost(child: child!),
+          home: const Scaffold(body: Text('Dashboard')),
+        ),
+      ),
+    );
+    await tester.pump();
+    guide.start();
+    guide.go(8);
+    guide.act('budget-ended');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.textContaining('Welcome to Money Tracker.'), findsOneWidget);
+    expect(find.text('Skip tour'), findsNothing);
+    expect(find.text('9/9'), findsNothing);
+    expect(find.textContaining('discarded'), findsNothing);
+    expect(
+      find.text('Continue to Money Tracker').hitTestable(),
+      findsOneWidget,
+    );
+    expect(find.byType(ModalBarrier), findsWidgets);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   testWidgets('host mounts without an anchor and keeps content interactive', (
     tester,
   ) async {
