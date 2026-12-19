@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:money_tracker/app/providers.dart';
 import 'package:money_tracker/features/ledger/data/database.dart';
 import 'package:money_tracker/features/ledger/data/ledger_repository.dart';
+import 'package:money_tracker/features/ledger/domain/budget.dart';
 import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 import 'package:money_tracker/features/onboarding/onboarding.dart';
 import 'package:money_tracker/main.dart';
@@ -171,6 +172,8 @@ void main() {
                 .timeout(const Duration(seconds: 5)),
       );
       final completion = _TourCompletionRepository(db);
+      final guide = WalkthroughController();
+      addTearDown(guide.dispose);
       tester.view.physicalSize = const Size(390, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -179,6 +182,14 @@ void main() {
         ProviderScope(
           overrides: [
             databaseProvider.overrideWithValue(db),
+            walkthroughProvider.overrideWithValue(guide),
+            presetsProvider.overrideWith((ref) => Stream.value(const [])),
+            budgetProvider.overrideWith(
+              (ref) => Stream.value(BudgetBook(const [])),
+            ),
+            budgetClockProvider.overrideWith(
+              (ref) => Stream.value(DateTime(2026, 12, 19)),
+            ),
             preferencesRepositoryProvider.overrideWithValue(completion),
             ledgerProvider.overrideWith((ref) => Stream.value(data!)),
             preferencesProvider.overrideWith(
@@ -207,11 +218,13 @@ void main() {
           .widget<Text>(find.byKey(const ValueKey('keypad-amount')))
           .data;
       expect(amount, contains('5'));
-      expect(find.textContaining('Tap − / +'), findsOneWidget);
+      expect(find.text('Tap to switch transaction type.'), findsOneWidget);
+      expect(guide.step, 1);
       await tester.tap(find.byKey(const ValueKey('onboarding-skip')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(completion.calls, 1);
+      expect(guide.active, isFalse);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.byKey(const ValueKey('walkthrough-coach')), findsNothing);
