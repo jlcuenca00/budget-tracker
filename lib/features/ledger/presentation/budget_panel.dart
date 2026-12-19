@@ -93,7 +93,6 @@ class BudgetPanel extends ConsumerWidget {
     final book = ref.watch(budgetProvider);
     final ledger = ref.watch(ledgerProvider);
     final now = ref.watch(budgetClockProvider).asData?.value ?? DateTime.now();
-    final currency = CurrencyScope.of(context);
     final ready =
         book.hasValue && !book.hasError && ledger.hasValue && !ledger.hasError;
     final plan = book.asData?.value.current;
@@ -153,7 +152,7 @@ class BudgetPanel extends ConsumerWidget {
         else ...[
           if (plan != null) ...[
             BudgetOverview(progress: current!),
-            if (current!.completed) ...[
+            if (current.completed) ...[
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: () => _edit(context, null),

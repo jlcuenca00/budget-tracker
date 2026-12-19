@@ -59,7 +59,7 @@ class _BudgetPillFillState extends State<BudgetPillFill>
   void _syncWave() {
     final moving =
         !_quiet &&
-        TickerMode.of(context) &&
+        TickerMode.valuesOf(context).enabled &&
         (_previewTo > 0 && _previewTo < 1 ||
             _markerTo > 0 ||
             _preview.isAnimating ||

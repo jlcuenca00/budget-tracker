@@ -14,7 +14,6 @@ import '../../../app/providers.dart';
 import '../../../app/widgets/page_transition.dart';
 import '../data/database.dart';
 import '../data/ledger_repository.dart';
-import '../domain/ledger.dart';
 import 'quick_expenses.dart';
 import 'keypad_home.dart';
 import 'settings_panel.dart';
@@ -32,20 +31,6 @@ final _icons = [
   Icons.account_balance_wallet_outlined,
   Icons.bar_chart_rounded,
   Icons.tune_rounded,
-];
-final _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
 ];
 
 class HomeScreen extends ConsumerStatefulWidget {

@@ -1020,3 +1020,8 @@ Focused result: six pass and five swipe failures. Fixed 200px gesture does not c
 ## D161 — Ignore stale updates from cancelled swipe generation
 
 Windows swipe tests: eight pass, motion-enabled cancellation retains 16px rounding. Pointer cancellation resets shape and changes Dismissible key, but outgoing gesture callbacks can run before old widget disposal and restore drag state. Capture the generation at build and ignore onUpdate/confirmDismiss from invalidated generations. This also prevents cancelled old recognizers from dispatching edit/delete, while existing busy/deleted cancellation guards preserve accepted writes. Keep regression assertions unchanged. Formatting/whitespace passed; actual cancellation fix requires Windows rerun, no native performance claim.
+
+
+## D162 — Analyzer warnings and deprecated ticker APIs
+
+Windows verification: all 153 tests passed in 88 seconds. Analysis reports zero errors, four warnings and 116 notices. Remove unused budget currency local, redundant current assertion, unused Home ledger import/month list, and three unnecessary imports. Replace deprecated TickerMode.of calls with valuesOf(context).enabled, preserving enabled-state behavior. Braces and tool-script notices remain outstanding; analysis is not yet clean. Formatting/whitespace checked locally; full dependency analysis and engine tests remain unavailable under the recorded environment constraints.
