@@ -42,9 +42,9 @@ void main() {
       session.guide.start();
       final expense = await ledger.create(draft(EntryKind.expense, 500));
       expect(session.guide.step, 1);
-      await ledger.create(draft(EntryKind.income, 2000));
+      final income = await ledger.create(draft(EntryKind.income, 2000));
       expect(session.guide.step, 2);
-      await ledger.update(expense, draft(EntryKind.expense, 700));
+      await ledger.update(income, draft(EntryKind.income, 2500));
       expect(session.guide.step, 3);
       await ledger.delete(expense);
       await ledger.restore(expense);

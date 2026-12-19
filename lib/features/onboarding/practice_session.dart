@@ -90,9 +90,13 @@ class PracticeSession {
 class _PracticeLedger extends LedgerRepository {
   _PracticeLedger(super.db, this.guide);
   final WalkthroughController guide;
+  final _incomes = <String>{};
+  final _expenses = <String>{};
   @override
   Future<String> create(EntryDraft draft) async {
     final id = await super.create(draft);
+    if (draft.kind == EntryKind.income) _incomes.add(id);
+    if (draft.kind == EntryKind.expense) _expenses.add(id);
     guide.act(
       draft.kind == EntryKind.income ? 'income-saved' : 'expense-saved',
     );
@@ -119,19 +123,19 @@ class _PracticeLedger extends LedgerRepository {
   @override
   Future<void> update(String id, EntryDraft draft) async {
     await super.update(id, draft);
-    guide.act('edited');
+    if (_incomes.contains(id)) guide.act('edited');
   }
 
   @override
   Future<void> delete(String id) async {
     await super.delete(id);
-    guide.act('deleted');
+    if (_expenses.contains(id)) guide.act('deleted');
   }
 
   @override
   Future<void> restore(String id) async {
     await super.restore(id);
-    guide.act('restored');
+    if (_expenses.contains(id)) guide.act('restored');
   }
 }
 

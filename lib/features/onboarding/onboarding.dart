@@ -377,9 +377,12 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                               : 'practice-keypad',
                         ]
                       : controller.historyVisible
-                      ? ['practice-row']
+                      ? ['practice-row-income']
                       : ['history'],
-                3 => controller.historyVisible ? ['practice-row'] : ['history'],
+                3 =>
+                  controller.historyVisible
+                      ? ['practice-row-expense']
+                      : ['history'],
                 4 => ['practice-undo'],
                 5 => [
                   if (controller.historyVisible)
@@ -443,9 +446,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                     'practice-confirm' => 'Press ✓ to save.',
                     'amount' when controller.editingEntry =>
                       'Change this amount using the keypad.',
-                    'practice-row' when controller.step == 2 =>
-                      'Swipe this transaction right to edit.',
-                    'practice-row' => 'Swipe this transaction left to delete.',
+                    'practice-row-income' => 'Swipe this income right to edit.',
+                    'practice-row-expense' =>
+                      'Swipe this expense left to delete.',
                     'practice-undo' => 'Tap Undo to restore it.',
                     'history' when controller.step == 5 =>
                       'Push the transaction handle up to return home.',
@@ -533,6 +536,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                             repaint: _gesture,
                             phase: () => quiet ? .5 : _gesture.value,
                             rect: () => target == null ? null : animatedTarget,
+                            dimBackground: !controller.editingEntry,
                             motion: keypadHighlight ? 'keypad' : motion,
                             color: Theme.of(context).colorScheme.primary,
                           ),
@@ -718,11 +722,13 @@ class _GestureHint extends CustomPainter {
     required this.rect,
     required this.motion,
     required this.color,
+    this.dimBackground = true,
   }) : super(repaint: repaint);
   final double Function() phase;
   final Rect? Function() rect;
   final String motion;
   final Color color;
+  final bool dimBackground;
   @override
   void paint(Canvas canvas, Size size) {
     final target = rect();
@@ -738,10 +744,12 @@ class _GestureHint extends CustomPainter {
     final outline = RRect.fromRectAndRadius(target, Radius.circular(radius));
     final background = Path()..addRect(Offset.zero & size);
     final opening = Path()..addRRect(outline.inflate(3));
-    canvas.drawPath(
-      Path.combine(PathOperation.difference, background, opening),
-      Paint()..color = Colors.black.withValues(alpha: .48),
-    );
+    if (dimBackground) {
+      canvas.drawPath(
+        Path.combine(PathOperation.difference, background, opening),
+        Paint()..color = Colors.black.withValues(alpha: .48),
+      );
+    }
     canvas.drawRRect(outline, paint);
     if (motion == 'keypad') return;
     final direction = switch (motion) {

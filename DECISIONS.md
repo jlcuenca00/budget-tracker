@@ -1136,3 +1136,8 @@ User requests a larger final walkthrough modal, welcome copy instead of sandbox 
 ## D183 — Highlight the keypad for free amount entry
 
 Amount entry accepts any digits, so highlighting only 5 is misleading. Register the actual full keypad row bounds and use it for initial expense, income, editing before a change, budget expense and overspend entry. Keep confirm, mode and budget amount text-field targets specific to their actual controls; the budget editor uses the system keyboard rather than this keypad. Draw the full keypad contour and outside dimming without a center tap dot/pulse; retain gesture cues on individual actions. Formatting and whitespace checked; rendered bounds and walkthrough progression require phone verification.
+
+
+## D184 — Show editing undimmed and identify the intended practice rows
+
+User requests editing income and deleting expense, with the editing page fully visible. Give transaction anchors kind-specific IDs; practice edit highlights income, delete highlights expense, and instructions name the type. Practice repository only advances edit for created income IDs and delete/Undo for created expense IDs after successful writes. Existing operations remain available and financial behavior unchanged. Suppress only the walkthrough dim paint while editing; retain target outlines, cues and coach. Update isolation test to edit income then delete/restore expense. Formatting/whitespace checked; widget and phone progression verification pending.
