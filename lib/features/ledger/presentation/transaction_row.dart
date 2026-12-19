@@ -95,8 +95,9 @@ class TransactionRow extends StatelessWidget {
                     if (value.trim().isNotEmpty &&
                         !details.any(
                           (v) => v.toLowerCase() == value.trim().toLowerCase(),
-                        ))
+                        )) {
                       details.add(value.trim());
+                    }
                   }
                   final detailText = details.join(' · ');
                   final amountText = Text(
@@ -144,7 +145,7 @@ class TransactionRow extends StatelessWidget {
                       ),
                     ],
                   );
-                  if (large)
+                  if (large) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -158,6 +159,7 @@ class TransactionRow extends StatelessWidget {
                         metadata,
                       ],
                     );
+                  }
                   return Row(
                     children: [
                       Expanded(flex: 5, child: amountText),

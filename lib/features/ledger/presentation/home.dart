@@ -551,8 +551,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       wallet: destination == null ? wallet : '$wallet → $destination',
       tag: tags,
       onThreshold: () {
-        if (ref.read(preferencesProvider).asData?.value.haptics ?? true)
+        if (ref.read(preferencesProvider).asData?.value.haptics ?? true) {
           HapticFeedback.selectionClick().ignore();
+        }
       },
       minHeight: minHeight,
       contentInset: contentInset,
@@ -582,13 +583,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
       return true;
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _replaceDeletionMessage(
           const SnackBar(
             content: Text('Could not delete. Please try again.'),
             persist: false,
           ),
         );
+      }
       return false;
     }
   }
@@ -604,7 +606,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     try {
       await ref.read(ledgerRepositoryProvider).restore(id);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _replaceDeletionMessage(
           SnackBar(
             content: const Text('Could not undo. Try again.'),
@@ -616,6 +618,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         );
+      }
     }
   }
 

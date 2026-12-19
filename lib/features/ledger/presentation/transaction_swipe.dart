@@ -196,8 +196,9 @@ class _TransactionSwipeState extends State<TransactionSwipe>
     final gestureEpoch = _gestureEpoch;
     return Focus(
       onKeyEvent: (_, event) {
-        if (_busy || _deleted || event is! KeyDownEvent)
+        if (_busy || _deleted || event is! KeyDownEvent) {
           return KeyEventResult.ignored;
+        }
         if (event.logicalKey == LogicalKeyboardKey.enter) {
           widget.onEdit();
         } else if (event.logicalKey == LogicalKeyboardKey.delete) {

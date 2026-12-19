@@ -164,12 +164,13 @@ class BudgetPanel extends ConsumerWidget {
                 try {
                   await ref.read(budgetRepositoryProvider).archive(plan.id);
                 } catch (_) {
-                  if (context.mounted)
+                  if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
                         content: Text('Could not stop budget. Try again.'),
                       ),
                     );
+                  }
                 }
               },
               child: const Text('End budget'),
@@ -405,11 +406,12 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
       ),
       helpText: 'Budget dates · both days included',
     );
-    if (mounted && range != null)
+    if (mounted && range != null) {
       setState(() {
         _start = budgetDay(range.start);
         _end = budgetDay(range.end);
       });
+    }
   }
 
   Future<void> _save() async {
@@ -433,11 +435,12 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
     } on FormatException catch (error) {
       if (mounted) setState(() => _error = error.message.toString());
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               'Could not save budget. Your inputs are still here. Try again.',
         );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

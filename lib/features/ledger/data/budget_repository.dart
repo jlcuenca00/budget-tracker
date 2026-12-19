@@ -23,10 +23,12 @@ class BudgetRepository {
   Future<void> save(BudgetPlan plan, {required bool create}) =>
       db.transaction(() async {
         final book = await read();
-        if (create && book.plans.any((p) => p.id == plan.id))
+        if (create && book.plans.any((p) => p.id == plan.id)) {
           throw StateError('Budget already exists.');
-        if (!create && book.current?.id != plan.id)
+        }
+        if (!create && book.current?.id != plan.id) {
           throw StateError('Budget changed. Reopen it before editing.');
+        }
         final plans = [
           for (final old in book.plans)
             if (create)

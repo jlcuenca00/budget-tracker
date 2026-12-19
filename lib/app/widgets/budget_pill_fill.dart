@@ -83,8 +83,9 @@ class _BudgetPillFillState extends State<BudgetPillFill>
   void didUpdateWidget(BudgetPillFill oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.values.saved == widget.values.saved &&
-        oldWidget.values.preview == widget.values.preview)
+        oldWidget.values.preview == widget.values.preview) {
       return;
+    }
     final savedChanged = _savedTo != widget.values.saved;
     final previewChanged =
         _previewTo != widget.values.preview ||
@@ -219,8 +220,9 @@ class _MarkerGeometry {
   Path? _cached;
   double? _height, _density;
   Path path(double height, double density) {
-    if (_cached != null && _height == height && _density == density)
+    if (_cached != null && _height == height && _density == density) {
       return _cached!;
+    }
     // A full wave must contain an integer number of dash/gap pairs.
     // Otherwise resetting the phase at four seconds jumps the dash pattern.
     final period = Path()

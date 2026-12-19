@@ -83,8 +83,9 @@ class PreferencesRepository {
         AppSettingsCompanion.insert(key: key, value: value),
       );
   Future<void> setCurrency(String code) {
-    if (!Currencies.all.any((c) => c.code == code))
+    if (!Currencies.all.any((c) => c.code == code)) {
       throw ArgumentError('Unknown currency');
+    }
     return _set('currency', code);
   }
 

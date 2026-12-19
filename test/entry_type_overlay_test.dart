@@ -122,11 +122,12 @@ void main() {
           symbols.evaluate().length + crosses.evaluate().length,
           lessThanOrEqualTo(1),
         );
-        if (symbols.evaluate().isNotEmpty)
+        if (symbols.evaluate().isNotEmpty) {
           expect(
             tester.widget<TransactionTypeSymbol>(symbols).kind,
             EntryKind.income,
           );
+        }
       }
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('entry-type-panel')), findsNothing);

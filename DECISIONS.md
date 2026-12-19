@@ -1025,3 +1025,8 @@ Windows swipe tests: eight pass, motion-enabled cancellation retains 16px roundi
 ## D162 — Analyzer warnings and deprecated ticker APIs
 
 Windows verification: all 153 tests passed in 88 seconds. Analysis reports zero errors, four warnings and 116 notices. Remove unused budget currency local, redundant current assertion, unused Home ledger import/month list, and three unnecessary imports. Replace deprecated TickerMode.of calls with valuesOf(context).enabled, preserving enabled-state behavior. Braces and tool-script notices remain outstanding; analysis is not yet clean. Formatting/whitespace checked locally; full dependency analysis and engine tests remain unavailable under the recorded environment constraints.
+
+
+## D163 — Preserve user automatic cleanup and finish reported style notices
+
+Apply the user's cleanup.patch (91 fixes across 30 files) after a clean apply check. Retain generated braces, null shorthand, literal and package imports. Finish remaining keyboard else-if and reconciliation loop braces; remove temporary onboarding phase prints now that cleanup is verified; keep CLI probe output using dart:io stdout.writeln. No lint rules disabled. Windows prior baseline: all 153 tests pass; latest analyzer before this patch: zero errors/warnings, 20 info notices. Source formatting/whitespace checked; full analysis/test results after this cleanup require Windows verification. Local user auto-fixes must be preserved when updating their branch; review/reconcile overlapping changes before pull.

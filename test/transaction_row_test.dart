@@ -345,13 +345,13 @@ void main() {
           );
           expect(material.type, MaterialType.transparency);
         }
-        final amountColors = [
+        final amountColors = {
           for (final kind in ['expense', 'income', 'transfer'])
             tester
                 .widget<Text>(find.byKey(ValueKey('transaction-amount-$kind')))
                 .style!
                 .color,
-        ].toSet();
+        };
         expect(amountColors.length, 3);
         expect(find.text('+'), findsNothing);
         expect(find.text('−'), findsNothing);

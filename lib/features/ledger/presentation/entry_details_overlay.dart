@@ -194,12 +194,14 @@ class _TypeSymbolPainter extends CustomPainter {
     final half = size.shortestSide * .26;
     if (kind == EntryKind.transfer) {
       final gap = size.shortestSide * .13;
-      for (final y in [cy - gap, cy + gap])
+      for (final y in [cy - gap, cy + gap]) {
         canvas.drawLine(Offset(cx - half, y), Offset(cx + half, y), paint);
+      }
     } else {
       canvas.drawLine(Offset(cx - half, cy), Offset(cx + half, cy), paint);
-      if (kind == EntryKind.income)
+      if (kind == EntryKind.income) {
         canvas.drawLine(Offset(cx, cy - half), Offset(cx, cy + half), paint);
+      }
     }
   }
 

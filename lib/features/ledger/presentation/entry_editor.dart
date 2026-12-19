@@ -213,11 +213,12 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
     } on ArgumentError catch (e) {
       if (mounted) setState(() => _error = e.message.toString());
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               'Could not save. Your changes are still here; please try again.',
         );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -230,7 +231,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       firstDate: DateTime(_date.year < 2000 ? _date.year : 2000),
       lastDate: DateTime(_date.year > 2100 ? _date.year : 2100, 12, 31),
     );
-    if (date != null && mounted)
+    if (date != null && mounted) {
       setState(() {
         _date = DateTime(
           date.year,
@@ -244,6 +245,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         );
         _dirty = true;
       });
+    }
   }
 
   Future<void> _pickTime() async {
@@ -251,7 +253,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
       context: context,
       initialTime: TimeOfDay.fromDateTime(_date),
     );
-    if (time != null && mounted)
+    if (time != null && mounted) {
       setState(() {
         _date = DateTime(
           _date.year,
@@ -262,6 +264,7 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
         );
         _dirty = true;
       });
+    }
   }
 
   Widget _walletPicker({bool destination = false}) => EditorPicker(
@@ -392,12 +395,13 @@ class _EntryEditorState extends ConsumerState<EntryEditor> {
                           onSelected: _saving
                               ? null
                               : (selected) {
-                                  if (selected && kind != _kind)
+                                  if (selected && kind != _kind) {
                                     setState(() {
                                       _kind = kind;
                                       _category = '';
                                       _dirty = true;
                                     });
+                                  }
                                 },
                         ),
                     ],

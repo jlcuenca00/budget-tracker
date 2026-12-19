@@ -149,8 +149,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted)
+    if (state == AppLifecycleState.resumed && mounted) {
       ref.invalidate(budgetClockProvider);
+    }
   }
 
   @override
@@ -270,11 +271,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       await ref.read(ledgerRepositoryProvider).update(editing.entry.id, draft);
       saved = true;
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               'Changes not saved. Your edits are still here. Try again.',
         );
+      }
     } finally {
       if (mounted) {
         setState(() => _saving = false);
@@ -292,7 +294,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         context: context,
         initialTime: TimeOfDay.fromDateTime(original),
       );
-      if (mounted && picked != null)
+      if (mounted && picked != null) {
         setState(
           () => _editDate = DateTime(
             original.year,
@@ -302,6 +304,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             picked.minute,
           ),
         );
+      }
     } else {
       final picked = await showDatePicker(
         context: context,
@@ -309,7 +312,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         firstDate: DateTime(1900),
         lastDate: DateTime(2200),
       );
-      if (mounted && picked != null)
+      if (mounted && picked != null) {
         setState(
           () => _editDate = DateTime(
             picked.year,
@@ -321,6 +324,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             original.millisecond,
           ),
         );
+      }
     }
   }
 
@@ -342,8 +346,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (identical(plan, _budgetPlan) &&
         identical(data, _budgetData) &&
         day == _budgetDay &&
-        _budgetRevision == _budgetCachedRevision)
+        _budgetRevision == _budgetCachedRevision) {
       return _budgetProgress;
+    }
     if (!identical(data, _budgetData) ||
         _budgetRevision != _budgetCachedRevision) {
       final ids = data.entries.map((e) => e.id).toSet();
@@ -455,8 +460,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _error = _input.message;
     }
     _inputRevision.value++;
-    if ((_input.minor ?? 0) > 0 && key != 'backspace' && key != 'C')
+    if ((_input.minor ?? 0) > 0 && key != 'backspace' && key != 'C') {
       ref.read(walkthroughProvider).act('typed');
+    }
     unawaited(GameFeedback.play(_prefs, 'tap'));
   }
 
@@ -559,8 +565,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _openFinance() async {
-    if (_saving || _financeOpen || _detailsOpen || _walletOpen || _typeOpen)
+    if (_saving || _financeOpen || _detailsOpen || _walletOpen || _typeOpen) {
       return;
+    }
     setState(() => _financeOpen = true);
     ref.read(walkthroughProvider).act('money-opened');
     await showModalBottomSheet<void>(
@@ -598,9 +605,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                 leading: const Icon(Icons.bar_chart_rounded),
                 title: const Text('Insights'),
                 subtitle: const Text('Explore income and spending'),
-                onTap: widget.onOpenInsights == null
-                    ? null
-                    : widget.onOpenInsights,
+                onTap: widget.onOpenInsights,
               ),
               const BudgetShortcut(),
               const Divider(height: 32),
@@ -743,8 +748,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _pickType() async {
-    if (_saving || _typeOpen || _walletOpen || _detailsOpen || _financeOpen)
+    if (_saving || _typeOpen || _walletOpen || _detailsOpen || _financeOpen) {
       return;
+    }
     final box = _typeAnchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final data = widget.data;
@@ -774,8 +780,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         onSource: (id) {
           if (!mounted) return;
           setState(() => _wallet = id);
-          if (_editing == null)
+          if (_editing == null) {
             _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
+          }
         },
         onDestination: (id) {
           if (mounted) setState(() => _destination = id);
@@ -787,8 +794,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
   }
 
   Future<void> _pickWallet() async {
-    if (_saving || _detailsOpen || _walletOpen || _typeOpen || _financeOpen)
+    if (_saving || _detailsOpen || _walletOpen || _typeOpen || _financeOpen) {
       return;
+    }
     final box = _walletAnchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final data = widget.data;
@@ -817,11 +825,13 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
           if (!mounted) return;
           setState(() {
             _wallet = id;
-            if (_kind == EntryKind.transfer && _destination == id)
+            if (_kind == EntryKind.transfer && _destination == id) {
               _destination = null;
+            }
           });
-          if (_editing == null)
+          if (_editing == null) {
             _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
+          }
         },
       );
     } finally {
@@ -837,8 +847,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         _detailsOpen ||
         _walletOpen ||
         _typeOpen ||
-        _kind == EntryKind.transfer)
+        _kind == EntryKind.transfer) {
       return;
+    }
     final box = _tagAnchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final anchor = box.localToGlobal(Offset.zero) & box.size;
@@ -855,11 +866,12 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             .colorScheme
             .primaryContainer,
         onCategory: (id) {
-          if (mounted)
+          if (mounted) {
             setState(() {
               _category = id;
               _categoryChanged = true;
             });
+          }
         },
       );
     } finally {

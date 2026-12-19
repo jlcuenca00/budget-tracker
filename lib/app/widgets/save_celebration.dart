@@ -116,8 +116,9 @@ class _PaperConfettiState extends State<PaperConfetti>
         vsync: this,
         duration: const Duration(milliseconds: 1500),
       )..addStatusListener((status) {
-        if (status == AnimationStatus.completed && mounted)
+        if (status == AnimationStatus.completed && mounted) {
           widget.onCompleted?.call();
+        }
       });
   final _paper = trialPaper(0xB0D6E7);
   @override

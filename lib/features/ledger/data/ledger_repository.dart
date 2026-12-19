@@ -56,16 +56,18 @@ class _LedgerIndex {
     );
     for (final e in snapshot.entries) {
       add(e.walletId, e.kind == 'income' ? e.amount : -e.amount);
-      if (e.kind == 'transfer' && e.destinationId != null)
+      if (e.kind == 'transfer' && e.destinationId != null) {
         add(e.destinationId!, e.amount);
+      }
       final date = DateTime.fromMillisecondsSinceEpoch(e.occurredAt);
       (byMonth[(date.year, date.month)] ??= []).add(e);
-      if (e.kind == 'expense')
+      if (e.kind == 'expense') {
         days.update(
           (date.year, date.month, date.day),
           (value) => value + e.amount,
           ifAbsent: () => e.amount,
         );
+      }
     }
     balances = Map.unmodifiable(amounts);
     dailyExpenses = Map.unmodifiable(days);

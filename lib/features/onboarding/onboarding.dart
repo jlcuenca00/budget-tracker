@@ -79,14 +79,16 @@ class WalkthroughController extends ChangeNotifier {
       if (context == null ||
           render is! RenderBox ||
           !render.attached ||
-          !render.hasSize)
+          !render.hasSize) {
         continue;
+      }
       var visible = true;
       context.visitAncestorElements((element) {
         final widget = element.widget;
         if (widget is Offstage && widget.offstage ||
-            widget is Opacity && widget.opacity < .1)
+            widget is Opacity && widget.opacity < .1) {
           visible = false;
+        }
         return visible;
       });
       if (!visible) continue;
@@ -216,8 +218,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
       await ref.read(preferencesRepositoryProvider).completeOnboarding();
       if (mounted) ref.read(walkthroughProvider).stop();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = 'Could not remember completion. Please retry.');
+      }
     } finally {
       if (mounted) setState(() => _finishing = false);
     }

@@ -74,8 +74,9 @@ void main() {
       'C',
     ];
     for (var i = 0; i < 20000; i++) {
-      if (random.nextBool())
+      if (random.nextBool()) {
         input.moveCursor(random.nextInt(input.text.length + 3) - 1);
+      }
       input.press(keys[random.nextInt(keys.length)]);
       expect(syntax.hasMatch(input.text), isTrue);
       expect(input.text.replaceAll('.', '').length, lessThanOrEqualTo(15));

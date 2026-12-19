@@ -51,16 +51,13 @@ void main() {
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       addTearDown(() async {
-        print('TOUR: teardown begin');
         await tester.pumpWidget(const SizedBox.shrink());
         // Drift defers cancelled stream cleanup with zero-duration timers.
         await tester.pump(Duration.zero);
         await tester.runAsync(
           () => db.close().timeout(const Duration(seconds: 5)),
         );
-        print('TOUR: teardown complete');
       });
-      print('TOUR: loading snapshot');
       final data = await tester.runAsync(
         () =>
             LedgerRepository(db)
@@ -68,13 +65,11 @@ void main() {
                 .first
                 .timeout(const Duration(seconds: 5)),
       );
-      print('TOUR: snapshot loaded');
       final completion = _TourCompletionRepository(db);
       tester.view.physicalSize = const Size(390, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      print('TOUR: mounting app');
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -92,7 +87,6 @@ void main() {
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      print('TOUR: coach mounted');
       expect(find.byKey(const ValueKey('walkthrough-coach')), findsOneWidget);
       expect(find.byKey(const ValueKey('keypad-amount')), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('onboarding-next')));
@@ -109,7 +103,6 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('onboarding-skip')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
-      print('TOUR: skip dispatched');
       expect(completion.calls, 1);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -118,18 +111,15 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         amount,
       );
-      print('TOUR: checking records');
       expect(
         await tester.runAsync(
           () => db.select(db.entries).get().timeout(const Duration(seconds: 5)),
         ),
         isEmpty,
       );
-      print('TOUR: records checked');
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(Duration.zero);
-      print('TOUR: body complete');
     },
     timeout: const Timeout(Duration(seconds: 45)),
   );

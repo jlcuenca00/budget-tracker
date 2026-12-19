@@ -84,19 +84,21 @@ class _AmountEditorState extends State<AmountEditor> {
     return Focus(
       focusNode: _focus,
       onKeyEvent: (_, event) {
-        if (!widget.active || event is! KeyDownEvent)
+        if (!widget.active || event is! KeyDownEvent) {
           return KeyEventResult.ignored;
+        }
         final key = event.logicalKey;
-        if (key == LogicalKeyboardKey.arrowLeft)
+        if (key == LogicalKeyboardKey.arrowLeft) {
           _move(widget.input.cursor - 1);
-        else if (key == LogicalKeyboardKey.arrowRight)
+        } else if (key == LogicalKeyboardKey.arrowRight) {
           _move(widget.input.cursor + 1);
-        else if (key == LogicalKeyboardKey.home)
+        } else if (key == LogicalKeyboardKey.home) {
           _move(0);
-        else if (key == LogicalKeyboardKey.end)
+        } else if (key == LogicalKeyboardKey.end) {
           _move(value.length);
-        else
+        } else {
           return KeyEventResult.ignored;
+        }
         return KeyEventResult.handled;
       },
       child: Row(

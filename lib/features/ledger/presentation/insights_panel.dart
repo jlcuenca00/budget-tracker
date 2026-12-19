@@ -81,12 +81,13 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
         .toSet();
     final categories = <String?, int>{};
     for (final id in expenseIds) {
-      for (final item in data.itemsForEntry(id))
+      for (final item in data.itemsForEntry(id)) {
         categories.update(
           item.categoryId,
           (v) => v + item.amount,
           ifAbsent: () => item.amount,
         );
+      }
     }
     final ranked = categories.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
@@ -166,10 +167,11 @@ class _InsightsPanelState extends ConsumerState<InsightsPanel> {
               ),
             ];
             if (constraints.maxWidth < 300 ||
-                MediaQuery.textScalerOf(context).scale(16) > 23)
+                MediaQuery.textScalerOf(context).scale(16) > 23) {
               return Column(
                 children: [cards[0], const SizedBox(height: 12), cards[1]],
               );
+            }
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
