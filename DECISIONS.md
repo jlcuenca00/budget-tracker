@@ -1081,3 +1081,8 @@ User requests active-budget mode pill to open Budget stats directly and reports 
 ## D172 — Budget regression waits must not settle repeating wave
 
 Windows D171 regression fails at pumpAndSettle after restoring a spent transaction. BudgetPillFill intentionally repeats _wave whenever fill movement is enabled, so the widget scheduler never settles. Replace newly added settle waits with explicit frame and finite 1800ms virtual-clock advancement, matching the existing test's approach. Keep deletion/restore totals and direct budget route assertions unchanged. No app animation delays or motion changes. Formatting/whitespace checked; Windows rerun pending.
+
+
+## D173 — Budget walkthrough follows concrete visible controls
+
+User confirms budget routing/refresh regression passes and requests walkthrough correction. Register separate live anchors on Budget shortcut, Set a budget, amount input, date-range row, Apply and End budget. Replace broad budget-sheet highlight selection with actual visible-control priority. Track valid amount and reviewed dates as practice substeps, leaving budget-created/ended advancement exclusively driven by committed repository writes. Native date picker open suppresses the underlying budget highlight, shows date-specific instruction, and cancellation does not count as reviewing dates. End-budget guidance uses direct pill route from D171. Add unrun controller substep/reset coverage. Formatting/whitespace checked; device cue placement, scrolling and date-picker interaction need review. Do not claim final UX or APK readiness.

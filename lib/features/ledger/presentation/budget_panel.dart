@@ -65,18 +65,21 @@ class BudgetShortcut extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final book = ref.watch(budgetProvider);
     final plan = book.asData?.value.current;
-    return ListTile(
-      key: const ValueKey('open-budget'),
-      leading: const Icon(Icons.savings_outlined),
-      title: const Text('Budget'),
-      subtitle: Text(
-        book.hasError
-            ? 'Could not load budget'
-            : plan == null
-            ? 'Set an amount and a date range'
-            : '${_date(context, plan.start)} – ${_date(context, plan.end)}',
+    return WalkthroughTarget(
+      id: 'open-budget',
+      child: ListTile(
+        key: const ValueKey('open-budget'),
+        leading: const Icon(Icons.savings_outlined),
+        title: const Text('Budget'),
+        subtitle: Text(
+          book.hasError
+              ? 'Could not load budget'
+              : plan == null
+              ? 'Set an amount and a date range'
+              : '${_date(context, plan.start)} – ${_date(context, plan.end)}',
+        ),
+        onTap: () => showBudgetPanel(context),
       ),
-      onTap: () => showBudgetPanel(context),
     );
   }
 }
@@ -161,21 +164,25 @@ class BudgetPanel extends ConsumerWidget {
                 child: const Text('Start next budget'),
               ),
             ],
-            TextButton(
-              onPressed: () async {
-                try {
-                  await ref.read(budgetRepositoryProvider).archive(plan.id);
-                } catch (_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Could not stop budget. Try again.'),
-                      ),
-                    );
+            WalkthroughTarget(
+              id: 'end-budget',
+              child: TextButton(
+                key: const ValueKey('end-budget'),
+                onPressed: () async {
+                  try {
+                    await ref.read(budgetRepositoryProvider).archive(plan.id);
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Could not stop budget. Try again.'),
+                        ),
+                      );
+                    }
                   }
-                }
-              },
-              child: const Text('End budget'),
+                },
+                child: const Text('End budget'),
+              ),
             ),
           ] else ...[
             Padding(
@@ -192,10 +199,13 @@ class BudgetPanel extends ConsumerWidget {
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 20),
-                  FilledButton(
-                    key: const ValueKey('create-budget'),
-                    onPressed: () => _edit(context, null),
-                    child: const Text('Set a budget'),
+                  WalkthroughTarget(
+                    id: 'create-budget',
+                    child: FilledButton(
+                      key: const ValueKey('create-budget'),
+                      onPressed: () => _edit(context, null),
+                      child: const Text('Set a budget'),
+                    ),
                   ),
                 ],
               ),
@@ -398,6 +408,7 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
 
   Future<void> _dates() async {
     FocusScope.of(context).unfocus();
+    ref.read(walkthroughProvider).act('budget-picker-opened');
     final range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(2000),
@@ -408,7 +419,9 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
       ),
       helpText: 'Budget dates · both days included',
     );
+    if (mounted) ref.read(walkthroughProvider).act('budget-picker-closed');
     if (mounted && range != null) {
+      ref.read(walkthroughProvider).act('budget-dates-reviewed');
       setState(() {
         _start = budgetDay(range.start);
         _end = budgetDay(range.end);
@@ -492,50 +505,72 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: Semantics(
               label: 'Total budget',
-              child: TextField(
-                key: const ValueKey('budget-amount'),
-                controller: _amount,
-                focusNode: _amountFocus,
-                enabled: !_saving,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.displayLarge,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => FocusScope.of(context).unfocus(),
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                ],
-                decoration: InputDecoration(
-                  filled: false,
-                  hintText: _amountFocus.hasFocus ? null : '0',
-                  hintStyle: Theme.of(context).textTheme.displayLarge?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+              child: WalkthroughTarget(
+                id: 'budget-amount',
+                child: TextField(
+                  key: const ValueKey('budget-amount'),
+                  controller: _amount,
+                  focusNode: _amountFocus,
+                  enabled: !_saving,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.displayLarge,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 12,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  ],
+                  decoration: InputDecoration(
+                    filled: false,
+                    hintText: _amountFocus.hasFocus ? null : '0',
+                    hintStyle: Theme.of(context).textTheme.displayLarge
+                        ?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 12,
+                    ),
                   ),
+                  onChanged: (_) {
+                    setState(() {});
+                    var valid = false;
+                    try {
+                      valid = Money.parse(_amount.text) > 0;
+                    } catch (_) {}
+                    ref
+                        .read(walkthroughProvider)
+                        .act(
+                          valid
+                              ? 'budget-amount-valid'
+                              : 'budget-amount-invalid',
+                        );
+                  },
                 ),
-                onChanged: (_) => setState(() {}),
               ),
             ),
           ),
           const SizedBox(height: 20),
-          ListTile(
-            key: const ValueKey('budget-date-range'),
-            minTileHeight: 64,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-            leading: const Icon(Icons.calendar_month_outlined),
-            title: Text('${_date(context, _start)} – ${_date(context, _end)}'),
-            subtitle: Text('$days days · including both dates'),
-            trailing: const Icon(Icons.expand_more),
-            onTap: _saving ? null : _dates,
+          WalkthroughTarget(
+            id: 'budget-date-range',
+            child: ListTile(
+              key: const ValueKey('budget-date-range'),
+              minTileHeight: 64,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              leading: const Icon(Icons.calendar_month_outlined),
+              title: Text(
+                '${_date(context, _start)} – ${_date(context, _end)}',
+              ),
+              subtitle: Text('$days days · including both dates'),
+              trailing: const Icon(Icons.expand_more),
+              onTap: _saving ? null : _dates,
+            ),
           ),
           const SizedBox(height: 20),
           const Divider(height: 1),
@@ -568,13 +603,16 @@ class _BudgetEditorState extends ConsumerState<BudgetEditor> {
               ),
             ),
           const SizedBox(height: 20),
-          FilledButton(
-            key: const ValueKey('save-budget'),
-            onPressed: _saving ? null : _save,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(60),
+          WalkthroughTarget(
+            id: 'save-budget',
+            child: FilledButton(
+              key: const ValueKey('save-budget'),
+              onPressed: _saving ? null : _save,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(60),
+              ),
+              child: Text(_saving ? 'Saving…' : 'Apply budget'),
             ),
-            child: Text(_saving ? 'Saving…' : 'Apply budget'),
           ),
         ],
       ),

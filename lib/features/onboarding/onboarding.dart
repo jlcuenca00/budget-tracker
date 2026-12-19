@@ -29,6 +29,9 @@ class WalkthroughController extends ChangeNotifier {
   final _anchors = <String, Set<GlobalKey>>{};
   bool active = false;
   bool hasDraft = false;
+  bool budgetAmountValid = false,
+      budgetDatesReviewed = false,
+      budgetPickerOpen = false;
   int step = 0;
   bool finished = false;
   final opened = <String>{};
@@ -43,6 +46,11 @@ class WalkthroughController extends ChangeNotifier {
   ];
   void act(String action) {
     if (_disposed || !active || finished) return;
+    if (action == 'budget-amount-valid') budgetAmountValid = true;
+    if (action == 'budget-amount-invalid') budgetAmountValid = false;
+    if (action == 'budget-dates-reviewed') budgetDatesReviewed = true;
+    if (action == 'budget-picker-opened') budgetPickerOpen = true;
+    if (action == 'budget-picker-closed') budgetPickerOpen = false;
     if (action == 'typed') hasDraft = true;
     if (action == 'expense-saved' || action == 'income-saved') hasDraft = false;
     for (final panel in ['wallet', 'category', 'money']) {
@@ -68,6 +76,9 @@ class WalkthroughController extends ChangeNotifier {
     finished = false;
     opened.clear();
     hasDraft = false;
+    budgetAmountValid = false;
+    budgetDatesReviewed = false;
+    budgetPickerOpen = false;
     active = true;
     notifyListeners();
   }
@@ -294,6 +305,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
         builder: (context, child) {
           final surface = _surface.currentContext?.findRenderObject();
           final step = _steps[controller.step];
+          var instruction = step.$2;
           Rect? locate(RenderBox box) {
             if (controller.practice) {
               final candidates = switch (controller.step) {
@@ -305,12 +317,43 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                 2 => ['practice-row', 'practice-confirm', 'history'],
                 3 || 5 => ['practice-row', 'history'],
                 4 => ['history'],
-                6 || 7 => ['practice-budget', 'money-panel', 'summary'],
+                6 => [
+                  if (controller.budgetPickerOpen)
+                    'budget-date-picker'
+                  else ...[
+                    if (!controller.budgetAmountValid)
+                      'budget-amount'
+                    else if (!controller.budgetDatesReviewed)
+                      'budget-date-range'
+                    else
+                      'save-budget',
+                    'create-budget',
+                    'open-budget',
+                    'summary',
+                  ],
+                ],
+                7 => ['end-budget', 'summary'],
                 _ => ['summary'],
               };
               for (final id in candidates) {
                 final bounds = controller.target(id, box);
-                if (bounds != null) return bounds;
+                if (bounds != null) {
+                  instruction = switch (id) {
+                    'budget-amount' => 'Enter your practice budget amount.',
+                    'budget-date-range' => 'Choose the dates. Both days count.',
+                    'save-budget' =>
+                      'Check the daily allowance, then Apply budget.',
+                    'create-budget' => 'Tap Set a budget.',
+                    'open-budget' =>
+                      'Open Budget to set up your practice plan.',
+                    'end-budget' =>
+                      'These are your budget stats. Tap End budget to finish.',
+                    'summary' when controller.step == 7 =>
+                      'Tap the pill to return to budget stats.',
+                    _ => step.$2,
+                  };
+                  return bounds;
+                }
               }
               return null;
             }
@@ -331,6 +374,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
               controller.active && surface is RenderBox && surface.hasSize
               ? locate(surface)
               : null;
+          if (controller.practice && controller.budgetPickerOpen) {
+            instruction = 'Choose the start and end dates, then tap Save.';
+          }
           final quiet = MediaQuery.disableAnimationsOf(context);
           if (controller.active &&
               !controller.finished &&
@@ -407,7 +453,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                                 ? 'Practice complete. Your real ledger is ready.'
                                                 : 'You’re ready.')
                                           : '${controller.step + 1}/${_steps.length} · ${(controller.practice || controller.opened.isEmpty)
-                                                ? step.$2
+                                                ? instruction
                                                 : controller.opened.contains('money')
                                                 ? 'Pull down to close.'
                                                 : 'Close × when you’re done.'}',

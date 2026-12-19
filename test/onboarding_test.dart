@@ -127,6 +127,37 @@ void main() {
     timeout: const Timeout(Duration(seconds: 45)),
   );
 
+  test(
+    'practice budget substeps do not replace committed completion events',
+    () {
+      final guide = WalkthroughController(practice: true);
+      addTearDown(guide.dispose);
+      guide.start();
+      guide.go(6);
+      guide.act('budget-amount-valid');
+      expect(guide.budgetAmountValid, isTrue);
+      guide.act('budget-picker-opened');
+      expect(guide.budgetPickerOpen, isTrue);
+      guide.act('budget-picker-closed');
+      expect(guide.budgetPickerOpen, isFalse);
+      expect(
+        guide.budgetDatesReviewed,
+        isFalse,
+      ); // cancellation is not a choice
+      guide.act('budget-dates-reviewed');
+      expect(guide.budgetDatesReviewed, isTrue);
+      expect(guide.step, 6);
+      guide.act('budget-created');
+      expect(guide.step, 7);
+      guide.act('budget-ended');
+      expect(guide.finished, isTrue);
+      guide.start();
+      expect(guide.budgetAmountValid, isFalse);
+      expect(guide.budgetDatesReviewed, isFalse);
+      expect(guide.budgetPickerOpen, isFalse);
+    },
+  );
+
   test('only expected real actions advance; opening is not closing', () {
     final guide = WalkthroughController();
     addTearDown(guide.dispose);
