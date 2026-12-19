@@ -112,7 +112,7 @@ class _MoneyTrackerAppState extends ConsumerState<MoneyTrackerApp>
             ),
       themeMode: switch (ref.watch(
         preferencesProvider.select(
-          (state) => state.asData?.value.theme ?? PreferredTheme.system,
+          (state) => state.asData?.value.theme ?? PreferredTheme.dark,
         ),
       )) {
         PreferredTheme.system => ThemeMode.system,

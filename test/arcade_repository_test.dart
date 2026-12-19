@@ -262,7 +262,7 @@ void main() {
             .insert(WalletsCompanion.insert(id: 'maya', name: 'Maya'));
         var settings = PreferencesRepository(disk);
         final defaults = await settings.watch().first;
-        expect(defaults.theme, PreferredTheme.system);
+        expect(defaults.theme, PreferredTheme.dark);
         expect(defaults.sound, isTrue);
         expect(defaults.haptics, isTrue);
         expect(defaults.navigationHintDismissed, isFalse);

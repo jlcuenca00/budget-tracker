@@ -32,18 +32,13 @@ class _ListManager extends ConsumerStatefulWidget {
 }
 
 class _ListManagerState extends ConsumerState<_ListManager> {
-  bool _removed = false;
   late String _kind = widget.initialKind;
   Future<void> _archive(String id) async {
     try {
       if (widget.wallets) {
-        await ref
-            .read(listsRepositoryProvider)
-            .setWalletArchived(id, !_removed);
+        await ref.read(listsRepositoryProvider).setWalletArchived(id, true);
       } else {
-        await ref
-            .read(listsRepositoryProvider)
-            .setCategoryArchived(id, !_removed);
+        await ref.read(listsRepositoryProvider).setCategoryArchived(id, true);
       }
     } catch (error) {
       if (!mounted) return;
@@ -102,11 +97,6 @@ class _ListManagerState extends ConsumerState<_ListManager> {
           selected: {_kind},
           onSelectionChanged: (value) => setState(() => _kind = value.first),
         ),
-      SwitchListTile(
-        title: const Text('Show hidden'),
-        value: _removed,
-        onChanged: (value) => setState(() => _removed = value),
-      ),
       Expanded(
         child: ref
             .watch(ledgerProvider)
@@ -120,8 +110,7 @@ class _ListManagerState extends ConsumerState<_ListManager> {
               ),
               data: (data) {
                 final rows = widget.wallets
-                    ? data.wallets
-                          .where((w) => w.archived == (_removed ? 1 : 0))
+                    ? data.activeWallets
                           .map(
                             (w) => (
                               w.id,
@@ -131,12 +120,8 @@ class _ListManagerState extends ConsumerState<_ListManager> {
                             ),
                           )
                           .toList()
-                    : data.categories
-                          .where(
-                            (c) =>
-                                c.archived == (_removed ? 1 : 0) &&
-                                c.kind == _kind,
-                          )
+                    : data.activeCategories
+                          .where((c) => c.kind == _kind)
                           .map((c) => (c.id, c.name, c.kind))
                           .toList();
                 return ListView(
@@ -162,13 +147,8 @@ class _ListManagerState extends ConsumerState<_ListManager> {
                             ),
                             const SizedBox(width: 12),
                             IconButton(
-                              tooltip:
-                                  '${_removed ? 'Restore' : 'Hide'} ${row.$2}',
-                              icon: Icon(
-                                _removed
-                                    ? Icons.restore
-                                    : Icons.remove_circle_outline,
-                              ),
+                              tooltip: 'Hide ${row.$2}',
+                              icon: const Icon(Icons.remove_circle_outline),
                               onPressed: () => _archive(row.$1),
                             ),
                           ],
@@ -182,7 +162,7 @@ class _ListManagerState extends ConsumerState<_ListManager> {
       const Padding(
         padding: EdgeInsets.symmetric(horizontal: 20),
         child: Text(
-          'Hiding removes an item from entry. Its history stays intact. Use Show hidden to restore it.',
+          'Hiding removes an item from entry. Its history stays intact.',
         ),
       ),
       SafeArea(

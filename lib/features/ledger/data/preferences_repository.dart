@@ -5,7 +5,7 @@ enum PreferredTheme { system, light, dark }
 
 class AppPreferences {
   const AppPreferences({
-    this.theme = PreferredTheme.system,
+    this.theme = PreferredTheme.dark,
     this.currency = 'PHP',
     this.sound = true,
     this.haptics = true,
@@ -66,7 +66,7 @@ class PreferencesRepository {
                   PreferredTheme.values
                       .where((t) => t.name == values['theme'])
                       .firstOrNull ??
-                  PreferredTheme.system,
+                  PreferredTheme.dark,
               currency: Currencies.find(values['currency']).code,
               sound: values['sound'] != 'false',
               haptics: values['haptics'] != 'false',
