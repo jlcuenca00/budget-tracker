@@ -62,6 +62,10 @@ void main() {
         create: true,
       );
       expect(session.guide.step, 7);
+      await ledger.create(draft(EntryKind.expense, 500));
+      expect(session.guide.step, 8);
+      await ledger.create(draft(EntryKind.expense, 10000));
+      expect(session.guide.step, 9);
       await budgets.archive('practice');
       expect(session.guide.finished, isTrue);
       expect(await dump(), equals(before));

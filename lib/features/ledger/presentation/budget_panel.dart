@@ -91,12 +91,23 @@ class BudgetPanel extends ConsumerWidget {
   const BudgetPanel({super.key, this.controller, this.onBack});
   final VoidCallback? onBack;
   final ScrollController? controller;
-  Future<void> _edit(BuildContext context, BudgetPlan? plan) =>
-      _showBudgetSheet(
-        context,
-        name: 'budget-editor',
-        builder: (_) => BudgetEditor(plan: plan),
-      );
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref,
+    BudgetPlan? plan,
+  ) async {
+    await _showBudgetSheet(
+      context,
+      name: 'budget-editor',
+      builder: (_) => BudgetEditor(plan: plan),
+    );
+    if (!context.mounted) return;
+    final guide = ref.read(walkthroughProvider);
+    if (guide.practice && plan == null && guide.step == 7) {
+      Navigator.of(context).pop(); // Practice continues on the real dashboard.
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final book = ref.watch(budgetProvider);
@@ -144,7 +155,7 @@ class BudgetPanel extends ConsumerWidget {
             IconButton(
               key: const ValueKey('edit-budget'),
               tooltip: plan == null ? 'Set a budget' : 'Edit budget',
-              onPressed: ready ? () => _edit(context, plan) : null,
+              onPressed: ready ? () => _edit(context, ref, plan) : null,
               icon: const Icon(Icons.edit_outlined),
             ),
           ],
@@ -172,7 +183,7 @@ class BudgetPanel extends ConsumerWidget {
             if (current.completed) ...[
               const SizedBox(height: 12),
               FilledButton(
-                onPressed: () => _edit(context, null),
+                onPressed: () => _edit(context, ref, null),
                 child: const Text('Start next budget'),
               ),
             ],
@@ -215,7 +226,7 @@ class BudgetPanel extends ConsumerWidget {
                     id: 'create-budget',
                     child: FilledButton(
                       key: const ValueKey('create-budget'),
-                      onPressed: () => _edit(context, null),
+                      onPressed: () => _edit(context, ref, null),
                       child: const Text('Set a budget'),
                     ),
                   ),

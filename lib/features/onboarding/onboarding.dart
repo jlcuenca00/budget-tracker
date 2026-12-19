@@ -23,6 +23,8 @@ class WalkthroughController extends ChangeNotifier {
           'restored',
           'deleted',
           'budget-created',
+          'budget-expense-recorded',
+          'budget-overspent',
           'budget-ended',
         ]
       : actions;
@@ -253,16 +255,25 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
   final _surface = GlobalKey();
   bool _initialized = false, _finishing = false;
   String? _error;
+  Rect? _completionAnchor;
   List<(String, String)> get _steps => ref.read(walkthroughProvider).practice
       ? const [
-          ('entry-key', 'Practice · Type an expense, then press ✓.'),
+          ('entry-key', 'Type an expense, then press ✓.'),
           ('type', 'Tap − / +. Record some income.'),
           ('history', 'Pull down history. Swipe right to edit an amount.'),
           ('history', 'Swipe left to delete your practice transaction.'),
           ('history', 'Tap Undo to restore it.'),
           ('history', 'Swipe left again. Now you know how to undo.'),
           ('summary', 'Open your balance → Budget. Set a practice budget.'),
-          ('summary', 'Try spending, then open Budget → End budget.'),
+          (
+            'entry-key',
+            'Record an expense below today’s allowance. Watch Left today.',
+          ),
+          ('entry-key', 'Spend more than Left today to see New daily.'),
+          (
+            'summary',
+            'New daily spreads the remaining budget. Open stats, then End budget.',
+          ),
         ]
       : _legacySteps;
   static const _legacySteps = [
@@ -351,21 +362,30 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                 5 => controller.historyVisible ? ['practice-row'] : ['history'],
                 4 => ['practice-undo'],
                 6 => [
-                  if (controller.budgetPickerOpen)
-                    'budget-date-picker'
+                  if (controller.historyVisible)
+                    'history'
                   else ...[
-                    if (!controller.budgetAmountValid)
-                      'budget-amount'
-                    else if (!controller.budgetDatesReviewed)
-                      'budget-date-range'
-                    else
-                      'save-budget',
-                    'create-budget',
-                    'open-budget',
-                    'summary',
+                    if (controller.budgetPickerOpen)
+                      'budget-date-picker'
+                    else ...[
+                      if (!controller.budgetAmountValid)
+                        'budget-amount'
+                      else if (!controller.budgetDatesReviewed)
+                        'budget-date-range'
+                      else
+                        'save-budget',
+                      'create-budget',
+                      'open-budget',
+                      'summary',
+                    ],
                   ],
                 ],
-                7 => ['end-budget', 'summary'],
+                7 || 8 => [
+                  !controller.incomeSelected
+                      ? (controller.hasDraft ? 'practice-confirm' : 'entry-key')
+                      : 'type',
+                ],
+                9 => ['end-budget', 'summary'],
                 _ => ['summary'],
               };
               for (final id in candidates) {
@@ -381,13 +401,18 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       'Open Budget to set up your practice plan.',
                     'end-budget' =>
                       'These are your budget stats. Tap End budget to finish.',
-                    'summary' when controller.step == 7 =>
+                    'summary' when controller.step == 9 =>
                       'Tap the pill to return to budget stats.',
                     'type' when controller.step == 1 =>
                       'Tap + to switch to income.',
                     'entry-key' when controller.step == 1 =>
                       'Type an income amount.',
-                    'entry-key' => 'Type a practice expense.',
+                    'entry-key'
+                        when controller.step == 7 || controller.step == 8 =>
+                      step.$2,
+                    'entry-key' => 'Type an expense.',
+                    'type' when controller.step == 7 || controller.step == 8 =>
+                      'Switch to − for an expense.',
                     'practice-confirm' => 'Press ✓ to save.',
                     'amount' when controller.editingEntry =>
                       'Change this amount using the keypad.',
@@ -395,6 +420,8 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       'Swipe this transaction right to edit.',
                     'practice-row' => 'Swipe this transaction left to delete.',
                     'practice-undo' => 'Tap Undo to restore it.',
+                    'history' when controller.step == 6 =>
+                      'Push the transaction handle up to return home.',
                     'history' => 'Pull down to open transactions.',
                     _ => step.$2,
                   };
@@ -423,6 +450,31 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
           if (controller.practice && controller.budgetPickerOpen) {
             instruction = 'Choose the start and end dates, then tap Save.';
           }
+          if (controller.finished) {
+            instruction = 'You’re ready.';
+          } else if (target != null) {
+            _completionAnchor = target;
+          }
+          final motion = controller.practice
+              ? controller.historyVisible && controller.step == 6
+                    ? 'up'
+                    : controller.historyVisible &&
+                          controller.step == 2 &&
+                          !controller.editingEntry
+                    ? 'right'
+                    : controller.historyVisible &&
+                          (controller.step == 3 || controller.step == 5)
+                    ? 'left'
+                    : !controller.historyVisible &&
+                          (controller.step == 2 ||
+                              controller.step == 3 ||
+                              controller.step == 5) &&
+                          !controller.editingEntry
+                    ? 'down'
+                    : 'tap'
+              : controller.step == 5 || controller.opened.contains('money')
+              ? 'down'
+              : 'tap';
           final quiet = MediaQuery.disableAnimationsOf(context);
           if (controller.active &&
               !controller.finished &&
@@ -452,9 +504,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                 ? locate(box)
                                 : null;
                           },
-                          drag:
-                              controller.step == 5 ||
-                              controller.opened.contains('money'),
+                          motion: motion,
                           color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
@@ -464,7 +514,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
               if (controller.active)
                 CustomSingleChildLayout(
                   delegate: _CoachPlacement(
-                    target,
+                    controller.finished ? _completionAnchor : target,
                     MediaQuery.paddingOf(context),
                   ),
                   child: SafeArea(
@@ -496,9 +546,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                     child: Text(
                                       controller.finished
                                           ? (controller.practice
-                                                ? 'Practice complete. Your real ledger is ready.'
+                                                ? 'You’re ready.'
                                                 : 'You’re ready.')
-                                          : '${controller.practice ? 'Practice · ' : ''}${controller.step + 1}/${_steps.length} · ${(controller.practice || controller.opened.isEmpty)
+                                          : '${(controller.practice || controller.opened.isEmpty)
                                                 ? instruction
                                                 : controller.opened.contains('money')
                                                 ? 'Pull down to close.'
@@ -528,6 +578,12 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                     crossAxisAlignment:
                                         WrapCrossAlignment.center,
                                     children: [
+                                      Text(
+                                        '${controller.step + 1}/${_steps.length}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall,
+                                      ),
                                       TextButton(
                                         key: const ValueKey('onboarding-skip'),
                                         onPressed: _finishing ? null : _finish,
@@ -606,12 +662,12 @@ class _GestureHint extends CustomPainter {
     required Listenable repaint,
     required this.phase,
     required this.rect,
-    required this.drag,
+    required this.motion,
     required this.color,
   }) : super(repaint: repaint);
   final double Function() phase;
   final Rect? Function() rect;
-  final bool drag;
+  final String motion;
   final Color color;
   @override
   void paint(Canvas canvas, Size size) {
@@ -626,16 +682,32 @@ class _GestureHint extends CustomPainter {
       RRect.fromRectAndRadius(target.inflate(5), const Radius.circular(24)),
       paint,
     );
-    final position = target.center + Offset(0, drag ? -18 + 60 * t : 0);
-    final pulse = drag ? 12.0 : 9 + 9 * t;
+    final direction = switch (motion) {
+      'left' => const Offset(-1, 0),
+      'right' => const Offset(1, 0),
+      'up' => const Offset(0, -1),
+      'down' => const Offset(0, 1),
+      _ => Offset.zero,
+    };
+    final drag = direction != Offset.zero;
+    final position = target.center + direction * (-24 + 48 * t);
+    final pulse = drag ? 10.0 : 9 + 9 * t;
     paint.color = color.withValues(alpha: 1 - t * .8);
     canvas.drawCircle(position, pulse, paint);
     canvas.drawCircle(position, 4, Paint()..color = color);
     if (drag) {
+      final tip = position + direction * 20;
+      final perpendicular = Offset(-direction.dy, direction.dx);
       final path = Path()
-        ..moveTo(position.dx - 7, position.dy + 15)
-        ..lineTo(position.dx, position.dy + 22)
-        ..lineTo(position.dx + 7, position.dy + 15);
+        ..moveTo(
+          (tip - direction * 8 + perpendicular * 6).dx,
+          (tip - direction * 8 + perpendicular * 6).dy,
+        )
+        ..lineTo(tip.dx, tip.dy)
+        ..lineTo(
+          (tip - direction * 8 - perpendicular * 6).dx,
+          (tip - direction * 8 - perpendicular * 6).dy,
+        );
       canvas.drawPath(path, paint);
     }
   }

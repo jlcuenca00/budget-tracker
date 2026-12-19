@@ -96,6 +96,22 @@ class _PracticeLedger extends LedgerRepository {
     guide.act(
       draft.kind == EntryKind.income ? 'income-saved' : 'expense-saved',
     );
+    if (draft.kind == EntryKind.expense && guide.step >= 7 && guide.step <= 8) {
+      final plan = (await BudgetRepository(db).read()).current;
+      if (plan != null) {
+        final snapshot = await watch().first;
+        final progress = BudgetProgress.calculate(plan, [
+          for (final entry in snapshot.entries)
+            BudgetExpense(
+              entry.kind,
+              entry.amount,
+              budgetDay(DateTime.fromMillisecondsSinceEpoch(entry.occurredAt)),
+            ),
+        ], DateTime.now());
+        if (guide.step == 7) guide.act('budget-expense-recorded');
+        if (progress.todayRemaining < 0) guide.act('budget-overspent');
+      }
+    }
     return id;
   }
 
