@@ -355,23 +355,26 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
           final surface = _surface.currentContext?.findRenderObject();
           final step = _steps[controller.step];
           var instruction = step.$2;
+          var keypadHighlight = false;
           Rect? locate(RenderBox box) {
             if (controller.practice) {
               final candidates = switch (controller.step) {
-                0 => [controller.hasDraft ? 'practice-confirm' : 'entry-key'],
+                0 => [
+                  controller.hasDraft ? 'practice-confirm' : 'practice-keypad',
+                ],
                 1 => [
                   !controller.incomeSelected
                       ? 'type'
                       : controller.hasDraft
                       ? 'practice-confirm'
-                      : 'entry-key',
+                      : 'practice-keypad',
                 ],
                 2 =>
                   controller.editingEntry
                       ? [
                           controller.editChanged
                               ? 'practice-confirm'
-                              : 'entry-key',
+                              : 'practice-keypad',
                         ]
                       : controller.historyVisible
                       ? ['practice-row']
@@ -399,7 +402,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                 ],
                 6 || 7 => [
                   !controller.incomeSelected
-                      ? (controller.hasDraft ? 'practice-confirm' : 'entry-key')
+                      ? (controller.hasDraft
+                            ? 'practice-confirm'
+                            : 'practice-keypad')
                       : 'type',
                 ],
                 8 => ['end-budget', 'summary'],
@@ -408,6 +413,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
               for (final id in candidates) {
                 final bounds = controller.target(id, box);
                 if (bounds != null) {
+                  keypadHighlight = id == 'practice-keypad';
                   instruction = switch (id) {
                     'budget-amount' => 'Enter your practice budget amount.',
                     'budget-date-range' => 'Choose the dates. Both days count.',
@@ -422,16 +428,16 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       'Tap the pill to return to budget stats.',
                     'type' when controller.step == 1 =>
                       'Tap + to switch to income.',
-                    'entry-key' when controller.editingEntry =>
+                    'practice-keypad' when controller.editingEntry =>
                       'Change this amount using the keypad.',
-                    'entry-key' when controller.step == 1 =>
+                    'practice-keypad' when controller.step == 1 =>
                       'Type an income amount.',
-                    'entry-key'
+                    'practice-keypad'
                         when controller.step == 6 || controller.step == 7 =>
                       controller.step == 7 && controller.budgetRemaining != null
                           ? 'Enter more than ${CurrencyScope.of(context).formatBalance(controller.budgetRemaining!.clamp(0, 900000000000000).toInt())}, then press ✓. This shows New daily for the remaining days.'
                           : 'Type a small expense first, then press ✓. Left today decreases by that amount.',
-                    'entry-key' => 'Type an expense.',
+                    'practice-keypad' => 'Type an expense.',
                     'type' when controller.step == 6 || controller.step == 7 =>
                       'Switch to − for an expense.',
                     'practice-confirm' => 'Press ✓ to save.',
@@ -527,7 +533,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                             repaint: _gesture,
                             phase: () => quiet ? .5 : _gesture.value,
                             rect: () => target == null ? null : animatedTarget,
-                            motion: motion,
+                            motion: keypadHighlight ? 'keypad' : motion,
                             color: Theme.of(context).colorScheme.primary,
                           ),
                         ),
@@ -737,6 +743,7 @@ class _GestureHint extends CustomPainter {
       Paint()..color = Colors.black.withValues(alpha: .48),
     );
     canvas.drawRRect(outline, paint);
+    if (motion == 'keypad') return;
     final direction = switch (motion) {
       'left' => const Offset(-1, 0),
       'right' => const Offset(1, 0),

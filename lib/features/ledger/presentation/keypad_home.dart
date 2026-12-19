@@ -1534,99 +1534,105 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                           child: Container(
                             color: keypadColor,
                             padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  flex: 3,
-                                  child: Column(
-                                    children: [
-                                      for (final row in [
-                                        ['7', '8', '9'],
-                                        ['4', '5', '6'],
-                                        ['1', '2', '3'],
-                                      ])
+                            child: WalkthroughTarget(
+                              id: 'practice-keypad',
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: Column(
+                                      children: [
+                                        for (final row in [
+                                          ['7', '8', '9'],
+                                          ['4', '5', '6'],
+                                          ['1', '2', '3'],
+                                        ])
+                                          Expanded(
+                                            child: Row(
+                                              children: [
+                                                for (final digit in row)
+                                                  Expanded(
+                                                    child: _digitKey(digit),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
                                         Expanded(
                                           child: Row(
                                             children: [
-                                              for (final digit in row)
-                                                Expanded(
-                                                  child: _digitKey(digit),
-                                                ),
+                                              Expanded(
+                                                flex: 2,
+                                                child: _digitKey('0'),
+                                              ),
+                                              Expanded(child: _digitKey('.')),
                                             ],
                                           ),
                                         ),
-                                      Expanded(
-                                        child: Row(
-                                          children: [
-                                            Expanded(
-                                              flex: 2,
-                                              child: _digitKey('0'),
-                                            ),
-                                            Expanded(child: _digitKey('.')),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Expanded(child: _digitKey('backspace')),
-                                      Expanded(
-                                        flex: 3,
-                                        child: Padding(
-                                          padding: const EdgeInsets.all(4),
-                                          child: _inputRegion(
-                                            () => WalkthroughTarget(
-                                              id: 'practice-confirm',
-                                              child: ConfirmKey(
-                                                label: _editing != null
-                                                    ? (_editPlan!.replacesBreakdown(
-                                                            kind: _kind,
-                                                            amount:
-                                                                _input.minor ??
-                                                                0,
-                                                            categoryChanged:
-                                                                _categoryChanged,
-                                                          )
-                                                          ? 'Combine and save changes'
-                                                          : 'Save changes')
-                                                    : 'Save ${_kind.name}',
-                                                onReleaseComplete:
-                                                    _confirmKeyReleased,
-                                                background:
-                                                    scheme.secondaryContainer,
-                                                foreground: scheme.onSurface,
-                                                saving:
-                                                    _saving && !_savingPreset,
-                                                onPressed:
-                                                    (busy && !_savingPreset) ||
-                                                        _committedInput !=
-                                                            null ||
-                                                        _input.minor == null ||
-                                                        activeId == null ||
-                                                        (_kind ==
-                                                                EntryKind
-                                                                    .transfer &&
-                                                            (_destination ==
-                                                                    null ||
-                                                                _destination ==
-                                                                    activeId))
-                                                    ? null
-                                                    : _save,
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(child: _digitKey('backspace')),
+                                        Expanded(
+                                          flex: 3,
+                                          child: Padding(
+                                            padding: const EdgeInsets.all(4),
+                                            child: _inputRegion(
+                                              () => WalkthroughTarget(
+                                                id: 'practice-confirm',
+                                                child: ConfirmKey(
+                                                  label: _editing != null
+                                                      ? (_editPlan!.replacesBreakdown(
+                                                              kind: _kind,
+                                                              amount:
+                                                                  _input
+                                                                      .minor ??
+                                                                  0,
+                                                              categoryChanged:
+                                                                  _categoryChanged,
+                                                            )
+                                                            ? 'Combine and save changes'
+                                                            : 'Save changes')
+                                                      : 'Save ${_kind.name}',
+                                                  onReleaseComplete:
+                                                      _confirmKeyReleased,
+                                                  background:
+                                                      scheme.secondaryContainer,
+                                                  foreground: scheme.onSurface,
+                                                  saving:
+                                                      _saving && !_savingPreset,
+                                                  onPressed:
+                                                      (busy &&
+                                                              !_savingPreset) ||
+                                                          _committedInput !=
+                                                              null ||
+                                                          _input.minor ==
+                                                              null ||
+                                                          activeId == null ||
+                                                          (_kind ==
+                                                                  EntryKind
+                                                                      .transfer &&
+                                                              (_destination ==
+                                                                      null ||
+                                                                  _destination ==
+                                                                      activeId))
+                                                      ? null
+                                                      : _save,
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                           builder: (_, child) => ExcludeSemantics(

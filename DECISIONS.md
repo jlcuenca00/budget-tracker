@@ -1131,3 +1131,8 @@ User reports amount-edit cue highlights the display instead of keypad and Budget
 ## D182 — Welcome completion modal with room to read
 
 User requests a larger final walkthrough modal, welcome copy instead of sandbox cleanup explanation, no Skip/count and darker backdrop. Increase only completion width to 440 logical pixels (32px viewport margin) and available height to 75% rather than the hint 240px cap; retain scrolling for unusually large text/small displays. Use 24px padding, concise welcome copy, one Continue to Money Tracker action, and a nondismissible 58% black backdrop. Ordinary hints retain prior sizing and controls. Practice isolation/disposal behavior is unchanged. Formatting/whitespace checked; phone fit and Flutter regression execution pending.
+
+
+## D183 — Highlight the keypad for free amount entry
+
+Amount entry accepts any digits, so highlighting only 5 is misleading. Register the actual full keypad row bounds and use it for initial expense, income, editing before a change, budget expense and overspend entry. Keep confirm, mode and budget amount text-field targets specific to their actual controls; the budget editor uses the system keyboard rather than this keypad. Draw the full keypad contour and outside dimming without a center tap dot/pulse; retain gesture cues on individual actions. Formatting and whitespace checked; rendered bounds and walkthrough progression require phone verification.
