@@ -8,20 +8,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 
-Future<void> showListManager(BuildContext context, {required bool wallets}) =>
-    showModalBottomSheet<void>(
-      context: context,
-      sheetAnimationStyle: AppMotion.overlay(context, sheet: true),
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => FractionallySizedBox(
-        heightFactor: 0.9,
-        child: _ListManager(wallets: wallets),
-      ),
-    );
+Future<void> showListManager(
+  BuildContext context, {
+  required bool wallets,
+  String initialKind = 'expense',
+}) => showModalBottomSheet<void>(
+  context: context,
+  sheetAnimationStyle: AppMotion.overlay(context, sheet: true),
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (_) => FractionallySizedBox(
+    heightFactor: 0.9,
+    child: _ListManager(wallets: wallets, initialKind: initialKind),
+  ),
+);
 
 class _ListManager extends ConsumerStatefulWidget {
-  const _ListManager({required this.wallets});
+  const _ListManager({required this.wallets, required this.initialKind});
+  final String initialKind;
   final bool wallets;
   @override
   ConsumerState<_ListManager> createState() => _ListManagerState();
@@ -29,7 +33,7 @@ class _ListManager extends ConsumerStatefulWidget {
 
 class _ListManagerState extends ConsumerState<_ListManager> {
   bool _removed = false;
-  String _kind = 'expense';
+  late String _kind = widget.initialKind;
   Future<void> _archive(String id) async {
     try {
       if (widget.wallets) {

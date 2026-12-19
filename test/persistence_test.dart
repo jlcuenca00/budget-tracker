@@ -21,13 +21,7 @@ void main() {
             amount: 12345,
             title: 'Saved locally',
             occurredAt: DateTime(2026, 12, 6),
-            items: [
-              const SplitItem(
-                name: 'Payment',
-                amount: 12345,
-                categoryId: 'salary',
-              ),
-            ],
+            items: [const SplitItem(name: 'Payment', amount: 12345)],
           ),
         );
         await db.close();

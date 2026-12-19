@@ -890,3 +890,11 @@ User pauses APK preparation and requests a full-system refactor audit/proposal, 
 Priorities: establish a build/profile baseline; isolate keypad updates; narrow preferences subscriptions; share derived ledger data; then scope/paginate data and improve list reconciliation if scale warrants it. Numeric layout/blur and tutorial geometry are targeted profiling candidates, not confirmed root causes of every device pause. Preserve existing background database execution, lazy rows, isolated painters, committed financial behavior, caches and legacy-record compatibility. Recheck legacy editor reachability rather than asserting a fallback is used in the current main flow.
 
 Evidence actually obtained: source inspection and in-memory SQLite EXPLAIN QUERY PLAN using the real schema/history ordering. The current index needs a temporary B-tree for the secondary created_at ordering; an isolated candidate partial composite index eliminates that sort. No persistent index added, user records loaded or phone latency measured. Current full dependency analysis/test/device profiling remains unavailable under the existing missing-cache/D071 constraints; historical passing checks are not fresh audit results. Record reproducible acceptance checks and small approval batches. Save only this report and decision entry; all refactor implementation awaits explicit approval. Browser/PC work remains deferred.
+
+## Beta defaults and contextual editing — accepted
+
+New databases start with Cash, GCash, and five optional expense tags (Food, Transport, Shopping, Bills, Other). New entries start untagged. Opening or upgrading a database preserves its wallets, tags, shortcuts, and history.
+
+The wallet and tag pickers link to the existing list manager. Hiding an item keeps its history and follows the existing balance and shortcut safeguards. The walkthrough keeps its core steps and skips list setup and shortcuts.
+
+The empty shortcut strip uses the Settings bolt icon to explain shortcuts and open the creation form. There are no seeded shortcuts. A shortcut records on one tap using existing success feedback. Corrections are handled in Transaction History.

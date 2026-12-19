@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:money_tracker/features/ledger/data/database.dart';
@@ -11,14 +12,34 @@ void main() {
   late AppDatabase db;
   late LedgerRepository ledger;
   late PresetRepository presets;
-  setUp(() {
+  setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     ledger = LedgerRepository(db);
     presets = PresetRepository(db, ledger);
+    await db
+        .into(db.quickExpensePresets)
+        .insert(
+          QuickExpensePresetsCompanion.insert(
+            id: 'parking',
+            name: 'Parking',
+            amount: 500,
+            walletId: 'cash',
+            categoryId: const Value('transport'),
+          ),
+        );
+    await db
+        .into(db.categories)
+        .insert(
+          CategoriesCompanion.insert(
+            id: 'salary',
+            name: 'Salary',
+            kind: 'income',
+          ),
+        );
   });
   tearDown(() => db.close());
 
-  test('starter shortcut creates no spending until used; repeat taps and undo are exact', () async {
+  test('a saved shortcut creates no spending until used; repeat taps and undo are exact', () async {
     expect((await presets.watch().first).single.amount, 500);
     expect((await ledger.watch().first).entries, isEmpty);
     final now = DateTime(2026, 12, 6, 12);
@@ -107,7 +128,7 @@ void main() {
   );
 
   test(
-    'presets persist and deleted starter presets stay deleted after reopen',
+    'reopening preserves custom shortcuts without creating a starter shortcut',
     () async {
       final directory = await Directory.systemTemp.createTemp(
         'preset-persistence-',
@@ -117,20 +138,35 @@ void main() {
       );
       try {
         var repository = PresetRepository(disk, LedgerRepository(disk));
-        await repository.watch().first;
+        expect(await repository.watch().first, isEmpty);
+        final fresh = await LedgerRepository(disk).watch().first;
+        expect(
+          fresh.wallets.map((w) => w.name),
+          unorderedEquals(['Cash', 'GCash']),
+        );
+        expect(
+          fresh.categories.map((c) => c.name),
+          unorderedEquals(['Food', 'Transport', 'Shopping', 'Bills', 'Other']),
+        );
+        await disk.customStatement("DELETE FROM categories WHERE id = 'food'");
         await repository.save(
           name: 'Fuel',
           amount: 10000,
           walletId: 'cash',
           categoryId: 'transport',
         );
-        await repository.remove('parking');
         await disk.close();
         disk = AppDatabase.forTesting(
           NativeDatabase(File('${directory.path}/db.sqlite')),
         );
         repository = PresetRepository(disk, LedgerRepository(disk));
         expect((await repository.watch().first).single.name, 'Fuel');
+        expect(
+          (await LedgerRepository(
+            disk,
+          ).watch().first).categories.map((c) => c.id),
+          isNot(contains('food')),
+        );
       } finally {
         await disk.close();
         await directory.delete(recursive: true);
@@ -188,10 +224,8 @@ void main() {
           'old-marker',
         );
         expect(
-          (await migrated.select(migrated.quickExpensePresets).get())
-              .single
-              .amount,
-          500,
+          await migrated.select(migrated.quickExpensePresets).get(),
+          isEmpty,
         );
         // Compare all table definitions against a fresh v2 database, not just one added column.
         Future<Map<String, Object?>> schemaOf(AppDatabase database) async {

@@ -9,7 +9,7 @@ import '../data/ledger_repository.dart';
 import '../data/database.dart' show Wallet;
 import '../domain/ledger.dart';
 
-Future<void> showEntryDetailsOverlay({
+Future<bool?> showEntryDetailsOverlay({
   required BuildContext context,
   required Rect anchor,
   required LedgerSnapshot data,
@@ -31,12 +31,23 @@ Future<void> showEntryDetailsOverlay({
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Semantics(
-          namesRoute: true,
-          child: Text(
-            'Category (optional)',
-            style: theme.textTheme.titleMedium,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                namesRoute: true,
+                child: Text(
+                  'Category (optional)',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Edit tags',
+              onPressed: () => Navigator.pop(context, true),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          ],
         ),
         const SizedBox(height: 16),
         Wrap(
@@ -72,7 +83,7 @@ Future<void> showEntryDetailsOverlay({
   },
 );
 
-Future<void> showWalletPickerOverlay({
+Future<bool?> showWalletPickerOverlay({
   required BuildContext context,
   required Rect anchor,
   required List<Wallet> wallets,
@@ -94,9 +105,20 @@ Future<void> showWalletPickerOverlay({
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(
-          namesRoute: true,
-          child: Text(title, style: theme.textTheme.titleMedium),
+        Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                namesRoute: true,
+                child: Text(title, style: theme.textTheme.titleMedium),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Edit wallets',
+              onPressed: () => Navigator.pop(context, true),
+              icon: const Icon(Icons.edit_outlined),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         if (wallets.isEmpty) const Text('Add a wallet in Settings to start.'),
@@ -194,12 +216,14 @@ class _TypeSymbolPainter extends CustomPainter {
     final half = size.shortestSide * .26;
     if (kind == EntryKind.transfer) {
       final gap = size.shortestSide * .13;
-      for (final y in [cy - gap, cy + gap])
+      for (final y in [cy - gap, cy + gap]) {
         canvas.drawLine(Offset(cx - half, y), Offset(cx + half, y), paint);
+      }
     } else {
       canvas.drawLine(Offset(cx - half, cy), Offset(cx + half, cy), paint);
-      if (kind == EntryKind.income)
+      if (kind == EntryKind.income) {
         canvas.drawLine(Offset(cx, cy - half), Offset(cx, cy + half), paint);
+      }
     }
   }
 
@@ -208,7 +232,7 @@ class _TypeSymbolPainter extends CustomPainter {
       old.kind != kind || old.color != color;
 }
 
-Future<void> showEntryTypeOverlay({
+Future<bool?> showEntryTypeOverlay({
   required BuildContext context,
   required Rect anchor,
   required Color accent,
@@ -333,7 +357,7 @@ Future<void> showEntryTypeOverlay({
 );
 
 /// A modal route blocks taps through the visible keypad and owns Back/focus.
-Future<void> _showEntryChoiceOverlay({
+Future<bool?> _showEntryChoiceOverlay({
   required BuildContext context,
   required Rect anchor,
   required Color accent,
@@ -346,7 +370,7 @@ Future<void> _showEntryChoiceOverlay({
 }) async {
   final reduced = AppMotion.reduced(context);
   final theme = Theme.of(context);
-  await showGeneralDialog<void>(
+  return showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
     barrierLabel: closeLabel,

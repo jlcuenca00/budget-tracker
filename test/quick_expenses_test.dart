@@ -2,6 +2,7 @@ import 'sketch_helpers.dart';
 
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,8 +19,27 @@ void main() {
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
       final ledger = LedgerRepository(db);
-      addTearDown(db.close);
-      final initial = await tester.runAsync(() => ledger.watch().first);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
+      final initial = await tester.runAsync(() async {
+        await db
+            .into(db.quickExpensePresets)
+            .insert(
+              QuickExpensePresetsCompanion.insert(
+                id: 'parking',
+                name: 'Parking',
+                amount: 500,
+                walletId: 'cash',
+                categoryId: const Value('transport'),
+              ),
+            );
+        return ledger.watch().first;
+      });
       final updates = StreamController<LedgerSnapshot>.broadcast();
       addTearDown(updates.close);
       tester.view.physicalSize = const Size(390, 900);
@@ -48,7 +68,7 @@ void main() {
       // Allow the shortcuts' independent SQLite watch to deliver its first value.
       await tester.runAsync(() => db.select(db.quickExpensePresets).get());
       await tester.pumpAndSettle();
-      await chooseWallet(tester, 'maya');
+      await chooseWallet(tester, 'gcash');
       await tester.tap(find.byKey(const ValueKey('key-7')));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('direct-parking')), findsOneWidget);
@@ -71,13 +91,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(saved.balance('cash'), -500);
       expect(tester.getTopLeft(amount).dy, closeTo(amountTop, 0.1));
-      expect(find.byTooltip('Choose wallet: Maya'), findsOneWidget);
+      expect(find.byTooltip('Choose wallet: GCash'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         '7',
       );
       expect(saved.items.single.categoryId, 'transport');
-      expect(find.text('₱12.00'), findsWidgets);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Spent today ₱12',
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey('direct-parking')));
       final twice = await tester.runAsync(
         () => ledger
@@ -88,7 +113,12 @@ void main() {
       await tester.pumpAndSettle();
       updates.add(twice!);
       await tester.pumpAndSettle();
-      expect(find.text('₱17.00'), findsWidgets);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is Semantics && w.properties.label == 'Spent today ₱17',
+        ),
+        findsOneWidget,
+      );
       expect(find.byTooltip('Undo'), findsNothing);
       expect(find.byTooltip('Redo'), findsNothing);
       expect(find.byTooltip('Edit last entry'), findsNothing);
@@ -111,7 +141,13 @@ void main() {
     'shortcut editor validates then persists a new preset from the UI',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final snapshot = await tester.runAsync(
         () => LedgerRepository(db).watch().first,
       );
@@ -140,11 +176,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await openSetup(tester);
-      await tester.ensureVisible(find.text('Expense shortcuts'));
-      await tester.tap(find.text('Expense shortcuts'));
+      expect(initialPresets, isEmpty);
+      await tester.tap(find.byTooltip('Add expense shortcut'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('New shortcut'));
+      expect(find.textContaining('Record an expense'), findsOneWidget);
+      await tester.tap(find.text('Create shortcut'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save shortcut'));
       await tester.pumpAndSettle();
@@ -159,7 +195,7 @@ void main() {
         () => db
             .select(db.quickExpensePresets)
             .watch()
-            .firstWhere((r) => r.length == 2)
+            .firstWhere((r) => r.length == 1)
             .timeout(const Duration(seconds: 5)),
       );
       await tester.pumpAndSettle();

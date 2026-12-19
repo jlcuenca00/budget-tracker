@@ -7,8 +7,18 @@ import 'package:money_tracker/features/ledger/domain/ledger.dart';
 void main() {
   late AppDatabase db;
   late LedgerRepository repo;
-  setUp(() {
+  setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
+    for (final (id, name) in [
+      ('salary', 'Salary'),
+      ('allowance', 'Allowance'),
+    ]) {
+      await db
+          .into(db.categories)
+          .insert(
+            CategoriesCompanion.insert(id: id, name: name, kind: 'income'),
+          );
+    }
     repo = LedgerRepository(db);
   });
   tearDown(() => db.close());

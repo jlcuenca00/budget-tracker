@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../data/preferences_repository.dart';
 import 'list_manager.dart';
+import 'quick_expenses.dart' show expenseShortcutIcon;
 import '../../onboarding/onboarding.dart';
 
 class SettingsPanel extends ConsumerWidget {
@@ -200,7 +201,7 @@ class SettingsPanel extends ConsumerWidget {
             onTap: () => showListManager(context, wallets: false),
           ),
           if (onPresets != null)
-            _row(Icons.bolt_rounded, 'Expense shortcuts', onTap: onPresets),
+            _row(expenseShortcutIcon, 'Expense shortcuts', onTap: onPresets),
           if (onHistory != null)
             _row(Icons.search_rounded, 'Search transactions', onTap: onHistory),
         ]),

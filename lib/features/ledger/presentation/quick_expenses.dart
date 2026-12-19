@@ -10,7 +10,8 @@ import '../../../app/providers.dart';
 import '../../../core/money.dart';
 import '../data/database.dart';
 import '../data/ledger_repository.dart';
-import 'saved_actions.dart';
+
+const expenseShortcutIcon = Icons.bolt_rounded;
 
 Future<void> showPresetManager(BuildContext context, LedgerSnapshot data) =>
     showModalBottomSheet<void>(
@@ -38,9 +39,6 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
   Future<void> _use(QuickExpensePreset preset) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final repository = ref.read(ledgerRepositoryProvider);
-    final routeContext = Navigator.of(context).context;
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final saved = await ref
           .read(presetRepositoryProvider)
@@ -50,30 +48,6 @@ class _QuickExpensesState extends ConsumerState<QuickExpenses> {
         await widget.onSaved!(id, saved.preset);
         return;
       }
-      if (!mounted) return;
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '${saved.preset.name} · ${CurrencyScope.of(context).format(saved.preset.amount)} saved',
-                ),
-              ),
-              TextButton(
-                onPressed: () => editSavedEntry(routeContext, repository, id),
-                child: const Text('Edit'),
-              ),
-            ],
-          ),
-          duration: Duration(seconds: 6),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => undoSavedEntry(messenger, repository, id),
-          ),
-        ),
-      );
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -280,7 +254,8 @@ class _PresetManager extends ConsumerWidget {
                       subtitle: Text(
                         '${data.wallets.firstWhere((w) => w.id == preset.walletId).name} · ${data.categories.where((c) => c.id == preset.categoryId).firstOrNull?.name ?? 'No category'}',
                       ),
-                      onTap: () => _editPreset(context, data, preset: preset),
+                      onTap: () =>
+                          showPresetEditor(context, data, preset: preset),
                       trailing: IconButton(
                         tooltip: 'Remove ${preset.name}',
                         onPressed: () => _remove(context, ref, preset),
@@ -296,7 +271,7 @@ class _PresetManager extends ConsumerWidget {
         child: Padding(
           padding: EdgeInsets.all(20),
           child: FilledButton.icon(
-            onPressed: () => _editPreset(context, data),
+            onPressed: () => showPresetEditor(context, data),
             icon: Icon(Icons.add),
             label: Text('New shortcut'),
           ),
@@ -306,7 +281,7 @@ class _PresetManager extends ConsumerWidget {
   );
 }
 
-Future<void> _editPreset(
+Future<void> showPresetEditor(
   BuildContext context,
   LedgerSnapshot data, {
   QuickExpensePreset? preset,

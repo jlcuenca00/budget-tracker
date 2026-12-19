@@ -20,9 +20,20 @@ void main() {
     'keypad saves uncategorized expenses/income, remembers wallet and supports later editing',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final repo = LedgerRepository(db);
-      final initial = await tester.runAsync(() => repo.watch().first);
+      final initial = await tester.runAsync(() async {
+        await db
+            .into(db.wallets)
+            .insert(WalletsCompanion.insert(id: 'maya', name: 'Maya'));
+        return repo.watch().first;
+      });
       final updates = StreamController<LedgerSnapshot>.broadcast();
       addTearDown(updates.close);
       tester.view.physicalSize = const Size(390, 850);
@@ -154,7 +165,11 @@ void main() {
       await tester.pumpAndSettle();
       // Later editing comes from Activity; the keypad needs no title/category steps.
       await openSetup(tester);
-      await tester.ensureVisible(find.text('Search transactions').last);
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Search transactions').last),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Search transactions').last);
       await tester.pumpAndSettle();
       final savedEntry = saved.entries.single;
@@ -201,7 +216,13 @@ void main() {
     tester,
   ) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(
+        () => db.close().timeout(const Duration(seconds: 5)),
+      );
+    });
     final snapshot = await tester.runAsync(
       () => LedgerRepository(db).watch().first,
     );

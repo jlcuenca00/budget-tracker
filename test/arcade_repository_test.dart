@@ -13,10 +13,13 @@ void main() {
   late AppDatabase db;
   late LedgerRepository ledger;
   late ListsRepository lists;
-  setUp(() {
+  setUp(() async {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     ledger = LedgerRepository(db);
     lists = ListsRepository(db);
+    await db
+        .into(db.wallets)
+        .insert(WalletsCompanion.insert(id: 'maya', name: 'Maya'));
   });
   tearDown(() => db.close());
   EntryDraft expense(
@@ -254,6 +257,9 @@ void main() {
         NativeDatabase(File('${dir.path}/db.sqlite')),
       );
       try {
+        await disk
+            .into(disk.wallets)
+            .insert(WalletsCompanion.insert(id: 'maya', name: 'Maya'));
         var settings = PreferencesRepository(disk);
         final defaults = await settings.watch().first;
         expect(defaults.theme, PreferredTheme.system);

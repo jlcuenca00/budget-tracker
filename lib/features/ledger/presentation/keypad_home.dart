@@ -1,3 +1,4 @@
+import 'list_manager.dart';
 import '../../onboarding/onboarding.dart';
 import '../../../core/budget_fill.dart';
 import '../domain/budget.dart';
@@ -616,47 +617,32 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     ref.read(walkthroughProvider).act('money-closed');
   }
 
-  void _presets() {
-    ScaffoldMessenger.of(context).removeCurrentSnackBar();
-    showModalBottomSheet<void>(
+  Future<void> _presets() async {
+    final create = await showDialog<bool>(
       context: context,
-      sheetAnimationStyle: AppMotion.overlay(context, sheet: true),
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          12,
-          20,
-          24 + MediaQuery.viewPaddingOf(sheetContext).bottom,
+      animationStyle: AppMotion.overlay(context),
+      builder: (dialogContext) => AlertDialog(
+        icon: const Icon(expenseShortcutIcon),
+        title: const Text('Expense shortcuts'),
+        content: const Text(
+          'Record an expense you make often with one tap. For example, '
+          'create a ₱5 Parking shortcut.',
         ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: IconButton(
-                  tooltip: 'Close quick presets',
-                  onPressed: () => Navigator.pop(sheetContext),
-                  icon: const Icon(Icons.close),
-                ),
-              ),
-              QuickExpenses(
-                data: widget.data,
-                onSaved: (id, preset) async {
-                  if (!mounted) {
-                    return;
-                  }
-                  _saved(id, preset.amount, EntryKind.expense, preset.walletId);
-                  if (sheetContext.mounted) Navigator.pop(sheetContext);
-                },
-              ),
-            ],
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Later'),
           ),
-        ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Create shortcut'),
+          ),
+        ],
       ),
     );
+    if (create == true && mounted) {
+      await showPresetEditor(context, widget.data);
+    }
   }
 
   Future<void> _usePreset(QuickExpensePreset preset) async {
@@ -787,7 +773,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     setState(() => _walletOpen = true);
     ref.read(walkthroughProvider).act('wallet-opened');
     try {
-      await showWalletPickerOverlay(
+      final edit = await showWalletPickerOverlay(
         context: _walletAnchor.currentContext ?? context,
         anchor: anchor,
         wallets: wallets,
@@ -807,6 +793,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             _remember(ref.read(preferencesRepositoryProvider).setWallet(id));
         },
       );
+      if (edit == true && mounted) {
+        await showListManager(context, wallets: true);
+      }
     } finally {
       if (mounted) {
         setState(() => _walletOpen = false);
@@ -828,7 +817,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     setState(() => _detailsOpen = true);
     ref.read(walkthroughProvider).act('category-opened');
     try {
-      await showEntryDetailsOverlay(
+      final edit = await showEntryDetailsOverlay(
         context: _tagAnchor.currentContext ?? context,
         anchor: anchor,
         data: widget.data,
@@ -845,6 +834,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
             });
         },
       );
+      if (edit == true && mounted) {
+        await showListManager(context, wallets: false, initialKind: _kind.name);
+      }
     } finally {
       if (mounted) {
         setState(() => _detailsOpen = false);
@@ -1034,7 +1026,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
               child: IconButton.filled(
                 tooltip: 'Add expense shortcut',
                 onPressed: busy ? null : _presets,
-                icon: const Icon(Icons.bolt_rounded),
+                icon: const Icon(expenseShortcutIcon),
               ),
             ),
           for (final preset in presets)

@@ -17,9 +17,14 @@ import 'package:money_tracker/features/ledger/data/preferences_repository.dart';
 void main() {
   late AppDatabase db;
   late LedgerSnapshot snapshot;
+  var closed = false;
 
   setUp(() async {
+    closed = false;
     db = AppDatabase.forTesting(NativeDatabase.memory());
+    await db
+        .into(db.wallets)
+        .insert(WalletsCompanion.insert(id: 'maya', name: 'Maya'));
     final repo = LedgerRepository(db);
     final now = DateTime.now();
     for (final entry in [
@@ -29,9 +34,7 @@ void main() {
         amount: 100000,
         title: 'Test income',
         occurredAt: now,
-        items: [
-          SplitItem(name: 'Income', amount: 100000, categoryId: 'salary'),
-        ],
+        items: [SplitItem(name: 'Income', amount: 100000)],
       ),
       EntryDraft(
         kind: EntryKind.expense,
@@ -54,7 +57,10 @@ void main() {
     }
     snapshot = await repo.watch().first;
   });
-  tearDown(() => db.close());
+
+  tearDown(() async {
+    if (!closed) await db.close();
+  });
 
   Future<void> showDashboard(
     WidgetTester tester, {
@@ -64,6 +70,13 @@ void main() {
     bool livePreferences = false,
     EdgeInsets safeInsets = EdgeInsets.zero,
   }) async {
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(
+        () => db.close().timeout(const Duration(seconds: 5)),
+      );
+    });
     tester.view.physicalSize = Size(width, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -113,7 +126,14 @@ void main() {
     (tester) async {
       await showDashboard(tester);
       expect(find.text('Spent today'), findsOneWidget);
-      expect(find.text('₱150.00'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Spent today ₱150',
+        ),
+        findsOneWidget,
+      );
       expect(find.byType(PageView), findsNothing);
       expect(find.byType(NavigationBar), findsNothing);
       await chooseWallet(tester, 'gcash');
@@ -124,13 +144,27 @@ void main() {
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         '5',
       );
-      expect(find.text('₱155.00'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Spent today ₱155',
+        ),
+        findsOneWidget,
+      );
       await chooseType(tester, 'income');
       await tester.pumpAndSettle();
       expect(find.text('Overall balance'), findsOneWidget);
       expect(find.byKey(const ValueKey('direct-parking')), findsNothing);
       expect(find.byTooltip('Add expense shortcut'), findsNothing);
-      expect(find.text('₱855.00'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Overall balance ₱855',
+        ),
+        findsOneWidget,
+      );
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         '5',
@@ -175,8 +209,10 @@ void main() {
       expect(find.text('Recent transactions'), findsOneWidget);
       expect(find.textContaining('Move money'), findsOneWidget);
       expect(
-        tester.getRect(find.text(snapshot.entries.first.title)).top,
-        greaterThan(tester.getRect(find.text(snapshot.entries.last.title)).top),
+        tester.getRect(find.byKey(ValueKey(snapshot.entries.first.id))).top,
+        greaterThan(
+          tester.getRect(find.byKey(ValueKey(snapshot.entries.last.id))).top,
+        ),
       );
       final panel = tester.getRect(find.byKey(const ValueKey('pull-surface')));
       final top = tester.getRect(find.byKey(const ValueKey('entry-panel')));
@@ -241,7 +277,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.runAsync(() => db.select(db.appSettings).get());
       expect(find.byTooltip('Choose wallet: Maya'), findsOneWidget);
-      expect(find.byTooltip('Category: Food & drinks'), findsOneWidget);
+      expect(find.byTooltip('Category: Food'), findsOneWidget);
       expect(
         tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
         '5',
@@ -278,7 +314,10 @@ void main() {
       final panel = tester.getRect(
         find.byKey(const ValueKey('entry-details-panel')),
       );
-      expect(panel.right, closeTo(anchor.right, 0.1));
+      expect(
+        panel.right,
+        closeTo(374, 0.1),
+      ); // 390px viewport, 16px safe gutter
       expect(panel.bottom, lessThan(anchor.top));
       expect(
         tester.getRect(find.byKey(const ValueKey('close-entry-details'))),
@@ -513,7 +552,11 @@ void main() {
     (tester) async {
       await showDashboard(tester);
       await openSetup(tester);
-      await tester.ensureVisible(find.text('Search transactions').last);
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Search transactions').last),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Search transactions').last);
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('history-search'));
@@ -546,7 +589,14 @@ void main() {
       await showDashboard(tester, width: width, scale: 2, reduceMotion: true);
       await chooseType(tester, 'income');
       await tester.pumpAndSettle();
-      expect(find.text('₱850.00'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              widget.properties.label == 'Overall balance ₱850',
+        ),
+        findsOneWidget,
+      );
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('keypad-save')),
         120,
@@ -647,6 +697,8 @@ void main() {
         find.byKey(ValueKey('swipe-${entry.id}-0')),
         const Offset(-340, 0),
       );
+      // Dismissible must finish its outgoing frames before confirmDismiss writes.
+      await tester.pumpAndSettle();
       removed.add(entry.id);
       await tester.runAsync(
         () => LedgerRepository(db)

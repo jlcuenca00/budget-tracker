@@ -14,9 +14,12 @@ void main() {
       (tester) async {
         final db = AppDatabase.forTesting(NativeDatabase.memory());
         addTearDown(db.close);
-        final snapshot = await tester.runAsync(
-          () => LedgerRepository(db).watch().first,
-        );
+        final snapshot = await tester.runAsync(() async {
+          await db
+              .into(db.wallets)
+              .insert(WalletsCompanion.insert(id: 'maya', name: 'Maya'));
+          return LedgerRepository(db).watch().first;
+        });
         tester.view.physicalSize = const Size(360, 900);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
