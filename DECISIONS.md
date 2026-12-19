@@ -1091,3 +1091,8 @@ User confirms budget routing/refresh regression passes and requests walkthrough 
 ## D174 — Budget stats back route to Your money
 
 User wants access to the parent finance menu while keeping active-budget direct entry. Add left back icon in Budget overview header. When overview was opened directly by the pill, close it then reopen _openFinance with explicit menu bypass, after modal flag cleanup; no recursive direct-budget loop. When opened from the existing finance menu, normal pop reveals that menu. Android Back/outside dismissal continue closing normally. Add regression assertion for direct-budget back to finance-sheet. Formatting/whitespace checked; Windows regression and device navigation pending.
+
+
+## D175 — Immediate action-level practice cues
+
+User requests no redundant subtitle and click-by-click cue changes. Remove repeated safety subtitle while retaining Practice in the lesson copy. Track explicit actual mode, empty/nonempty draft, history visibility and edit-change state from UI events. Income cue switches type -> keypad -> confirm; edit switches handle -> row -> amount -> confirm; delete targets row only when history is visible. Register the real snackbar Undo action as a target, rotating its GlobalKey on replacement to avoid collisions during rapid deletions. Cancel editing resets edit cue state. Commit events alone continue advancing financial lessons. Add unrun controller state coverage; formatting/whitespace passed. Phone instruction placement and exact highlights remain to be reviewed; no final walkthrough-completion claim.

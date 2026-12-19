@@ -216,6 +216,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _previewFloor = null;
       _error = null;
     });
+    ref.read(walkthroughProvider).act('edit-started');
     _showHistory(false);
   }
 
@@ -244,6 +245,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         _error = null;
       }
     });
+    ref.read(walkthroughProvider).act('edit-cancelled');
     widget.editRequest?.value = null;
   }
 
@@ -460,6 +462,8 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _error = _input.message;
     }
     _inputRevision.value++;
+    if ((_input.minor ?? 0) == 0)
+      ref.read(walkthroughProvider).act('draft-empty');
     if ((_input.minor ?? 0) > 0 && key != 'backspace' && key != 'C') {
       ref.read(walkthroughProvider).act('typed');
     }
@@ -746,6 +750,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _categoryChanged = true;
       _previewFloor = null;
     });
+    ref
+        .read(walkthroughProvider)
+        .act(kind == EntryKind.income ? 'mode-income' : 'mode-expense');
   }
 
   void _toggleType() {
@@ -918,7 +925,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     if (open && _editing != null) return;
     if (open && !_historyOpen && reset) widget.onHistoryOpen?.call();
     setState(() => _historyOpen = open);
-    if (open) ref.read(walkthroughProvider).act('history-opened');
+    ref
+        .read(walkthroughProvider)
+        .act(open ? 'history-opened' : 'history-closed');
     _history.animateTo(
       open ? 1 : 0,
       duration: AppMotion.duration(

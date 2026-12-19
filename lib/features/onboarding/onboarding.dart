@@ -28,7 +28,11 @@ class WalkthroughController extends ChangeNotifier {
       : actions;
   final _anchors = <String, Set<GlobalKey>>{};
   bool active = false;
-  bool hasDraft = false;
+  bool hasDraft = false,
+      incomeSelected = false,
+      historyVisible = false,
+      editingEntry = false,
+      editChanged = false;
   bool budgetAmountValid = false,
       budgetDatesReviewed = false,
       budgetPickerOpen = false;
@@ -51,7 +55,23 @@ class WalkthroughController extends ChangeNotifier {
     if (action == 'budget-dates-reviewed') budgetDatesReviewed = true;
     if (action == 'budget-picker-opened') budgetPickerOpen = true;
     if (action == 'budget-picker-closed') budgetPickerOpen = false;
-    if (action == 'typed') hasDraft = true;
+    if (action == 'mode-income') incomeSelected = true;
+    if (action == 'mode-expense') incomeSelected = false;
+    if (action == 'history-opened') historyVisible = true;
+    if (action == 'history-closed') historyVisible = false;
+    if (action == 'edit-started') {
+      editingEntry = true;
+      editChanged = false;
+    }
+    if (action == 'edited' || action == 'edit-cancelled') {
+      editingEntry = false;
+      editChanged = false;
+    }
+    if (action == 'draft-empty') hasDraft = false;
+    if (action == 'typed') {
+      hasDraft = true;
+      if (editingEntry) editChanged = true;
+    }
     if (action == 'expense-saved' || action == 'income-saved') hasDraft = false;
     for (final panel in ['wallet', 'category', 'money']) {
       if (action == '$panel-opened') opened.add(panel);
@@ -76,6 +96,10 @@ class WalkthroughController extends ChangeNotifier {
     finished = false;
     opened.clear();
     hasDraft = false;
+    incomeSelected = false;
+    historyVisible = false;
+    editingEntry = false;
+    editChanged = false;
     budgetAmountValid = false;
     budgetDatesReviewed = false;
     budgetPickerOpen = false;
@@ -311,12 +335,21 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
               final candidates = switch (controller.step) {
                 0 => [controller.hasDraft ? 'practice-confirm' : 'entry-key'],
                 1 => [
-                  controller.hasDraft ? 'practice-confirm' : 'type',
-                  'entry-key',
+                  !controller.incomeSelected
+                      ? 'type'
+                      : controller.hasDraft
+                      ? 'practice-confirm'
+                      : 'entry-key',
                 ],
-                2 => ['practice-row', 'practice-confirm', 'history'],
-                3 || 5 => ['practice-row', 'history'],
-                4 => ['history'],
+                2 =>
+                  controller.editingEntry
+                      ? [controller.editChanged ? 'practice-confirm' : 'amount']
+                      : controller.historyVisible
+                      ? ['practice-row']
+                      : ['history'],
+                3 ||
+                5 => controller.historyVisible ? ['practice-row'] : ['history'],
+                4 => ['practice-undo'],
                 6 => [
                   if (controller.budgetPickerOpen)
                     'budget-date-picker'
@@ -350,6 +383,19 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       'These are your budget stats. Tap End budget to finish.',
                     'summary' when controller.step == 7 =>
                       'Tap the pill to return to budget stats.',
+                    'type' when controller.step == 1 =>
+                      'Tap + to switch to income.',
+                    'entry-key' when controller.step == 1 =>
+                      'Type an income amount.',
+                    'entry-key' => 'Type a practice expense.',
+                    'practice-confirm' => 'Press ✓ to save.',
+                    'amount' when controller.editingEntry =>
+                      'Change this amount using the keypad.',
+                    'practice-row' when controller.step == 2 =>
+                      'Swipe this transaction right to edit.',
+                    'practice-row' => 'Swipe this transaction left to delete.',
+                    'practice-undo' => 'Tap Undo to restore it.',
+                    'history' => 'Pull down to open transactions.',
                     _ => step.$2,
                   };
                   return bounds;
@@ -452,7 +498,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                           ? (controller.practice
                                                 ? 'Practice complete. Your real ledger is ready.'
                                                 : 'You’re ready.')
-                                          : '${controller.step + 1}/${_steps.length} · ${(controller.practice || controller.opened.isEmpty)
+                                          : '${controller.practice ? 'Practice · ' : ''}${controller.step + 1}/${_steps.length} · ${(controller.practice || controller.opened.isEmpty)
                                                 ? instruction
                                                 : controller.opened.contains('money')
                                                 ? 'Pull down to close.'
@@ -463,14 +509,6 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  if (controller.practice ||
-                                      controller.step == 0)
-                                    Text(
-                                      controller.practice
-                                          ? 'Practice only · Personal records are untouched'
-                                          : 'Real app · Save records a transaction',
-                                      style: TextStyle(fontSize: 12),
-                                    ),
                                   if (_error != null)
                                     Padding(
                                       padding: const EdgeInsets.only(top: 8),

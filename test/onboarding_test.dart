@@ -158,6 +158,37 @@ void main() {
     },
   );
 
+  test(
+    'practice cues track mode, draft, history and edit changes immediately',
+    () {
+      final guide = WalkthroughController(practice: true);
+      addTearDown(guide.dispose);
+      guide.start();
+      guide.go(1);
+      guide.act('mode-income');
+      expect(guide.incomeSelected, isTrue);
+      expect(guide.hasDraft, isFalse);
+      guide.act('typed');
+      expect(guide.hasDraft, isTrue);
+      expect(guide.step, 1); // input is not a committed save
+      guide.act('draft-empty');
+      expect(guide.hasDraft, isFalse);
+      guide.act('history-opened');
+      expect(guide.historyVisible, isTrue);
+      guide.act('edit-started');
+      guide.act('history-closed');
+      expect(guide.editingEntry, isTrue);
+      expect(guide.editChanged, isFalse);
+      guide.act('typed');
+      expect(guide.editChanged, isTrue);
+      guide.act('edit-cancelled');
+      expect(guide.editingEntry, isFalse);
+      guide.start();
+      expect(guide.incomeSelected, isFalse);
+      expect(guide.hasDraft, isFalse);
+    },
+  );
+
   test('only expected real actions advance; opening is not closing', () {
     final guide = WalkthroughController();
     addTearDown(guide.dispose);

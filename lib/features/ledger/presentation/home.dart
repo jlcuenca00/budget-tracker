@@ -57,8 +57,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     setState(() => _page = page);
   }
 
+  var _undoAnchor = GlobalKey();
+  late final WalkthroughController _walkthrough;
+  @override
+  void initState() {
+    super.initState();
+    _walkthrough = ref.read(walkthroughProvider);
+    _walkthrough.attach('practice-undo', _undoAnchor);
+  }
+
   @override
   void dispose() {
+    _walkthrough.detach('practice-undo', _undoAnchor);
     _editRequest.dispose();
     _recentController.dispose();
     super.dispose();
@@ -572,12 +582,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final repository = ref.read(ledgerRepositoryProvider);
       await repository.delete(entry.id);
       if (mounted) {
+        _walkthrough.detach('practice-undo', _undoAnchor);
+        _undoAnchor = GlobalKey();
+        _walkthrough.attach('practice-undo', _undoAnchor);
         _replaceDeletionMessage(
           SnackBar(
             content: const Text('Transaction deleted'),
             persist: false,
             duration: const Duration(seconds: 4),
             action: SnackBarAction(
+              key: _undoAnchor,
               label: 'Undo',
               onPressed: () => _undoDeletion(entry.id),
             ),
