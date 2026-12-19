@@ -1121,3 +1121,8 @@ User reports gray, unresponsive startup after D178. Source inspection confirms T
 ## D180 — Remove duplicated spotlight null guard
 
 Windows analyzer reports unnecessary_null_comparison and dead_code after D179. The automated replacement duplicated the target-null conditional inside the highlight callback. Remove the unreachable second guard; retain the first guard and non-null Rect.zero tween endpoint. This preserves startup and missing-anchor behavior. Formatting and whitespace checks passed; full Flutter analysis remains to be rerun on Windows.
+
+
+## D181 — Follow keypad editing and moving sheet targets
+
+User reports amount-edit cue highlights the display instead of keypad and Budget cue loops on Overall balance. Point edit input at the existing real number-key anchor until a change, then confirm. Suppress summary fallback while money menu is open. Refresh target bounds during the owning modal route animation, removing listeners on route changes/disposal, so moving Budget controls are tracked after opening instead of retaining their initial offscreen position. Financial writes and practice isolation unchanged. Formatting and whitespace checked; actual phone menu progression and Flutter regressions remain unverified.

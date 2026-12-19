@@ -189,9 +189,16 @@ class WalkthroughTarget extends StatefulWidget {
 class _WalkthroughTargetState extends State<WalkthroughTarget> {
   final _key = GlobalKey();
   WalkthroughController? _controller;
+  Animation<double>? _routeAnimation;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final animation = ModalRoute.of(context)?.animation;
+    if (_routeAnimation != animation) {
+      _routeAnimation?.removeListener(_refreshTarget);
+      _routeAnimation = animation;
+      _routeAnimation?.addListener(_refreshTarget);
+    }
     final controller = context
         .dependOnInheritedWidgetOfExactType<_WalkthroughScope>()
         ?.controller;
@@ -201,6 +208,8 @@ class _WalkthroughTargetState extends State<WalkthroughTarget> {
       _controller?.attach(widget.id, _key);
     }
   }
+
+  void _refreshTarget() => _controller?.refreshAfterLayout();
 
   @override
   void didUpdateWidget(WalkthroughTarget oldWidget) {
@@ -213,6 +222,7 @@ class _WalkthroughTargetState extends State<WalkthroughTarget> {
 
   @override
   void dispose() {
+    _routeAnimation?.removeListener(_refreshTarget);
     _controller?.detach(widget.id, _key);
     super.dispose();
   }
@@ -358,7 +368,11 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                 ],
                 2 =>
                   controller.editingEntry
-                      ? [controller.editChanged ? 'practice-confirm' : 'amount']
+                      ? [
+                          controller.editChanged
+                              ? 'practice-confirm'
+                              : 'entry-key',
+                        ]
                       : controller.historyVisible
                       ? ['practice-row']
                       : ['history'],
@@ -379,7 +393,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                         'save-budget',
                       'create-budget',
                       'open-budget',
-                      'summary',
+                      if (!controller.opened.contains('money')) 'summary',
                     ],
                   ],
                 ],
@@ -408,6 +422,8 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       'Tap the pill to return to budget stats.',
                     'type' when controller.step == 1 =>
                       'Tap + to switch to income.',
+                    'entry-key' when controller.editingEntry =>
+                      'Change this amount using the keypad.',
                     'entry-key' when controller.step == 1 =>
                       'Type an income amount.',
                     'entry-key'
