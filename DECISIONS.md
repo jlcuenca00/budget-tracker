@@ -1141,3 +1141,8 @@ Amount entry accepts any digits, so highlighting only 5 is misleading. Register 
 ## D184 — Show editing undimmed and identify the intended practice rows
 
 User requests editing income and deleting expense, with the editing page fully visible. Give transaction anchors kind-specific IDs; practice edit highlights income, delete highlights expense, and instructions name the type. Practice repository only advances edit for created income IDs and delete/Undo for created expense IDs after successful writes. Existing operations remain available and financial behavior unchanged. Suppress only the walkthrough dim paint while editing; retain target outlines, cues and coach. Update isolation test to edit income then delete/restore expense. Formatting/whitespace checked; widget and phone progression verification pending.
+
+
+## D185 — Use persisted transaction kind string in target ID
+
+Windows analyzer and profile compiler reject D184 anchor interpolation: generated Entry.kind is String, unlike EntryDraft.kind which is EntryKind. Interpolate the persisted string directly. Repository writes draft.kind.name, so resulting practice-row-income/expense IDs match the guide selectors without conversion or schema changes. Verified generated field declaration, repository serialization and selector names; formatting/whitespace passed. Full Flutter analysis/build remains to be rerun on Windows.

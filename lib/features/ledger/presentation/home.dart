@@ -556,7 +556,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final destination = data.walletsById[e.destinationId]?.name;
     final tags = data.categoryLabelsByEntry[e.id];
     return WalkthroughTarget(
-      id: 'practice-row-${e.kind.name}',
+      id: 'practice-row-${e.kind}',
       child: TransactionRow(
         key: ValueKey(e.id),
         entry: e,
