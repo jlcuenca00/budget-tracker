@@ -1116,3 +1116,8 @@ User reports Undo top/bottom blink, stale confirm cue after budget mode switch, 
 ## D179 — Keep spotlight animation targets non-null during startup
 
 User reports gray, unresponsive startup after D178. Source inspection confirms TweenAnimationBuilder requires a non-null tween endpoint; initial/missing walkthrough targets supplied null, causing an assertion in debug or null tween evaluation in profile. Animate to Rect.zero when no anchor exists, while suppressing highlight and retaining null-aware coach placement until the real anchor attaches. Keep the app subtree mounted through all states. Also resolve the four reported analyzer style notices. Formatting and whitespace checks run; Flutter engine tests and phone startup remain unverified under D071. No database, preferences or personal-record changes.
+
+
+## D180 — Remove duplicated spotlight null guard
+
+Windows analyzer reports unnecessary_null_comparison and dead_code after D179. The automated replacement duplicated the target-null conditional inside the highlight callback. Remove the unreachable second guard; retain the first guard and non-null Rect.zero tween endpoint. This preserves startup and missing-anchor behavior. Formatting and whitespace checks passed; full Flutter analysis remains to be rerun on Windows.

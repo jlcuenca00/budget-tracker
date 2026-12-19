@@ -503,11 +503,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                           painter: _GestureHint(
                             repaint: _gesture,
                             phase: () => quiet ? .5 : _gesture.value,
-                            rect: () => target == null
-                                ? null
-                                : target == null
-                                ? null
-                                : animatedTarget,
+                            rect: () => target == null ? null : animatedTarget,
                             motion: motion,
                             color: Theme.of(context).colorScheme.primary,
                           ),
