@@ -1178,3 +1178,8 @@ The defaults and editing branch includes the full isolated practice walkthrough 
 ## Dark by default and simpler list editors
 
 Use Dark when no appearance preference is saved. Honor explicitly saved Light, Dark, and System settings. Wallet and tag editors show active items only. Hiding still archives the item and keeps transaction history.
+
+
+## Beta README — product-first presentation
+
+Replace stale foundation README with a concise user-facing beta introduction, Android download and feedback links, current features, planned work and compact development documentation. Use Money Tracker as a temporary display name; do not change app branding or runtime code. Inspired by Buckwheat, Cashew and Ivy Wallet README organization. Do not embed old design previews as current screenshots; add fresh device captures later. Beta download link supplied by user; availability and APK contents not independently verified. No app build or tests required for documentation-only changes.
