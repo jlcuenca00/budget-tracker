@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Tracker · PC view</title>
+<link rel="stylesheet" href="style.css">
+<script src="dashboard.js" defer></script>
+</head>
+<body>
+<main>
+<header><div><h1>Money Tracker</h1><p id="source">Open an Android backup to view your money here.</p></div>
+<label class="picker">Open backup <input id="backup" type="file" accept=".json,application/json"></label></header>
+<p id="status" role="status">View only. Your file stays in this tab.</p>
+<section id="view" hidden>
+<div class="overview">
+<section class="card"><h2>Overall balance</h2><output id="balance"></output>
+<p id="monthly"></p></section>
+<section class="card"><h2>Wallets</h2><ul id="wallets"></ul></section>
+</div>
+<section class="card history"><div class="toolbar"><h2>Transactions</h2>
+<label>Search <input type="search" id="search" placeholder="Title, wallet or type"></label></div>
+<p id="count" aria-live="polite"></p><div class="scroll"><table>
+<thead><tr><th scope="col">Date</th><th scope="col">Title</th><th scope="col">Wallet</th><th scope="col">Type</th><th scope="col">Amount</th></tr></thead><tbody id="entries"></tbody>
+</table></div><button type="button" id="more" hidden>Show more</button></section>
+</section>
+</main>
+</body>
+</html>
