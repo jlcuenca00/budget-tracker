@@ -10,6 +10,45 @@ import 'package:money_tracker/features/onboarding/onboarding.dart';
 import 'package:money_tracker/main.dart';
 
 void main() {
+  testWidgets('host mounts without an anchor and keeps content interactive', (
+    tester,
+  ) async {
+    final guide = WalkthroughController();
+    addTearDown(guide.dispose);
+    var taps = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          walkthroughProvider.overrideWithValue(guide),
+          preferencesProvider.overrideWith(
+            (ref) =>
+                Stream.value(const AppPreferences(onboardingCompleted: true)),
+          ),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => WalkthroughHost(child: child!),
+          home: Scaffold(
+            body: TextButton(
+              onPressed: () => taps++,
+              child: const Text('Open app'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Open app'));
+    expect(taps, 1);
+    guide.start();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+    guide.stop();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+  });
+
   test(
     'completion records real-screen tour version without financial writes',
     () async {

@@ -72,8 +72,9 @@ class WalkthroughController extends ChangeNotifier {
     }
     if (action == 'draft-empty' ||
         action == 'budget-created' ||
-        action == 'edit-cancelled')
+        action == 'edit-cancelled') {
       hasDraft = false;
+    }
     if (action == 'typed') {
       hasDraft = true;
       if (editingEntry) editChanged = true;
@@ -486,7 +487,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
             _gesture.stop();
           }
           return TweenAnimationBuilder<Rect?>(
-            tween: RectTween(end: target),
+            tween: RectTween(end: target ?? Rect.zero),
             duration: quiet ? Duration.zero : const Duration(milliseconds: 180),
             curve: Curves.easeInOutCubic,
             builder: (context, animatedTarget, _) => Stack(
@@ -502,7 +503,11 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                           painter: _GestureHint(
                             repaint: _gesture,
                             phase: () => quiet ? .5 : _gesture.value,
-                            rect: () => animatedTarget,
+                            rect: () => target == null
+                                ? null
+                                : target == null
+                                ? null
+                                : animatedTarget,
                             motion: motion,
                             color: Theme.of(context).colorScheme.primary,
                           ),
@@ -518,6 +523,8 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                     delegate: _CoachPlacement(
                       controller.finished
                           ? _completionAnchor?.translate(0, 72)
+                          : target == null
+                          ? null
                           : animatedTarget,
                       MediaQuery.paddingOf(context),
                       completed: controller.finished,
@@ -553,11 +560,14 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                             ? (controller.practice
                                                   ? instruction
                                                   : 'You’re ready.')
-                                            : '${(controller.practice || controller.opened.isEmpty)
-                                                  ? instruction
-                                                  : controller.opened.contains('money')
-                                                  ? 'Pull down to close.'
-                                                  : 'Close × when you’re done.'}',
+                                            : (controller.practice ||
+                                                  controller.opened.isEmpty)
+                                            ? instruction
+                                            : controller.opened.contains(
+                                                'money',
+                                              )
+                                            ? 'Pull down to close.'
+                                            : 'Close × when you’re done.',
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleMedium,
@@ -758,11 +768,12 @@ class _CoachPlacement extends SingleChildLayoutDelegate {
       size.width - 8,
       size.height - insets.bottom - 8,
     );
-    if (completed)
+    if (completed) {
       return Offset(
         (size.width - childSize.width) / 2,
         (size.height - childSize.height) / 2,
       );
+    }
     final anchor = target;
     final below =
         anchor != null && anchor.bottom + 8 + childSize.height <= area.bottom;

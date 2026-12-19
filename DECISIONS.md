@@ -1111,3 +1111,8 @@ User requests a single delete/Undo sequence, explicit expense-entry prompt after
 ## D178 — Spotlight transitions, explicit budget input and completion
 
 User reports Undo top/bottom blink, stale confirm cue after budget mode switch, vague overspend instructions and nonmodal completion. Clear hasDraft on budget creation/edit cancellation. Hide Undo coach until its real action target is attached rather than displaying a top fallback first. Highlight contour now uses action bounds, with a translucent outside-only dim layer and 180ms easeInOutCubic rectangle transitions (zero duration for reduced motion). Describe the actual remaining amount to exceed for New daily. End budget closes its sheet automatically only in practice. Completion is centered with fuller explanation, dim backdrop and Continue to Money Tracker action; the name remains current app working title. Formatting/whitespace checked; Flutter analysis/tests and phone spotlight/Undo/lifecycle review pending.
+
+
+## D179 — Keep spotlight animation targets non-null during startup
+
+User reports gray, unresponsive startup after D178. Source inspection confirms TweenAnimationBuilder requires a non-null tween endpoint; initial/missing walkthrough targets supplied null, causing an assertion in debug or null tween evaluation in profile. Animate to Rect.zero when no anchor exists, while suppressing highlight and retaining null-aware coach placement until the real anchor attaches. Keep the app subtree mounted through all states. Also resolve the four reported analyzer style notices. Formatting and whitespace checks run; Flutter engine tests and phone startup remain unverified under D071. No database, preferences or personal-record changes.

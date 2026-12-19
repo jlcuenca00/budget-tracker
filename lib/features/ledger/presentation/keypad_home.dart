@@ -462,8 +462,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _error = _input.message;
     }
     _inputRevision.value++;
-    if ((_input.minor ?? 0) == 0)
+    if ((_input.minor ?? 0) == 0) {
       ref.read(walkthroughProvider).act('draft-empty');
+    }
     if ((_input.minor ?? 0) > 0 && key != 'backspace' && key != 'C') {
       ref.read(walkthroughProvider).act('typed');
     }
