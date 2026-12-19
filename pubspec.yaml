@@ -23,6 +23,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - pc/index.html
+    - pc/style.css
+    - pc/dashboard.js
     - assets/audio/
     - assets/licenses/UNICODE.txt
     - assets/fonts/OFL-Manrope.txt

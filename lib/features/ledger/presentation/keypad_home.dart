@@ -41,6 +41,8 @@ import '../domain/entry_edit_plan.dart';
 import 'entry_details_overlay.dart';
 import 'currency_picker.dart';
 import 'backup_panel.dart';
+import '../../pc_view/live_panel.dart';
+import '../../pc_view/live_server.dart';
 import '../data/backup_repository.dart';
 import 'quick_expenses.dart';
 
@@ -655,11 +657,18 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                     BackupRepository(ref.read(databaseProvider)),
                   ),
                 ),
-              const ListTile(
-                leading: Icon(Icons.computer_outlined),
-                title: Text('PC sync'),
-                subtitle: Text('Local Wi-Fi sync planned'),
-              ),
+              if (Platform.isAndroid && !ref.read(walkthroughProvider).practice)
+                ListTile(
+                  leading: const Icon(Icons.computer_outlined),
+                  title: const Text('Live PC view'),
+                  subtitle: const Text('Same Wi-Fi · Read-only'),
+                  onTap: () => showLivePcPanel(
+                    sheetContext,
+                    ref.read(databaseProvider),
+                    current: _livePcServer,
+                    onChanged: (server) => _livePcServer = server,
+                  ),
+                ),
             ],
           ),
         ),
@@ -942,8 +951,11 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     );
   }
 
+  LivePcServer? _livePcServer;
+
   @override
   void dispose() {
+    unawaited(_livePcServer?.close());
     WidgetsBinding.instance.removeObserver(this);
     widget.editRequest?.removeListener(_receiveEdit);
     _saveTrace.finish();

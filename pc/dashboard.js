@@ -124,3 +124,31 @@ byId('backup').addEventListener('change', async (event) => {
 });
 byId('search').addEventListener('input', () => { shown = 50; renderEntries(); });
 byId('more').addEventListener('click', () => { shown += 50; renderEntries(); });
+
+const liveToken = location.protocol === 'https:' ? location.hash.slice(1) : '';
+if (liveToken) {
+  document.querySelector('.picker').hidden = true;
+  byId('source').textContent = 'Live from your phone';
+  byId('status').textContent = 'Connecting…';
+  async function refresh() {
+    try {
+      const response = await fetch('/live', {
+        headers: { Authorization: `Bearer ${liveToken}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) throw new Error('Connection unavailable.');
+      snapshot = parseBackup(await response.text());
+      renderOverview();
+      byId('view').hidden = false;
+      byId('status').textContent = 'Live · Read-only';
+    } catch {
+      byId('status').textContent = snapshot
+        ? 'Disconnected · Showing the last update'
+        : 'Could not connect. Open the current link from your phone.';
+    } finally {
+      setTimeout(refresh, 2500);
+    }
+  }
+  refresh();
+}

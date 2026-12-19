@@ -1196,3 +1196,7 @@ Use the Android document picker for versioned JSON backups and CSV exports. Back
 ## Browser-first PC view
 
 Use a standalone browser dashboard as the first PC view. Read an Android JSON backup selected by the user and keep its contents in tab memory. Show balances, monthly totals and searchable transaction history. The dashboard is read-only and has no server, uploads or live sync. Keep the Windows prototype on its separate branch.
+
+## Live browser view over local Wi-Fi
+
+Serve the existing browser dashboard from Android over HTTPS and refresh its read-only ledger snapshot automatically. The initial developer preview provisions a browser-trusted certificate for the selected phone IP and uses a fresh session token. Keep the certificate key outside backups and use an explicit Start/Stop control. No plain HTTP fallback, cloud server or replicated financial writes. See docs/LIVE_PC_VIEW.md for setup and device checks.
