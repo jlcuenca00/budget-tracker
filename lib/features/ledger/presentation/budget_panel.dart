@@ -1,3 +1,4 @@
+import '../../onboarding/onboarding.dart';
 import '../../../app/widgets/budget_pill_fill.dart';
 import '../../../core/budget_fill.dart';
 
@@ -54,7 +55,8 @@ Future<void> _showBudgetSheet(
 Future<void> showBudgetPanel(BuildContext context) => _showBudgetSheet(
   context,
   name: 'budget',
-  builder: (_) => const BudgetPanel(),
+  builder: (_) =>
+      const WalkthroughTarget(id: 'practice-budget', child: BudgetPanel()),
 );
 
 class BudgetShortcut extends ConsumerWidget {

@@ -1049,3 +1049,10 @@ This is an unverified draft: full integration and isolation regression coverage,
 Factor disposable session state into PracticeSession with an independent container, in-memory database and idempotent close. Add unrun regression coverage comparing every personal table before/after practice expense, income, edit, delete/Undo, budget creation/end and disposal; replay must have no transactions/budgets. Failed saves must not advance. Adapt legacy host interaction test to mount the host explicitly, avoiding the new automatic sandbox launcher. Reduce practice guidance elevation, keep Practice label throughout, remove backwards lesson navigation, retain Skip/optional step navigation. Fix nonconstant Text argument in draft.
 
 Validation: source formatting and whitespace only. Full dependency analysis and engine tests cannot run under the recorded local constraints. This branch remains unverified and must not be merged/distributed until Windows isolation/onboarding tests and device lifecycle/draft checks pass.
+
+
+## D167 — Target-aware practice cues and nearby instruction placement
+
+User device feedback: practice highlight misses controls and descriptions are too distant. Replace inherited fixed top/bottom coach placement with a measured SingleChildLayoutDelegate choosing a nearby side and clamping to safe screen bounds. Keep target touch areas unblocked where room permits; instruction body remains scrollable for large text. Practice target selection is now separate from legacy steps, switching first entry to confirm after typing, using mounted transaction rows for edit/delete and a registered budget surface for budget lessons. Practice instructions no longer get replaced by generic money-panel close text. Register real confirm/row/budget targets; retain isolation and committed-event progression.
+
+Formatting/whitespace checked only. Physical device highlight alignment, overlap on short screens, missing-target fallback and budget/Undo cue granularity still need review; do not claim final UX verified. No font changes or APK release.

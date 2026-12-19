@@ -545,21 +545,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final wallet = data.walletsById[e.walletId]?.name ?? 'Archived wallet';
     final destination = data.walletsById[e.destinationId]?.name;
     final tags = data.categoryLabelsByEntry[e.id];
-    return TransactionRow(
-      key: ValueKey(e.id),
-      entry: e,
-      wallet: destination == null ? wallet : '$wallet → $destination',
-      tag: tags,
-      onThreshold: () {
-        if (ref.read(preferencesProvider).asData?.value.haptics ?? true) {
-          HapticFeedback.selectionClick().ignore();
-        }
-      },
-      minHeight: minHeight,
-      contentInset: contentInset,
-      onEdit: () => _editEntry(e, data),
-      onDetails: () => _entryDetails(e, data),
-      onDelete: () => _deleteEntry(e),
+    return WalkthroughTarget(
+      id: 'practice-row',
+      child: TransactionRow(
+        key: ValueKey(e.id),
+        entry: e,
+        wallet: destination == null ? wallet : '$wallet → $destination',
+        tag: tags,
+        onThreshold: () {
+          if (ref.read(preferencesProvider).asData?.value.haptics ?? true) {
+            HapticFeedback.selectionClick().ignore();
+          }
+        },
+        minHeight: minHeight,
+        contentInset: contentInset,
+        onEdit: () => _editEntry(e, data),
+        onDetails: () => _entryDetails(e, data),
+        onDelete: () => _deleteEntry(e),
+      ),
     );
   }
 

@@ -28,6 +28,7 @@ class WalkthroughController extends ChangeNotifier {
       : actions;
   final _anchors = <String, Set<GlobalKey>>{};
   bool active = false;
+  bool hasDraft = false;
   int step = 0;
   bool finished = false;
   final opened = <String>{};
@@ -42,6 +43,8 @@ class WalkthroughController extends ChangeNotifier {
   ];
   void act(String action) {
     if (_disposed || !active || finished) return;
+    if (action == 'typed') hasDraft = true;
+    if (action == 'expense-saved' || action == 'income-saved') hasDraft = false;
     for (final panel in ['wallet', 'category', 'money']) {
       if (action == '$panel-opened') opened.add(panel);
       if (action == '$panel-closed') opened.remove(panel);
@@ -64,6 +67,7 @@ class WalkthroughController extends ChangeNotifier {
     step = 0;
     finished = false;
     opened.clear();
+    hasDraft = false;
     active = true;
     notifyListeners();
   }
@@ -291,6 +295,25 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
           final surface = _surface.currentContext?.findRenderObject();
           final step = _steps[controller.step];
           Rect? locate(RenderBox box) {
+            if (controller.practice) {
+              final candidates = switch (controller.step) {
+                0 => [controller.hasDraft ? 'practice-confirm' : 'entry-key'],
+                1 => [
+                  controller.hasDraft ? 'practice-confirm' : 'type',
+                  'entry-key',
+                ],
+                2 => ['practice-row', 'practice-confirm', 'history'],
+                3 || 5 => ['practice-row', 'history'],
+                4 => ['history'],
+                6 || 7 => ['practice-budget', 'money-panel', 'summary'],
+                _ => ['summary'],
+              };
+              for (final id in candidates) {
+                final bounds = controller.target(id, box);
+                if (bounds != null) return bounds;
+              }
+              return null;
+            }
             final id = controller.opened.contains('wallet')
                 ? 'close-wallet-picker'
                 : controller.opened.contains('category')
@@ -317,13 +340,6 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
           } else {
             _gesture.stop();
           }
-          final atBottom =
-              controller.step == 6 ||
-              (controller.step != 0 &&
-                  !(controller.step == 4 &&
-                      controller.opened.contains('money')) &&
-                  target != null &&
-                  target.center.dy < MediaQuery.sizeOf(context).height / 2);
           return Stack(
             key: _surface,
             fit: StackFit.expand,
@@ -354,18 +370,14 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                   ),
                 ),
               if (controller.active)
-                Align(
-                  alignment: atBottom
-                      ? Alignment.bottomCenter
-                      : Alignment.topCenter,
+                CustomSingleChildLayout(
+                  delegate: _CoachPlacement(
+                    target,
+                    MediaQuery.paddingOf(context),
+                  ),
                   child: SafeArea(
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        12,
-                        12,
-                        12,
-                        atBottom ? 84 : 12,
-                      ),
+                      padding: const EdgeInsets.all(8),
                       child: ConstrainedBox(
                         constraints: BoxConstraints(
                           maxWidth: 480,
@@ -394,7 +406,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                           ? (controller.practice
                                                 ? 'Practice complete. Your real ledger is ready.'
                                                 : 'You’re ready.')
-                                          : '${controller.step + 1}/${_steps.length} · ${controller.opened.isEmpty
+                                          : '${controller.step + 1}/${_steps.length} · ${(controller.practice || controller.opened.isEmpty)
                                                 ? step.$2
                                                 : controller.opened.contains('money')
                                                 ? 'Pull down to close.'
@@ -546,4 +558,52 @@ class _GestureHint extends CustomPainter {
 
   @override
   bool shouldRepaint(_GestureHint old) => true;
+}
+
+/// Measure the actual instruction, then choose the closest side with room.
+class _CoachPlacement extends SingleChildLayoutDelegate {
+  const _CoachPlacement(this.target, this.insets);
+  final Rect? target;
+  final EdgeInsets insets;
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
+      BoxConstraints(
+        maxWidth: (constraints.maxWidth - 16).clamp(0.0, 360.0),
+        maxHeight: (constraints.maxHeight - insets.vertical - 24).clamp(
+          0.0,
+          240.0,
+        ),
+      );
+  @override
+  Offset getPositionForChild(Size size, Size childSize) {
+    final area = Rect.fromLTRB(
+      8,
+      insets.top + 8,
+      size.width - 8,
+      size.height - insets.bottom - 8,
+    );
+    final anchor = target;
+    final below =
+        anchor != null && anchor.bottom + 8 + childSize.height <= area.bottom;
+    final y = anchor == null
+        ? area.top
+        : below
+        ? anchor.bottom + 8
+        : anchor.top - childSize.height - 8;
+    final x = (anchor?.center.dx ?? size.width / 2) - childSize.width / 2;
+    return Offset(
+      x.clamp(
+        area.left,
+        (area.right - childSize.width).clamp(area.left, double.infinity),
+      ),
+      y.clamp(
+        area.top,
+        (area.bottom - childSize.height).clamp(area.top, double.infinity),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_CoachPlacement oldDelegate) =>
+      target != oldDelegate.target || insets != oldDelegate.insets;
 }
