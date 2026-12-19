@@ -1183,3 +1183,8 @@ Use Dark when no appearance preference is saved. Honor explicitly saved Light, D
 ## Beta README — product-first presentation
 
 Replace stale foundation README with a concise user-facing beta introduction, Android download and feedback links, current features, planned work and compact development documentation. Use Money Tracker as a temporary display name; do not change app branding or runtime code. Inspired by Buckwheat, Cashew and Ivy Wallet README organization. Do not embed old design previews as current screenshots; add fresh device captures later. Beta download link supplied by user; availability and APK contents not independently verified. No app build or tests required for documentation-only changes.
+
+
+## Beta-week parallel development
+
+Keep main available for tested beta fixes. Develop export/import on feature/backup-restore, created from current main. Bring subsequent main fixes into the feature branch and verify ancestry, file contents, analysis, regression tests and physical-device behavior before merging. Follow with local Wi-Fi sync and Windows desktop milestones. The distributed APK revision must be confirmed from its build manifest before tagging; do not assume current main is that revision. Backup format and restore semantics remain subject to schema audit.
