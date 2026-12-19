@@ -1086,3 +1086,8 @@ Windows D171 regression fails at pumpAndSettle after restoring a spent transacti
 ## D173 — Budget walkthrough follows concrete visible controls
 
 User confirms budget routing/refresh regression passes and requests walkthrough correction. Register separate live anchors on Budget shortcut, Set a budget, amount input, date-range row, Apply and End budget. Replace broad budget-sheet highlight selection with actual visible-control priority. Track valid amount and reviewed dates as practice substeps, leaving budget-created/ended advancement exclusively driven by committed repository writes. Native date picker open suppresses the underlying budget highlight, shows date-specific instruction, and cancellation does not count as reviewing dates. End-budget guidance uses direct pill route from D171. Add unrun controller substep/reset coverage. Formatting/whitespace checked; device cue placement, scrolling and date-picker interaction need review. Do not claim final UX or APK readiness.
+
+
+## D174 — Budget stats back route to Your money
+
+User wants access to the parent finance menu while keeping active-budget direct entry. Add left back icon in Budget overview header. When overview was opened directly by the pill, close it then reopen _openFinance with explicit menu bypass, after modal flag cleanup; no recursive direct-budget loop. When opened from the existing finance menu, normal pop reveals that menu. Android Back/outside dismissal continue closing normally. Add regression assertion for direct-budget back to finance-sheet. Formatting/whitespace checked; Windows regression and device navigation pending.

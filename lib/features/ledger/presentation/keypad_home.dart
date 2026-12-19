@@ -564,7 +564,7 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
   }
 
-  Future<void> _openFinance() async {
+  Future<void> _openFinance({bool showMenu = false}) async {
     if (_saving || _financeOpen || _detailsOpen || _walletOpen || _typeOpen) {
       return;
     }
@@ -572,15 +572,17 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     ref.read(walkthroughProvider).act('money-opened');
     final plan = ref.read(budgetProvider).asData?.value.current;
     final now = ref.read(budgetClockProvider).asData?.value ?? DateTime.now();
-    if (_budgetFor(plan, widget.data, now)?.active == true) {
+    if (!showMenu && _budgetFor(plan, widget.data, now)?.active == true) {
+      var returnToMenu = false;
       try {
-        await showBudgetPanel(context);
+        await showBudgetPanel(context, onBack: () => returnToMenu = true);
       } finally {
         if (mounted) {
           setState(() => _financeOpen = false);
           ref.read(walkthroughProvider).act('money-closed');
         }
       }
+      if (mounted && returnToMenu) await _openFinance(showMenu: true);
       return;
     }
     await showModalBottomSheet<void>(

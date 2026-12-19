@@ -128,6 +128,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1800));
     expect(find.byKey(const ValueKey('budget-overview')), findsOneWidget);
     expect(find.byKey(const ValueKey('finance-sheet')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('budget-back')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
+    expect(find.byKey(const ValueKey('finance-sheet')), findsOneWidget);
     await tester.binding.handlePopRoute();
     // Budget fill has a deliberate repeating wave: render finite transitions
     // without waiting for the entire scheduler to become idle.

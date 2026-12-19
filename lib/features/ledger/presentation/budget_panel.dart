@@ -52,12 +52,15 @@ Future<void> _showBudgetSheet(
   ),
 );
 
-Future<void> showBudgetPanel(BuildContext context) => _showBudgetSheet(
-  context,
-  name: 'budget',
-  builder: (_) =>
-      const WalkthroughTarget(id: 'practice-budget', child: BudgetPanel()),
-);
+Future<void> showBudgetPanel(BuildContext context, {VoidCallback? onBack}) =>
+    _showBudgetSheet(
+      context,
+      name: 'budget',
+      builder: (_) => WalkthroughTarget(
+        id: 'practice-budget',
+        child: BudgetPanel(onBack: onBack),
+      ),
+    );
 
 class BudgetShortcut extends ConsumerWidget {
   const BudgetShortcut({super.key});
@@ -85,7 +88,8 @@ class BudgetShortcut extends ConsumerWidget {
 }
 
 class BudgetPanel extends ConsumerWidget {
-  const BudgetPanel({super.key, this.controller});
+  const BudgetPanel({super.key, this.controller, this.onBack});
+  final VoidCallback? onBack;
   final ScrollController? controller;
   Future<void> _edit(BuildContext context, BudgetPlan? plan) =>
       _showBudgetSheet(
@@ -121,7 +125,15 @@ class BudgetPanel extends ConsumerWidget {
       children: [
         Row(
           children: [
-            const SizedBox(width: 48),
+            IconButton(
+              key: const ValueKey('budget-back'),
+              tooltip: 'Back to Your money',
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () {
+                Navigator.of(context).pop();
+                onBack?.call();
+              },
+            ),
             Expanded(
               child: Text(
                 'Budget',
