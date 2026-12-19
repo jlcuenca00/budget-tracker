@@ -1,5 +1,6 @@
 package dev.jcuenca.money_tracker
 
+import android.content.Intent
 import android.media.AudioAttributes
 import android.media.SoundPool
 import io.flutter.FlutterInjector
@@ -8,12 +9,16 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private val backupDocuments = BackupDocuments(this)
     private var soundPool: SoundPool? = null
     private val sounds = mutableMapOf<String, Int>()
     private val ready = mutableSetOf<Int>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        backupDocuments.register(MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger, "money_tracker/documents"
+        ))
         val pool = SoundPool.Builder().setMaxStreams(4)
             .setAudioAttributes(AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
@@ -46,6 +51,12 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!backupDocuments.receive(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
     }
 
     override fun onDestroy() {

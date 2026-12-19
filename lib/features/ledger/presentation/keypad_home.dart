@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'list_manager.dart';
 import '../../onboarding/onboarding.dart';
 import '../../../core/budget_fill.dart';
@@ -38,6 +40,8 @@ import '../domain/ledger.dart';
 import '../domain/entry_edit_plan.dart';
 import 'entry_details_overlay.dart';
 import 'currency_picker.dart';
+import 'backup_panel.dart';
+import '../data/backup_repository.dart';
 import 'quick_expenses.dart';
 
 class KeypadEditRequest {
@@ -642,11 +646,15 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
                 trailing: const Icon(Icons.expand_more),
                 onTap: () => showCurrencyPicker(sheetContext),
               ),
-              const ListTile(
-                leading: Icon(Icons.import_export),
-                title: Text('Export and import'),
-                subtitle: Text('Planned'),
-              ),
+              if (Platform.isAndroid && !ref.read(walkthroughProvider).practice)
+                ListTile(
+                  leading: const Icon(Icons.import_export),
+                  title: const Text('Export and import'),
+                  onTap: () => showBackupPanel(
+                    sheetContext,
+                    BackupRepository(ref.read(databaseProvider)),
+                  ),
+                ),
               const ListTile(
                 leading: Icon(Icons.computer_outlined),
                 title: Text('PC sync'),
