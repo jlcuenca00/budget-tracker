@@ -372,7 +372,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                           maxHeight: MediaQuery.sizeOf(context).height * .43,
                         ),
                         child: Material(
-                          elevation: 8,
+                          elevation: controller.practice ? 0 : 8,
                           color: Theme.of(context)
                               .colorScheme
                               .surfaceContainerHigh,
@@ -391,7 +391,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                     liveRegion: true,
                                     child: Text(
                                       controller.finished
-                                          ? 'You’re ready.'
+                                          ? (controller.practice
+                                                ? 'Practice complete. Your real ledger is ready.'
+                                                : 'You’re ready.')
                                           : '${controller.step + 1}/${_steps.length} · ${controller.opened.isEmpty
                                                 ? step.$2
                                                 : controller.opened.contains('money')
@@ -403,8 +405,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  if (controller.step == 0)
-                                    const Text(
+                                  if (controller.practice ||
+                                      controller.step == 0)
+                                    Text(
                                       controller.practice
                                           ? 'Practice only · Personal records are untouched'
                                           : 'Real app · Save records a transaction',
@@ -434,7 +437,8 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                         onPressed: _finishing ? null : _finish,
                                         child: const Text('Skip tour'),
                                       ),
-                                      if (controller.step > 0)
+                                      if (!controller.practice &&
+                                          controller.step > 0)
                                         TextButton(
                                           onPressed: _finishing
                                               ? null

@@ -82,7 +82,10 @@ void main() {
               ),
             ),
           ],
-          child: const MoneyTrackerApp(),
+          child: MaterialApp(
+            builder: (context, child) => WalkthroughHost(child: child!),
+            home: const MoneyTrackerApp(showOnboarding: false),
+          ),
         ),
       );
       await tester.pump();

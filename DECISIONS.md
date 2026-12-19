@@ -1042,3 +1042,10 @@ User approves hands-on practice including transaction deletion/Undo and ending a
 Implement a separate in-memory AppDatabase and independent ProviderContainer for real-screen practice. Explicitly override every repository provider; inherited personal provider state cannot resolve inside practice. Personal Navigator/Home remains mounted underneath; route completion/unmount precedes sandbox disposal. Copy presentation preferences into sandbox; only completion metadata may be written personally. Practice repository subclasses report expense/income/edit/delete/restore/budget-create/end only after await successful super calls. Late controller events are ignored after disposal. Existing host gains a practice exit callback and personal first-launch entry point; settings replay opens the isolated route.
 
 This is an unverified draft: full integration and isolation regression coverage, original onboarding test adaptation and truly embedded contextual prompt treatment remain outstanding. Do not merge into the verified refactor or distribute to testers. Formatting/whitespace only; local engine constraints remain.
+
+
+## D166 — Practice session ownership and isolation regression coverage
+
+Factor disposable session state into PracticeSession with an independent container, in-memory database and idempotent close. Add unrun regression coverage comparing every personal table before/after practice expense, income, edit, delete/Undo, budget creation/end and disposal; replay must have no transactions/budgets. Failed saves must not advance. Adapt legacy host interaction test to mount the host explicitly, avoiding the new automatic sandbox launcher. Reduce practice guidance elevation, keep Practice label throughout, remove backwards lesson navigation, retain Skip/optional step navigation. Fix nonconstant Text argument in draft.
+
+Validation: source formatting and whitespace only. Full dependency analysis and engine tests cannot run under the recorded local constraints. This branch remains unverified and must not be merged/distributed until Windows isolation/onboarding tests and device lifecycle/draft checks pass.

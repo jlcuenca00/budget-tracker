@@ -31,4 +31,4 @@ Apple Onboarding: https://developer.apple.com/design/human-interface-guidelines/
 NN/g Mobile-App Onboarding: https://www.nngroup.com/articles/mobile-app-onboarding/
 
 ## Status
-Design and safety contract recorded. Sandbox routing and new lessons are not yet implemented or enabled. Existing real-record walkthrough remains unchanged.
+Sandbox route and committed-action lesson implementation is on feature/isolated-practice-demo. Isolation regression coverage is added but unrun. Device review and full verification are required before merging. Prompts use a lightweight guidance surface; further embedded placement requires device layout review.

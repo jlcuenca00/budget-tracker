@@ -19,23 +19,9 @@ Future<void> showPracticeSession(BuildContext context) async {
   final personal = ProviderScope.containerOf(context, listen: false);
   final preferences = personal.read(preferencesProvider).asData?.value;
   final store = personal.read(preferencesRepositoryProvider);
-  final db = AppDatabase.forTesting(NativeDatabase.memory());
-  final guide = WalkthroughController(practice: true);
-  final ledger = _PracticeLedger(db, guide);
-  final budget = _PracticeBudget(db, guide);
-  final container = ProviderContainer(
-    overrides: [
-      databaseProvider.overrideWithValue(db),
-      walkthroughProvider.overrideWithValue(guide),
-      ledgerRepositoryProvider.overrideWithValue(ledger),
-      budgetRepositoryProvider.overrideWithValue(budget),
-      preferencesRepositoryProvider.overrideWithValue(
-        PreferencesRepository(db),
-      ),
-      presetRepositoryProvider.overrideWithValue(PresetRepository(db, ledger)),
-      listsRepositoryProvider.overrideWithValue(ListsRepository(db)),
-    ],
-  );
+  final session = PracticeSession();
+  final db = session.db;
+  final container = session.container;
   try {
     final settings = PreferencesRepository(db);
     if (preferences != null) {
@@ -61,6 +47,40 @@ Future<void> showPracticeSession(BuildContext context) async {
     // Completion is the only personal write. Back/interruption do not mark done.
     if (completed == true) await store.completeOnboarding();
   } finally {
+    await session.close();
+  }
+}
+
+/// Owns all disposable state; never inherits a personal provider container.
+class PracticeSession {
+  PracticeSession() {
+    db = AppDatabase.forTesting(NativeDatabase.memory());
+    guide = WalkthroughController(practice: true);
+    final ledger = _PracticeLedger(db, guide);
+    final budget = _PracticeBudget(db, guide);
+    container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(db),
+        walkthroughProvider.overrideWithValue(guide),
+        ledgerRepositoryProvider.overrideWithValue(ledger),
+        budgetRepositoryProvider.overrideWithValue(budget),
+        preferencesRepositoryProvider.overrideWithValue(
+          PreferencesRepository(db),
+        ),
+        presetRepositoryProvider.overrideWithValue(
+          PresetRepository(db, ledger),
+        ),
+        listsRepositoryProvider.overrideWithValue(ListsRepository(db)),
+      ],
+    );
+  }
+  late final AppDatabase db;
+  late final WalkthroughController guide;
+  late final ProviderContainer container;
+  bool _closed = false;
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
     container.dispose();
     guide.dispose();
     await db.close();
