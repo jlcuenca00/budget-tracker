@@ -1106,3 +1106,8 @@ User requests removing Practice label, separating step counter, genuine horizont
 ## D177 — Remove duplicate delete lesson and lower completion prompt
 
 User requests a single delete/Undo sequence, explicit expense-entry prompt after switching from income in budget lessons, and lower final You’re ready placement. Remove repeated deletion from committed-action sequence and cue list; renumber budget stages consistently across controller, practice repository, budget editor return and regression expectations. Keep restored transaction in sandbox; disposal still clears all practice data. Budget expense entry cue explicitly requests amount and confirm after mode switch. Shift final coach anchor 72 logical pixels down, retaining safe bounds clamping. Formatting/whitespace checked; Windows lesson regressions and phone placement pending.
+
+
+## D178 — Spotlight transitions, explicit budget input and completion
+
+User reports Undo top/bottom blink, stale confirm cue after budget mode switch, vague overspend instructions and nonmodal completion. Clear hasDraft on budget creation/edit cancellation. Hide Undo coach until its real action target is attached rather than displaying a top fallback first. Highlight contour now uses action bounds, with a translucent outside-only dim layer and 180ms easeInOutCubic rectangle transitions (zero duration for reduced motion). Describe the actual remaining amount to exceed for New daily. End budget closes its sheet automatically only in practice. Completion is centered with fuller explanation, dim backdrop and Continue to Money Tracker action; the name remains current app working title. Formatting/whitespace checked; Flutter analysis/tests and phone spotlight/Undo/lifecycle review pending.

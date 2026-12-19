@@ -1,3 +1,4 @@
+import '../../app/currency_scope.dart';
 import 'practice_session.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +30,7 @@ class WalkthroughController extends ChangeNotifier {
       : actions;
   final _anchors = <String, Set<GlobalKey>>{};
   bool active = false;
+  int? budgetRemaining;
   bool hasDraft = false,
       incomeSelected = false,
       historyVisible = false,
@@ -68,7 +70,10 @@ class WalkthroughController extends ChangeNotifier {
       editingEntry = false;
       editChanged = false;
     }
-    if (action == 'draft-empty') hasDraft = false;
+    if (action == 'draft-empty' ||
+        action == 'budget-created' ||
+        action == 'edit-cancelled')
+      hasDraft = false;
     if (action == 'typed') {
       hasDraft = true;
       if (editingEntry) editChanged = true;
@@ -406,7 +411,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       'Type an income amount.',
                     'entry-key'
                         when controller.step == 6 || controller.step == 7 =>
-                      'Type an expense amount, then press ✓. Watch the budget pill.',
+                      controller.step == 7 && controller.budgetRemaining != null
+                          ? 'Enter more than ${CurrencyScope.of(context).formatBalance(controller.budgetRemaining!.clamp(0, 900000000000000).toInt())}, then press ✓. This shows New daily for the remaining days.'
+                          : 'Type a small expense first, then press ✓. Left today decreases by that amount.',
                     'entry-key' => 'Type an expense.',
                     'type' when controller.step == 6 || controller.step == 7 =>
                       'Switch to − for an expense.',
@@ -448,7 +455,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
             instruction = 'Choose the start and end dates, then tap Save.';
           }
           if (controller.finished) {
-            instruction = 'You’re ready.';
+            instruction = 'You’re ready to track your money.\n\nYou’ve tried income, expenses, editing, Undo and budgets. Demo transactions and budgets will be discarded when you continue. Your personal records stay unchanged.';
           } else if (target != null) {
             _completionAnchor = target;
           }
@@ -478,164 +485,173 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
           } else {
             _gesture.stop();
           }
-          return Stack(
-            key: _surface,
-            fit: StackFit.expand,
-            children: [
-              _WalkthroughScope(controller: controller, child: child!),
-              if (controller.active && !controller.finished)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: RepaintBoundary(
-                      child: CustomPaint(
-                        painter: _GestureHint(
-                          repaint: _gesture,
-                          phase: () => quiet ? .5 : _gesture.value,
-                          rect: () {
-                            final box = _surface.currentContext
-                                ?.findRenderObject();
-                            return box is RenderBox && box.hasSize
-                                ? locate(box)
-                                : null;
-                          },
-                          motion: motion,
-                          color: Theme.of(context).colorScheme.primary,
+          return TweenAnimationBuilder<Rect?>(
+            tween: RectTween(end: target),
+            duration: quiet ? Duration.zero : const Duration(milliseconds: 180),
+            curve: Curves.easeInOutCubic,
+            builder: (context, animatedTarget, _) => Stack(
+              key: _surface,
+              fit: StackFit.expand,
+              children: [
+                _WalkthroughScope(controller: controller, child: child!),
+                if (controller.active && !controller.finished)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: RepaintBoundary(
+                        child: CustomPaint(
+                          painter: _GestureHint(
+                            repaint: _gesture,
+                            phase: () => quiet ? .5 : _gesture.value,
+                            rect: () => animatedTarget,
+                            motion: motion,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-              if (controller.active)
-                CustomSingleChildLayout(
-                  delegate: _CoachPlacement(
-                    controller.finished
-                        ? _completionAnchor?.translate(0, 72)
-                        : target,
-                    MediaQuery.paddingOf(context),
-                  ),
-                  child: SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxWidth: 480,
-                          maxHeight: MediaQuery.sizeOf(context).height * .43,
-                        ),
-                        child: Material(
-                          elevation: controller.practice ? 0 : 8,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(24),
-                          clipBehavior: Clip.antiAlias,
-                          child: SingleChildScrollView(
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                key: const ValueKey('walkthrough-coach'),
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Semantics(
-                                    header: true,
-                                    liveRegion: true,
-                                    child: Text(
-                                      controller.finished
-                                          ? (controller.practice
-                                                ? 'You’re ready.'
-                                                : 'You’re ready.')
-                                          : '${(controller.practice || controller.opened.isEmpty)
-                                                ? instruction
-                                                : controller.opened.contains('money')
-                                                ? 'Pull down to close.'
-                                                : 'Close × when you’re done.'}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  if (_error != null)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 8),
+                if (controller.active &&
+                    (controller.step != 4 ||
+                        target != null ||
+                        controller.finished))
+                  CustomSingleChildLayout(
+                    delegate: _CoachPlacement(
+                      controller.finished
+                          ? _completionAnchor?.translate(0, 72)
+                          : animatedTarget,
+                      MediaQuery.paddingOf(context),
+                      completed: controller.finished,
+                    ),
+                    child: SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: 480,
+                            maxHeight: MediaQuery.sizeOf(context).height * .43,
+                          ),
+                          child: Material(
+                            elevation: controller.practice ? 0 : 8,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHigh,
+                            borderRadius: BorderRadius.circular(24),
+                            clipBehavior: Clip.antiAlias,
+                            child: SingleChildScrollView(
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  key: const ValueKey('walkthrough-coach'),
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Semantics(
+                                      header: true,
+                                      liveRegion: true,
                                       child: Text(
-                                        _error!,
-                                        style: TextStyle(
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .error,
-                                        ),
-                                      ),
-                                    ),
-                                  const SizedBox(height: 8),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 4,
-                                    crossAxisAlignment:
-                                        WrapCrossAlignment.center,
-                                    children: [
-                                      Text(
-                                        '${controller.step + 1}/${_steps.length}',
+                                        controller.finished
+                                            ? (controller.practice
+                                                  ? instruction
+                                                  : 'You’re ready.')
+                                            : '${(controller.practice || controller.opened.isEmpty)
+                                                  ? instruction
+                                                  : controller.opened.contains('money')
+                                                  ? 'Pull down to close.'
+                                                  : 'Close × when you’re done.'}',
                                         style: Theme.of(context)
                                             .textTheme
-                                            .labelSmall,
+                                            .titleMedium,
                                       ),
-                                      TextButton(
-                                        key: const ValueKey('onboarding-skip'),
-                                        onPressed: _finishing ? null : _finish,
-                                        child: const Text('Skip tour'),
-                                      ),
-                                      if (!controller.practice &&
-                                          controller.step > 0)
-                                        TextButton(
-                                          onPressed: _finishing
-                                              ? null
-                                              : () => controller.go(
-                                                  controller.step - 1,
-                                                ),
-                                          child: const Icon(
-                                            Icons.arrow_back_rounded,
-                                            semanticLabel: 'Previous hint',
+                                    ),
+                                    const SizedBox(height: 8),
+                                    if (_error != null)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 8),
+                                        child: Text(
+                                          _error!,
+                                          style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error,
                                           ),
                                         ),
-                                      if (controller.finished)
-                                        FilledButton(
+                                      ),
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 8,
+                                      runSpacing: 4,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
+                                      children: [
+                                        Text(
+                                          '${controller.step + 1}/${_steps.length}',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelSmall,
+                                        ),
+                                        TextButton(
                                           key: const ValueKey(
-                                            'onboarding-next',
+                                            'onboarding-skip',
                                           ),
                                           onPressed: _finishing
                                               ? null
                                               : _finish,
-                                          child: Text(
-                                            _finishing ? 'Saving…' : 'Done',
-                                          ),
-                                        )
-                                      else
-                                        IconButton(
-                                          key: const ValueKey(
-                                            'onboarding-next',
-                                          ),
-
-                                          onPressed: _finishing
-                                              ? null
-                                              : () {
-                                                  if (controller.step ==
-                                                      _steps.length - 1) {
-                                                    _finish();
-                                                  } else {
-                                                    controller.go(
-                                                      controller.step + 1,
-                                                    );
-                                                  }
-                                                },
-                                          icon: const Icon(
-                                            Icons.arrow_forward_rounded,
-                                            semanticLabel: 'Skip this step',
-                                          ),
+                                          child: const Text('Skip tour'),
                                         ),
-                                    ],
-                                  ),
-                                ],
+                                        if (!controller.practice &&
+                                            controller.step > 0)
+                                          TextButton(
+                                            onPressed: _finishing
+                                                ? null
+                                                : () => controller.go(
+                                                    controller.step - 1,
+                                                  ),
+                                            child: const Icon(
+                                              Icons.arrow_back_rounded,
+                                              semanticLabel: 'Previous hint',
+                                            ),
+                                          ),
+                                        if (controller.finished)
+                                          FilledButton(
+                                            key: const ValueKey(
+                                              'onboarding-next',
+                                            ),
+                                            onPressed: _finishing
+                                                ? null
+                                                : _finish,
+                                            child: Text(
+                                              _finishing
+                                                  ? 'Closing…'
+                                                  : 'Continue to Money Tracker',
+                                            ),
+                                          )
+                                        else
+                                          IconButton(
+                                            key: const ValueKey(
+                                              'onboarding-next',
+                                            ),
+
+                                            onPressed: _finishing
+                                                ? null
+                                                : () {
+                                                    if (controller.step ==
+                                                        _steps.length - 1) {
+                                                      _finish();
+                                                    } else {
+                                                      controller.go(
+                                                        controller.step + 1,
+                                                      );
+                                                    }
+                                                  },
+                                            icon: const Icon(
+                                              Icons.arrow_forward_rounded,
+                                              semanticLabel: 'Skip this step',
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -643,8 +659,8 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           );
         },
       ),
@@ -674,10 +690,17 @@ class _GestureHint extends CustomPainter {
       ..color = color.withValues(alpha: .65)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(target.inflate(5), const Radius.circular(24)),
-      paint,
+    final radius = (motion == 'left' || motion == 'right')
+        ? 0.0
+        : (target.shortestSide / 2).clamp(8.0, 32.0);
+    final outline = RRect.fromRectAndRadius(target, Radius.circular(radius));
+    final background = Path()..addRect(Offset.zero & size);
+    final opening = Path()..addRRect(outline.inflate(3));
+    canvas.drawPath(
+      Path.combine(PathOperation.difference, background, opening),
+      Paint()..color = Colors.black.withValues(alpha: .48),
     );
+    canvas.drawRRect(outline, paint);
     final direction = switch (motion) {
       'left' => const Offset(-1, 0),
       'right' => const Offset(1, 0),
@@ -714,7 +737,8 @@ class _GestureHint extends CustomPainter {
 
 /// Measure the actual instruction, then choose the closest side with room.
 class _CoachPlacement extends SingleChildLayoutDelegate {
-  const _CoachPlacement(this.target, this.insets);
+  const _CoachPlacement(this.target, this.insets, {this.completed = false});
+  final bool completed;
   final Rect? target;
   final EdgeInsets insets;
   @override
@@ -734,6 +758,11 @@ class _CoachPlacement extends SingleChildLayoutDelegate {
       size.width - 8,
       size.height - insets.bottom - 8,
     );
+    if (completed)
+      return Offset(
+        (size.width - childSize.width) / 2,
+        (size.height - childSize.height) / 2,
+      );
     final anchor = target;
     final below =
         anchor != null && anchor.bottom + 8 + childSize.height <= area.bottom;
@@ -757,5 +786,7 @@ class _CoachPlacement extends SingleChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_CoachPlacement oldDelegate) =>
-      target != oldDelegate.target || insets != oldDelegate.insets;
+      target != oldDelegate.target ||
+      insets != oldDelegate.insets ||
+      completed != oldDelegate.completed;
 }

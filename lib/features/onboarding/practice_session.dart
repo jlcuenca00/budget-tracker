@@ -108,6 +108,7 @@ class _PracticeLedger extends LedgerRepository {
               budgetDay(DateTime.fromMillisecondsSinceEpoch(entry.occurredAt)),
             ),
         ], DateTime.now());
+        guide.budgetRemaining = progress.todayRemaining;
         if (guide.step == 6) guide.act('budget-expense-recorded');
         if (progress.todayRemaining < 0) guide.act('budget-overspent');
       }

@@ -194,6 +194,10 @@ class BudgetPanel extends ConsumerWidget {
                 onPressed: () async {
                   try {
                     await ref.read(budgetRepositoryProvider).archive(plan.id);
+                    if (context.mounted &&
+                        ref.read(walkthroughProvider).practice) {
+                      Navigator.of(context).pop();
+                    }
                   } catch (_) {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
