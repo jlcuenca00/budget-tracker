@@ -47,9 +47,12 @@ void main() {
               ]),
   );
 
-  test('empty install has three wallets, no fabricated balances', () async {
+  test('empty install has Cash and GCash, no fabricated balances', () async {
     final snapshot = await repo.watch().first;
-    expect(snapshot.wallets.length, 3);
+    expect(
+      snapshot.wallets.map((wallet) => wallet.name),
+      unorderedEquals(['Cash', 'GCash']),
+    );
     expect(snapshot.entries, isEmpty);
     expect(snapshot.balance('cash'), 0);
   });

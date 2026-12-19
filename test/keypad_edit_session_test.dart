@@ -99,7 +99,7 @@ void main() {
         expect(find.text('From wallet'), findsOneWidget);
         expect(find.text('To wallet'), findsOneWidget);
         expect(find.byKey(const ValueKey('to-cash')), findsNothing);
-        final destination = find.byKey(const ValueKey('to-maya'));
+        final destination = find.byKey(const ValueKey('to-gcash'));
         await tester.ensureVisible(destination);
         await tester.tap(destination);
         await tester.pumpAndSettle();

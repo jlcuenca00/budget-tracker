@@ -30,7 +30,10 @@ void main() {
         expect(snapshot.balance('gcash'), 12345);
         expect(snapshot.entries.single.title, 'Saved locally');
         expect(snapshot.items.single.amount, 12345);
-        expect(snapshot.wallets.length, 3);
+        expect(
+          snapshot.wallets.map((wallet) => wallet.name),
+          unorderedEquals(['Cash', 'GCash']),
+        );
         expect(await db.select(db.localChanges).get(), hasLength(1));
       } finally {
         await db.close();
