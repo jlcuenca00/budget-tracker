@@ -15,7 +15,8 @@ abstract final class AppTypography {
   static const keypad = TextStyle(
     fontFamily: family,
     fontSize: 46,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
+    fontVariations: [FontVariation.weight(700)],
   );
   static const pillLabel = TextStyle(
     fontFamily: family,

@@ -1738,7 +1738,7 @@ class _Key extends StatelessWidget {
             label: label == 'backspace' ? 'Backspace; hold to clear' : label,
             excludeSemantics: true,
             child: label == 'backspace'
-                ? const Icon(Icons.backspace_outlined, size: 26)
+                ? const Icon(Icons.backspace_rounded, size: 27)
                 : Text(label, style: AppTypography.keypad),
           ),
         ),
