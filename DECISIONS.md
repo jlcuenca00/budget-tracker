@@ -1192,3 +1192,7 @@ Keep main available for tested beta fixes. Develop export/import on feature/back
 ## Manual Android export and restore
 
 Use the Android document picker for versioned JSON backups and CSV exports. Backups include all seven current data tables, including budget metadata, historical references and deletion markers. Validate in an isolated database before showing the replacement prompt. Save a local recovery copy before replacing records in a single transaction. CSV exports active transactions only and is for spreadsheet use. Backups are readable files. This milestone stays on the feature branch; automatic backups and device sync are separate work.
+
+## PC overview beside transaction entry
+
+Use the existing Flutter wide navigation and ledger for the first PC view. Place a read-only summary beside the existing entry surface when at least 1,100 logical pixels are available. Keep the narrow and practice layouts. This presents data already on the device; the transport and pairing work remains separate.

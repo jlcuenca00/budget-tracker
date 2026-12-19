@@ -19,6 +19,7 @@ import 'keypad_home.dart';
 import 'settings_panel.dart';
 import 'list_manager.dart';
 import 'insights_panel.dart';
+import 'desktop_overview.dart';
 import 'transaction_row.dart';
 import 'transaction_search_panel.dart';
 import 'recent_transactions_list.dart';
@@ -115,7 +116,34 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         data: (data) => wide
                             ? PageTransition(
                                 page: _page,
-                                child: _buildPage(data, true, _page),
+                                child:
+                                    _page == 0 &&
+                                        constraints.maxWidth >= 1100 &&
+                                        !_walkthrough.practice
+                                    ? Row(
+                                        children: [
+                                          Expanded(
+                                            flex: 5,
+                                            child: DesktopOverview(
+                                              data: data,
+                                              onOpenHistory: () => _goToPage(1),
+                                              onOpenWallets: () => _goToPage(2),
+                                              onOpenInsights: () =>
+                                                  _goToPage(3),
+                                            ),
+                                          ),
+                                          const VerticalDivider(width: 1),
+                                          Expanded(
+                                            flex: 4,
+                                            child: _buildPage(
+                                              data,
+                                              true,
+                                              _page,
+                                            ),
+                                          ),
+                                        ],
+                                      )
+                                    : _buildPage(data, true, _page),
                               )
                             : PageTransition(
                                 page: _page,
