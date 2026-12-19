@@ -255,6 +255,12 @@ void main() {
       guide.act('budget-created');
       expect(guide.step, 6);
       guide.act('budget-ended');
+      expect(guide.finished, isFalse);
+      guide.act('budget-expense-recorded');
+      expect(guide.step, 7);
+      guide.act('budget-overspent');
+      expect(guide.step, 8);
+      guide.act('budget-ended');
       expect(guide.finished, isTrue);
       guide.start();
       expect(guide.budgetAmountValid, isFalse);
