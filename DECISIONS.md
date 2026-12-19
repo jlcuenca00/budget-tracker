@@ -1071,3 +1071,8 @@ User selects actual-font comparison A. Bundle official Google Fonts variable Out
 ## D170 — Outfit as the unified app family
 
 User approves Outfit throughout after reviewing direction A. Use Outfit for every shared theme role plus existing money/keypad styles. Supporting body weights become 400–500; titles and button labels 600; amount/keypad emphasis retained. Manrope remains solely as missing-glyph currency fallback, including explicit main peso prefix. Remove DM Sans from runtime asset/font declarations; source files retained for history/reversible choice. Update existing typography assertions. No animation, financial or onboarding behavior changes. Formatting/whitespace checked; device large-text and currency rendering plus Flutter checks pending. Budget demo remains unfinished.
+
+
+## D171 — Budget pill destination and authoritative post-save totals
+
+User requests active-budget mode pill to open Budget stats directly and reports Spent today remains stale after deletion until typing. _previewFloor is a post-save continuity floor and projectedAmount uses max(currentTotal,floor) while committed input stays blank, preventing authoritative decreases. Clear only that temporary floor once the saved ID appears in the ledger and saving is finished; retain committed blank amount and duplicate guard. Active-budget finance entry now opens existing BudgetPanel with finally-based modal flag cleanup; non-budget finance menu remains available normally. Add regression assertions for deletion/restore without keypress and direct Budget overview routing in the budget-dashboard test. Formatting/whitespace checked, Flutter execution pending Windows verification. Walkthrough budget lesson remains the next task.

@@ -570,6 +570,19 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     }
     setState(() => _financeOpen = true);
     ref.read(walkthroughProvider).act('money-opened');
+    final plan = ref.read(budgetProvider).asData?.value.current;
+    final now = ref.read(budgetClockProvider).asData?.value ?? DateTime.now();
+    if (_budgetFor(plan, widget.data, now)?.active == true) {
+      try {
+        await showBudgetPanel(context);
+      } finally {
+        if (mounted) {
+          setState(() => _financeOpen = false);
+          ref.read(walkthroughProvider).act('money-closed');
+        }
+      }
+      return;
+    }
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -754,6 +767,14 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final box = _typeAnchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final data = widget.data;
+    // The temporary save preview is no longer needed once the ledger has
+    // acknowledged that record. Future deletions must be allowed to lower it.
+    if (!_saving &&
+        _previewFloor != null &&
+        _lastId != null &&
+        data.entries.any((entry) => entry.id == _lastId)) {
+      _previewFloor = null;
+    }
     final wallets = _editing == null
         ? data.activeWallets
         : data.wallets
@@ -800,6 +821,14 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
     final box = _walletAnchor.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return;
     final data = widget.data;
+    // The temporary save preview is no longer needed once the ledger has
+    // acknowledged that record. Future deletions must be allowed to lower it.
+    if (!_saving &&
+        _previewFloor != null &&
+        _lastId != null &&
+        data.entries.any((entry) => entry.id == _lastId)) {
+      _previewFloor = null;
+    }
     final wallets = _editing == null
         ? data.activeWallets
         : data.wallets
@@ -967,6 +996,14 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
         : ref.watch(presetsProvider).asData?.value ??
               const <QuickExpensePreset>[];
     final data = widget.data;
+    // The temporary save preview is no longer needed once the ledger has
+    // acknowledged that record. Future deletions must be allowed to lower it.
+    if (!_saving &&
+        _previewFloor != null &&
+        _lastId != null &&
+        data.entries.any((entry) => entry.id == _lastId)) {
+      _previewFloor = null;
+    }
     final wallets = _editing == null
         ? data.activeWallets
         : data.wallets
