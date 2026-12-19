@@ -1066,3 +1066,8 @@ User reports practice budget lesson remains unsatisfactory and requests a modest
 ## D169 — Adopt font direction A: Outfit and DM Sans
 
 User selects actual-font comparison A. Bundle official Google Fonts variable Outfit and DM Sans assets plus each OFL license for offline use. Outfit applies to main money, keypad and rolling pill values; supporting theme text uses DM Sans. Font cmap verification shows neither downloaded Outfit nor DM Sans includes U+20B1. Main currency prefix uses existing bundled Manrope; both new faces declare Manrope as currency-symbol fallback. Both contain numeric punctuation and digits. This corrects the initial comparison assumption that DM Sans could supply peso. Keep sizes, numeric precision, animation and touch geometry unchanged; update role assertions including keypad 700. Budget demo remains unfinished. Formatting/whitespace and font metadata checked; Flutter analysis/tests and device overflow/caret review pending.
+
+
+## D170 — Outfit as the unified app family
+
+User approves Outfit throughout after reviewing direction A. Use Outfit for every shared theme role plus existing money/keypad styles. Supporting body weights become 400–500; titles and button labels 600; amount/keypad emphasis retained. Manrope remains solely as missing-glyph currency fallback, including explicit main peso prefix. Remove DM Sans from runtime asset/font declarations; source files retained for history/reversible choice. Update existing typography assertions. No animation, financial or onboarding behavior changes. Formatting/whitespace checked; device large-text and currency rendering plus Flutter checks pending. Budget demo remains unfinished.

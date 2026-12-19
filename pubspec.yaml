@@ -27,7 +27,6 @@ flutter:
     - assets/licenses/UNICODE.txt
     - assets/fonts/OFL-Manrope.txt
     - assets/fonts/Outfit-OFL.txt
-    - assets/fonts/DMSans-OFL.txt
   fonts:
     - family: Manrope
       fonts:
@@ -35,6 +34,3 @@ flutter:
     - family: Outfit
       fonts:
         - asset: assets/fonts/Outfit-Variable.ttf
-    - family: DM Sans
-      fonts:
-        - asset: assets/fonts/DMSans-Variable.ttf

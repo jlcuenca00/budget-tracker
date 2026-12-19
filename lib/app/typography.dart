@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Outfit emphasizes money; DM Sans keeps supporting UI and currency readable.
+/// Outfit throughout, with Manrope only for unsupported currency glyphs.
 abstract final class AppTypography {
-  static const family = 'DM Sans';
+  static const family = 'Outfit';
   static const displayFamily = 'Outfit';
   static const amount = TextStyle(
     fontFamily: displayFamily,
-    fontFamilyFallback: [family, 'Manrope'],
+    fontFamilyFallback: ['Manrope'],
     fontSize: 80,
     height: 1,
     letterSpacing: -1,
@@ -15,7 +15,7 @@ abstract final class AppTypography {
   );
   static const keypad = TextStyle(
     fontFamily: displayFamily,
-    fontFamilyFallback: [family, 'Manrope'],
+    fontFamilyFallback: ['Manrope'],
     fontSize: 46,
     fontWeight: FontWeight.w700,
     fontVariations: [FontVariation.weight(700)],
@@ -28,7 +28,7 @@ abstract final class AppTypography {
   );
   static const pillValue = TextStyle(
     fontFamily: displayFamily,
-    fontFamilyFallback: [family, 'Manrope'],
+    fontFamilyFallback: ['Manrope'],
     fontSize: 28,
     fontWeight: FontWeight.w800,
     fontVariations: [FontVariation.weight(800)],
@@ -51,17 +51,17 @@ abstract final class AppTypography {
     ).copyWith(fontVariations: const [FontVariation.weight(750)]),
     displayMedium: _role(45, FontWeight.w800),
     displaySmall: _role(22, FontWeight.w600),
-    headlineLarge: _role(36, FontWeight.w800),
-    headlineMedium: _role(28, FontWeight.w700),
-    headlineSmall: _role(24, FontWeight.w700),
-    titleLarge: _role(22, FontWeight.w700),
-    titleMedium: _role(16, FontWeight.w700),
-    titleSmall: _role(14, FontWeight.w700),
-    bodyLarge: _role(16, FontWeight.w700),
-    bodyMedium: _role(14, FontWeight.w700),
-    bodySmall: _role(14, FontWeight.w600),
-    labelLarge: _role(14, FontWeight.w700),
-    labelMedium: _role(12, FontWeight.w700),
-    labelSmall: _role(11, FontWeight.w600),
+    headlineLarge: _role(36, FontWeight.w700),
+    headlineMedium: _role(28, FontWeight.w600),
+    headlineSmall: _role(24, FontWeight.w600),
+    titleLarge: _role(22, FontWeight.w600),
+    titleMedium: _role(16, FontWeight.w600),
+    titleSmall: _role(14, FontWeight.w600),
+    bodyLarge: _role(16, FontWeight.w500),
+    bodyMedium: _role(14, FontWeight.w500),
+    bodySmall: _role(14, FontWeight.w400),
+    labelLarge: _role(14, FontWeight.w600),
+    labelMedium: _role(12, FontWeight.w600),
+    labelSmall: _role(11, FontWeight.w500),
   ).apply(bodyColor: color, displayColor: color);
 }
