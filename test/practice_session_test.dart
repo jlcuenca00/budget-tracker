@@ -48,8 +48,7 @@ void main() {
       expect(session.guide.step, 3);
       await ledger.delete(expense);
       await ledger.restore(expense);
-      await ledger.delete(expense);
-      expect(session.guide.step, 6);
+      expect(session.guide.step, 5);
       final day = budgetDay(DateTime.now());
       await budgets.save(
         BudgetPlan(
@@ -61,11 +60,11 @@ void main() {
         ),
         create: true,
       );
-      expect(session.guide.step, 7);
+      expect(session.guide.step, 6);
       await ledger.create(draft(EntryKind.expense, 500));
-      expect(session.guide.step, 8);
+      expect(session.guide.step, 7);
       await ledger.create(draft(EntryKind.expense, 10000));
-      expect(session.guide.step, 9);
+      expect(session.guide.step, 8);
       await budgets.archive('practice');
       expect(session.guide.finished, isTrue);
       expect(await dump(), equals(before));

@@ -103,7 +103,7 @@ class BudgetPanel extends ConsumerWidget {
     );
     if (!context.mounted) return;
     final guide = ref.read(walkthroughProvider);
-    if (guide.practice && plan == null && guide.step == 7) {
+    if (guide.practice && plan == null && guide.step == 6) {
       Navigator.of(context).pop(); // Practice continues on the real dashboard.
     }
   }

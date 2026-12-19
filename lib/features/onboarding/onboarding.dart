@@ -21,7 +21,6 @@ class WalkthroughController extends ChangeNotifier {
           'edited',
           'deleted',
           'restored',
-          'deleted',
           'budget-created',
           'budget-expense-recorded',
           'budget-overspent',
@@ -263,7 +262,6 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
           ('history', 'Pull down history. Swipe right to edit an amount.'),
           ('history', 'Swipe left to delete your practice transaction.'),
           ('history', 'Tap Undo to restore it.'),
-          ('history', 'Swipe left again. Now you know how to undo.'),
           ('summary', 'Open your balance → Budget. Set a practice budget.'),
           (
             'entry-key',
@@ -358,10 +356,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       : controller.historyVisible
                       ? ['practice-row']
                       : ['history'],
-                3 ||
-                5 => controller.historyVisible ? ['practice-row'] : ['history'],
+                3 => controller.historyVisible ? ['practice-row'] : ['history'],
                 4 => ['practice-undo'],
-                6 => [
+                5 => [
                   if (controller.historyVisible)
                     'history'
                   else ...[
@@ -380,12 +377,12 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                     ],
                   ],
                 ],
-                7 || 8 => [
+                6 || 7 => [
                   !controller.incomeSelected
                       ? (controller.hasDraft ? 'practice-confirm' : 'entry-key')
                       : 'type',
                 ],
-                9 => ['end-budget', 'summary'],
+                8 => ['end-budget', 'summary'],
                 _ => ['summary'],
               };
               for (final id in candidates) {
@@ -401,17 +398,17 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       'Open Budget to set up your practice plan.',
                     'end-budget' =>
                       'These are your budget stats. Tap End budget to finish.',
-                    'summary' when controller.step == 9 =>
+                    'summary' when controller.step == 8 =>
                       'Tap the pill to return to budget stats.',
                     'type' when controller.step == 1 =>
                       'Tap + to switch to income.',
                     'entry-key' when controller.step == 1 =>
                       'Type an income amount.',
                     'entry-key'
-                        when controller.step == 7 || controller.step == 8 =>
-                      step.$2,
+                        when controller.step == 6 || controller.step == 7 =>
+                      'Type an expense amount, then press ✓. Watch the budget pill.',
                     'entry-key' => 'Type an expense.',
-                    'type' when controller.step == 7 || controller.step == 8 =>
+                    'type' when controller.step == 6 || controller.step == 7 =>
                       'Switch to − for an expense.',
                     'practice-confirm' => 'Press ✓ to save.',
                     'amount' when controller.editingEntry =>
@@ -420,7 +417,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       'Swipe this transaction right to edit.',
                     'practice-row' => 'Swipe this transaction left to delete.',
                     'practice-undo' => 'Tap Undo to restore it.',
-                    'history' when controller.step == 6 =>
+                    'history' when controller.step == 5 =>
                       'Push the transaction handle up to return home.',
                     'history' => 'Pull down to open transactions.',
                     _ => step.$2,
@@ -456,19 +453,16 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
             _completionAnchor = target;
           }
           final motion = controller.practice
-              ? controller.historyVisible && controller.step == 6
+              ? controller.historyVisible && controller.step == 5
                     ? 'up'
                     : controller.historyVisible &&
                           controller.step == 2 &&
                           !controller.editingEntry
                     ? 'right'
-                    : controller.historyVisible &&
-                          (controller.step == 3 || controller.step == 5)
+                    : controller.historyVisible && controller.step == 3
                     ? 'left'
                     : !controller.historyVisible &&
-                          (controller.step == 2 ||
-                              controller.step == 3 ||
-                              controller.step == 5) &&
+                          (controller.step == 2 || controller.step == 3) &&
                           !controller.editingEntry
                     ? 'down'
                     : 'tap'
@@ -514,7 +508,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
               if (controller.active)
                 CustomSingleChildLayout(
                   delegate: _CoachPlacement(
-                    controller.finished ? _completionAnchor : target,
+                    controller.finished
+                        ? _completionAnchor?.translate(0, 72)
+                        : target,
                     MediaQuery.paddingOf(context),
                   ),
                   child: SafeArea(

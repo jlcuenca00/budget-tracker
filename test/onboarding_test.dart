@@ -133,7 +133,7 @@ void main() {
       final guide = WalkthroughController(practice: true);
       addTearDown(guide.dispose);
       guide.start();
-      guide.go(6);
+      guide.go(5);
       guide.act('budget-amount-valid');
       expect(guide.budgetAmountValid, isTrue);
       guide.act('budget-picker-opened');
@@ -146,9 +146,9 @@ void main() {
       ); // cancellation is not a choice
       guide.act('budget-dates-reviewed');
       expect(guide.budgetDatesReviewed, isTrue);
-      expect(guide.step, 6);
+      expect(guide.step, 5);
       guide.act('budget-created');
-      expect(guide.step, 7);
+      expect(guide.step, 6);
       guide.act('budget-ended');
       expect(guide.finished, isTrue);
       guide.start();
