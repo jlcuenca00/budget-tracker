@@ -1076,3 +1076,8 @@ User approves Outfit throughout after reviewing direction A. Use Outfit for ever
 ## D171 — Budget pill destination and authoritative post-save totals
 
 User requests active-budget mode pill to open Budget stats directly and reports Spent today remains stale after deletion until typing. _previewFloor is a post-save continuity floor and projectedAmount uses max(currentTotal,floor) while committed input stays blank, preventing authoritative decreases. Clear only that temporary floor once the saved ID appears in the ledger and saving is finished; retain committed blank amount and duplicate guard. Active-budget finance entry now opens existing BudgetPanel with finally-based modal flag cleanup; non-budget finance menu remains available normally. Add regression assertions for deletion/restore without keypress and direct Budget overview routing in the budget-dashboard test. Formatting/whitespace checked, Flutter execution pending Windows verification. Walkthrough budget lesson remains the next task.
+
+
+## D172 — Budget regression waits must not settle repeating wave
+
+Windows D171 regression fails at pumpAndSettle after restoring a spent transaction. BudgetPillFill intentionally repeats _wave whenever fill movement is enabled, so the widget scheduler never settles. Replace newly added settle waits with explicit frame and finite 1800ms virtual-clock advancement, matching the existing test's approach. Keep deletion/restore totals and direct budget route assertions unchanged. No app animation delays or motion changes. Formatting/whitespace checked; Windows rerun pending.
