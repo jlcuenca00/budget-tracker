@@ -1,3 +1,5 @@
+import 'features/onboarding/practice_session.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
@@ -24,7 +26,12 @@ Future<void> main() async {
 }
 
 class MoneyTrackerApp extends ConsumerStatefulWidget {
-  const MoneyTrackerApp({super.key, this.showOnboarding = true});
+  const MoneyTrackerApp({
+    super.key,
+    this.showOnboarding = true,
+    this.onPracticeExit,
+  });
+  final VoidCallback? onPracticeExit;
 
   /// Allows existing screen fixtures to bypass the separate first-launch flow.
   final bool showOnboarding;
@@ -34,6 +41,7 @@ class MoneyTrackerApp extends ConsumerStatefulWidget {
 
 class _MoneyTrackerAppState extends ConsumerState<MoneyTrackerApp>
     with WidgetsBindingObserver {
+  final _navigator = GlobalKey<NavigatorState>();
   @override
   void initState() {
     super.initState();
@@ -61,6 +69,7 @@ class _MoneyTrackerAppState extends ConsumerState<MoneyTrackerApp>
       ),
     );
     return MaterialApp(
+      navigatorKey: _navigator,
       title: 'Money Tracker',
       builder: (context, child) {
         final dark = Theme.of(context).brightness == Brightness.dark;
@@ -77,7 +86,16 @@ class _MoneyTrackerAppState extends ConsumerState<MoneyTrackerApp>
               statusBarBrightness: dark ? Brightness.dark : Brightness.light,
             ),
             child: widget.showOnboarding
-                ? WalkthroughHost(child: child ?? const SizedBox.shrink())
+                ? WalkthroughHost(
+                    onPracticeExit: widget.onPracticeExit,
+                    onStartPractice: widget.onPracticeExit != null
+                        ? null
+                        : () {
+                            final context = _navigator.currentContext;
+                            if (context != null) showPracticeSession(context);
+                          },
+                    child: child ?? const SizedBox.shrink(),
+                  )
                 : child ?? const SizedBox.shrink(),
           ),
         );

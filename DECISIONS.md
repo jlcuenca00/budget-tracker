@@ -1030,3 +1030,15 @@ Windows verification: all 153 tests passed in 88 seconds. Analysis reports zero 
 ## D163 — Preserve user automatic cleanup and finish reported style notices
 
 Apply the user's cleanup.patch (91 fixes across 30 files) after a clean apply check. Retain generated braces, null shorthand, literal and package imports. Finish remaining keyboard else-if and reconciliation loop braces; remove temporary onboarding phase prints now that cleanup is verified; keep CLI probe output using dart:io stdout.writeln. No lint rules disabled. Windows prior baseline: all 153 tests pass; latest analyzer before this patch: zero errors/warnings, 20 info notices. Source formatting/whitespace checked; full analysis/test results after this cleanup require Windows verification. Local user auto-fixes must be preserved when updating their branch; review/reconcile overlapping changes before pull.
+
+
+## D164 — Adopt isolated practice demo with real workflows
+
+User approves hands-on practice including transaction deletion/Undo and ending a budget, with no changes to personal records. Record the implementation contract in docs/PRACTICE_DEMO.md: separate in-memory database, explicit repository/provider isolation, preserved mounted personal draft, committed-outcome lessons and guaranteed sandbox disposal on every exit. Do not implement cleanup by deleting records in the personal database. Existing walkthrough currently operates on personal repositories and lacks committed save/edit/delete/budget lesson events; it must not be relabeled as safe practice. This entry records accepted design only; new demo is not implemented/enabled.
+
+
+## D165 — Draft isolated practice implementation
+
+Implement a separate in-memory AppDatabase and independent ProviderContainer for real-screen practice. Explicitly override every repository provider; inherited personal provider state cannot resolve inside practice. Personal Navigator/Home remains mounted underneath; route completion/unmount precedes sandbox disposal. Copy presentation preferences into sandbox; only completion metadata may be written personally. Practice repository subclasses report expense/income/edit/delete/restore/budget-create/end only after await successful super calls. Late controller events are ignored after disposal. Existing host gains a practice exit callback and personal first-launch entry point; settings replay opens the isolated route.
+
+This is an unverified draft: full integration and isolation regression coverage, original onboarding test adaptation and truly embedded contextual prompt treatment remain outstanding. Do not merge into the verified refactor or distribute to testers. Formatting/whitespace only; local engine constraints remain.

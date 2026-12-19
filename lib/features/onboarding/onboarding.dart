@@ -1,3 +1,5 @@
+import 'practice_session.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,20 @@ final walkthroughProvider = Provider<WalkthroughController>((ref) {
 });
 
 class WalkthroughController extends ChangeNotifier {
+  WalkthroughController({this.practice = false});
+  final bool practice;
+  List<String> get expectedActions => practice
+      ? const [
+          'expense-saved',
+          'income-saved',
+          'edited',
+          'deleted',
+          'restored',
+          'deleted',
+          'budget-created',
+          'budget-ended',
+        ]
+      : actions;
   final _anchors = <String, Set<GlobalKey>>{};
   bool active = false;
   int step = 0;
@@ -25,13 +41,13 @@ class WalkthroughController extends ChangeNotifier {
     'settings-opened',
   ];
   void act(String action) {
-    if (!active || finished) return;
+    if (_disposed || !active || finished) return;
     for (final panel in ['wallet', 'category', 'money']) {
       if (action == '$panel-opened') opened.add(panel);
       if (action == '$panel-closed') opened.remove(panel);
     }
-    if (action == actions[step]) {
-      if (step == actions.length - 1) {
+    if (action == expectedActions[step]) {
+      if (step == expectedActions.length - 1) {
         finished = true;
       } else {
         step++;
@@ -53,7 +69,7 @@ class WalkthroughController extends ChangeNotifier {
   }
 
   void go(int value) {
-    step = value.clamp(0, actions.length - 1);
+    step = value.clamp(0, expectedActions.length - 1);
     finished = false;
     notifyListeners();
   }
@@ -166,18 +182,18 @@ class _WalkthroughTargetState extends State<WalkthroughTarget> {
 
 /// Replay dismisses the settings route but preserves the existing Home state.
 Future<void> showOnboarding(BuildContext context) async {
-  final controller = ProviderScope.containerOf(
-    context,
-    listen: false,
-  ).read(walkthroughProvider);
-  final navigator = Navigator.of(context);
-  if (navigator.canPop()) navigator.pop();
-  controller.start();
+  await showPracticeSession(context);
 }
 
 /// Sits above Navigator, so guidance can follow real sheets and history too.
 class WalkthroughHost extends ConsumerStatefulWidget {
-  const WalkthroughHost({super.key, required this.child});
+  const WalkthroughHost({
+    super.key,
+    required this.child,
+    this.onStartPractice,
+    this.onPracticeExit,
+  });
+  final VoidCallback? onStartPractice, onPracticeExit;
   final Widget child;
   @override
   ConsumerState<WalkthroughHost> createState() => _WalkthroughHostState();
@@ -198,7 +214,19 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
   final _surface = GlobalKey();
   bool _initialized = false, _finishing = false;
   String? _error;
-  static const _steps = [
+  List<(String, String)> get _steps => ref.read(walkthroughProvider).practice
+      ? const [
+          ('entry-key', 'Practice · Type an expense, then press ✓.'),
+          ('type', 'Tap − / +. Record some income.'),
+          ('history', 'Pull down history. Swipe right to edit an amount.'),
+          ('history', 'Swipe left to delete your practice transaction.'),
+          ('history', 'Tap Undo to restore it.'),
+          ('history', 'Swipe left again. Now you know how to undo.'),
+          ('summary', 'Open your balance → Budget. Set a practice budget.'),
+          ('summary', 'Try spending, then open Budget → End budget.'),
+        ]
+      : _legacySteps;
+  static const _legacySteps = [
     ('entry-key', 'Type an amount. Don’t save yet.'),
     ('type', 'Tap − / + to switch type.'),
     ('wallet', 'Tap the wallet. Choose, then close ×.'),
@@ -215,6 +243,10 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
       _error = null;
     });
     try {
+      if (widget.onPracticeExit != null) {
+        widget.onPracticeExit!();
+        return;
+      }
       await ref.read(preferencesRepositoryProvider).completeOnboarding();
       if (mounted) ref.read(walkthroughProvider).stop();
     } catch (_) {
@@ -239,7 +271,13 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
       _initialized = true;
       if (!completion.$2) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) controller.start();
+          if (mounted) {
+            if (widget.onStartPractice != null) {
+              widget.onStartPractice!();
+            } else {
+              controller.start();
+            }
+          }
         });
       }
     }
@@ -367,7 +405,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                   const SizedBox(height: 8),
                                   if (controller.step == 0)
                                     const Text(
-                                      'Real app · Save records a transaction',
+                                      controller.practice
+                                          ? 'Practice only · Personal records are untouched'
+                                          : 'Real app · Save records a transaction',
                                       style: TextStyle(fontSize: 12),
                                     ),
                                   if (_error != null)

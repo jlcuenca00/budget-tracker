@@ -1,0 +1,115 @@
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../main.dart';
+import '../ledger/data/database.dart';
+import '../ledger/data/ledger_repository.dart';
+import '../ledger/data/budget_repository.dart';
+import '../ledger/data/preferences_repository.dart';
+import '../ledger/data/preset_repository.dart';
+import '../ledger/data/lists_repository.dart';
+import '../ledger/domain/ledger.dart';
+import '../ledger/domain/budget.dart';
+import 'onboarding.dart';
+
+/// A new provider container prevents any inherited personal repository lookup.
+Future<void> showPracticeSession(BuildContext context) async {
+  final personal = ProviderScope.containerOf(context, listen: false);
+  final preferences = personal.read(preferencesProvider).asData?.value;
+  final store = personal.read(preferencesRepositoryProvider);
+  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  final guide = WalkthroughController(practice: true);
+  final ledger = _PracticeLedger(db, guide);
+  final budget = _PracticeBudget(db, guide);
+  final container = ProviderContainer(
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      walkthroughProvider.overrideWithValue(guide),
+      ledgerRepositoryProvider.overrideWithValue(ledger),
+      budgetRepositoryProvider.overrideWithValue(budget),
+      preferencesRepositoryProvider.overrideWithValue(
+        PreferencesRepository(db),
+      ),
+      presetRepositoryProvider.overrideWithValue(PresetRepository(db, ledger)),
+      listsRepositoryProvider.overrideWithValue(ListsRepository(db)),
+    ],
+  );
+  try {
+    final settings = PreferencesRepository(db);
+    if (preferences != null) {
+      await settings.setCurrency(preferences.currency);
+      await settings.setTheme(preferences.theme);
+      await settings.setSound(preferences.sound);
+      await settings.setHaptics(preferences.haptics);
+    }
+    if (!context.mounted) return;
+    final route = MaterialPageRoute<bool>(
+      builder: (routeContext) => UncontrolledProviderScope(
+        container: container,
+        child: MoneyTrackerApp(
+          onPracticeExit: () => Navigator.of(routeContext).pop(true),
+        ),
+      ),
+    );
+    final completed = await Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(route);
+    await route.completed;
+    // Completion is the only personal write. Back/interruption do not mark done.
+    if (completed == true) await store.completeOnboarding();
+  } finally {
+    container.dispose();
+    guide.dispose();
+    await db.close();
+  }
+}
+
+class _PracticeLedger extends LedgerRepository {
+  _PracticeLedger(super.db, this.guide);
+  final WalkthroughController guide;
+  @override
+  Future<String> create(EntryDraft draft) async {
+    final id = await super.create(draft);
+    guide.act(
+      draft.kind == EntryKind.income ? 'income-saved' : 'expense-saved',
+    );
+    return id;
+  }
+
+  @override
+  Future<void> update(String id, EntryDraft draft) async {
+    await super.update(id, draft);
+    guide.act('edited');
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    await super.delete(id);
+    guide.act('deleted');
+  }
+
+  @override
+  Future<void> restore(String id) async {
+    await super.restore(id);
+    guide.act('restored');
+  }
+}
+
+class _PracticeBudget extends BudgetRepository {
+  _PracticeBudget(super.db, this.guide);
+  final WalkthroughController guide;
+  @override
+  Future<void> save(BudgetPlan plan, {required bool create}) async {
+    await super.save(plan, create: create);
+    if (create) guide.act('budget-created');
+  }
+
+  @override
+  Future<void> archive(String id) async {
+    await super.archive(id);
+    guide.act('budget-ended');
+  }
+}
