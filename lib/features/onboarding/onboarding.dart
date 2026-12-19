@@ -31,6 +31,20 @@ class WalkthroughController extends ChangeNotifier {
   final _anchors = <String, Set<GlobalKey>>{};
   bool active = false;
   int? budgetRemaining;
+  int? draftMinor;
+  bool get overspendReady =>
+      hasDraft &&
+      draftMinor != null &&
+      budgetRemaining != null &&
+      draftMinor! > (budgetRemaining! < 0 ? 0 : budgetRemaining!);
+
+  void updateDraft(int? amount) {
+    if (_disposed || !active || finished) return;
+    draftMinor = amount;
+    hasDraft = amount != null && amount > 0;
+    notifyListeners();
+  }
+
   bool hasDraft = false,
       incomeSelected = false,
       historyVisible = false,
@@ -100,6 +114,8 @@ class WalkthroughController extends ChangeNotifier {
   void detach(String id, GlobalKey key) => _anchors[id]?.remove(key);
   void start() {
     step = 0;
+    draftMinor = null;
+    budgetRemaining = null;
     finished = false;
     opened.clear();
     hasDraft = false;
@@ -273,12 +289,12 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
   Rect? _completionAnchor;
   List<(String, String)> get _steps => ref.read(walkthroughProvider).practice
       ? const [
-          ('entry-key', 'Type an expense, then press ✓.'),
-          ('type', 'Tap − / +. Record some income.'),
+          ('entry-key', 'Type an expense, then save it.'),
+          ('type', 'Switch to income and record an amount.'),
           ('history', 'Pull down history. Swipe right to edit an amount.'),
           ('history', 'Swipe left to delete your practice transaction.'),
           ('history', 'Tap Undo to restore it.'),
-          ('summary', 'Open your balance → Budget. Set a practice budget.'),
+          ('summary', 'Open your balance, then Budget. Set a practice budget.'),
           (
             'entry-key',
             'Record an expense below today’s allowance. Watch Left today.',
@@ -292,9 +308,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
       : _legacySteps;
   static const _legacySteps = [
     ('entry-key', 'Type an amount. Don’t save yet.'),
-    ('type', 'Tap − / + to switch type.'),
-    ('wallet', 'Tap the wallet. Choose, then close ×.'),
-    ('category', 'Try a tag—or None. Close ×.'),
+    ('type', 'Tap to switch transaction type.'),
+    ('wallet', 'Tap the wallet. Choose, then close it.'),
+    ('category', 'Try a tag or None, then close it.'),
     ('summary', 'Tap your balance. Explore, then close.'),
     ('history', 'Pull this handle down.'),
     ('settings', 'Tap Settings.'),
@@ -405,7 +421,9 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                 ],
                 6 || 7 => [
                   !controller.incomeSelected
-                      ? (controller.hasDraft
+                      ? ((controller.step == 7
+                                ? controller.overspendReady
+                                : controller.hasDraft)
                             ? 'practice-confirm'
                             : 'practice-keypad')
                       : 'type',
@@ -429,8 +447,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                       'These are your budget stats. Tap End budget to finish.',
                     'summary' when controller.step == 8 =>
                       'Tap the pill to return to budget stats.',
-                    'type' when controller.step == 1 =>
-                      'Tap + to switch to income.',
+                    'type' when controller.step == 1 => 'Switch to income.',
                     'practice-keypad' when controller.editingEntry =>
                       'Change this amount using the keypad.',
                     'practice-keypad' when controller.step == 1 =>
@@ -438,12 +455,12 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                     'practice-keypad'
                         when controller.step == 6 || controller.step == 7 =>
                       controller.step == 7 && controller.budgetRemaining != null
-                          ? 'Enter more than ${CurrencyScope.of(context).formatBalance(controller.budgetRemaining!.clamp(0, 900000000000000).toInt())}, then press ✓. This shows New daily for the remaining days.'
-                          : 'Type a small expense first, then press ✓. Left today decreases by that amount.',
+                          ? 'Enter more than ${CurrencyScope.of(context).formatBalance(controller.budgetRemaining!.clamp(0, 900000000000000).toInt())}. This shows New daily for the remaining days.'
+                          : 'Type a small expense. Left today decreases by that amount.',
                     'practice-keypad' => 'Type an expense.',
                     'type' when controller.step == 6 || controller.step == 7 =>
-                      'Switch to − for an expense.',
-                    'practice-confirm' => 'Press ✓ to save.',
+                      'Switch to expense.',
+                    'practice-confirm' => 'Save this amount.',
                     'amount' when controller.editingEntry =>
                       'Change this amount using the keypad.',
                     'practice-row-income' => 'Swipe this income right to edit.',
@@ -600,7 +617,7 @@ class _WalkthroughHostState extends ConsumerState<WalkthroughHost>
                                                 'money',
                                               )
                                             ? 'Pull down to close.'
-                                            : 'Close × when you’re done.',
+                                            : 'Close when you’re done.',
                                         style: Theme.of(context)
                                             .textTheme
                                             .titleMedium,

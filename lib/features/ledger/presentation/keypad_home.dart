@@ -462,6 +462,9 @@ class _KeypadHomeState extends ConsumerState<KeypadHome>
       _error = _input.message;
     }
     _inputRevision.value++;
+    ref
+        .read(walkthroughProvider)
+        .updateDraft(_input.message == null ? _input.minor : null);
     if ((_input.minor ?? 0) == 0) {
       ref.read(walkthroughProvider).act('draft-empty');
     }

@@ -1146,3 +1146,8 @@ User requests editing income and deleting expense, with the editing page fully v
 ## D185 — Use persisted transaction kind string in target ID
 
 Windows analyzer and profile compiler reject D184 anchor interpolation: generated Entry.kind is String, unlike EntryDraft.kind which is EntryKind. Interpolate the persisted string directly. Repository writes draft.kind.name, so resulting practice-row-income/expense IDs match the guide selectors without conversion or schema changes. Verified generated field declaration, repository serialization and selector names; formatting/whitespace passed. Full Flutter analysis/build remains to be rerun on Windows.
+
+
+## D186 — Plain action copy and amount-aware overspend cue
+
+Remove control glyphs from walkthrough descriptions; highlights identify the relevant action. Track the actual valid draft minor-unit amount after every keypad change, including backspace/clear. On overspend lesson keep the full keypad highlighted until draft strictly exceeds actual remaining allowance (not merely any nonempty draft); then highlight save. Revert to keypad if editing drops below threshold. Committed budget-overspent event alone advances lesson; no save delay, financial validation or transaction behavior change. Add threshold/equality/backspace/invalid draft regression. Formatting/whitespace checked; Flutter tests and phone progression pending.

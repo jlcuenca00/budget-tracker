@@ -10,6 +10,32 @@ import 'package:money_tracker/features/onboarding/onboarding.dart';
 import 'package:money_tracker/main.dart';
 
 void main() {
+  test(
+    'overspend cue waits for an amount strictly above remaining allowance',
+    () {
+      final guide = WalkthroughController(practice: true);
+      addTearDown(guide.dispose);
+      guide.start();
+      guide.go(7);
+      guide.budgetRemaining = 1000;
+      for (final amount in [1, 100, 999, 1000]) {
+        guide.updateDraft(amount);
+        expect(guide.overspendReady, isFalse);
+        expect(guide.step, 7);
+      }
+      guide.updateDraft(1001);
+      expect(guide.overspendReady, isTrue);
+      guide.updateDraft(100);
+      expect(guide.overspendReady, isFalse);
+      guide.updateDraft(null);
+      expect(guide.overspendReady, isFalse);
+      guide.updateDraft(2000);
+      expect(guide.step, 7);
+      guide.act('budget-overspent');
+      expect(guide.step, 8);
+    },
+  );
+
   testWidgets('completion welcomes without tour controls and fits normally', (
     tester,
   ) async {
