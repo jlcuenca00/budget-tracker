@@ -144,8 +144,9 @@ class _TransactionSearchPanelState extends State<TransactionSearchPanel> {
       ('income', 'Income', Icons.add_rounded),
       ('transfer', 'Transfer', Icons.drag_handle_rounded),
     ], _kind);
-    if (mounted && value != null)
+    if (mounted && value != null) {
       _change(() => _kind = value.isEmpty ? null : value);
+    }
   }
 
   Future<void> _chooseWallet() async {
@@ -158,8 +159,9 @@ class _TransactionSearchPanelState extends State<TransactionSearchPanel> {
           Icons.account_balance_wallet_outlined,
         ),
     ], _wallet);
-    if (mounted && value != null)
+    if (mounted && value != null) {
       _change(() => _wallet = value.isEmpty ? null : value);
+    }
   }
 
   Future<void> _chooseDate() async {
@@ -176,8 +178,9 @@ class _TransactionSearchPanelState extends State<TransactionSearchPanel> {
   }
 
   void _index(String currency) {
-    if (identical(_indexedData, widget.data) && _indexedCurrency == currency)
+    if (identical(_indexedData, widget.data) && _indexedCurrency == currency) {
       return;
+    }
     _indexedData = widget.data;
     _indexedCurrency = currency;
     final wallets = {for (final w in widget.data.wallets) w.id: w.name};
@@ -448,8 +451,9 @@ class _TransactionSearchPanelState extends State<TransactionSearchPanel> {
               Expanded(
                 child: NotificationListener<ScrollStartNotification>(
                   onNotification: (notice) {
-                    if (notice.dragDetails != null)
+                    if (notice.dragDetails != null) {
                       FocusScope.of(context).unfocus();
+                    }
                     return false;
                   },
                   child: RecentTransactionsList(

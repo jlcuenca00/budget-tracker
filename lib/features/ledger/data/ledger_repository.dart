@@ -11,35 +11,98 @@ class LedgerSnapshot {
   final List<Entry> entries;
   final List<EntryItem> items;
 
-  List<Wallet> get activeWallets =>
-      wallets.where((w) => w.archived == 0).toList();
-  List<Category> get activeCategories =>
-      categories.where((c) => c.archived == 0).toList();
-
-  int balance(String walletId) => entries.fold(0, (sum, e) {
-    if (e.kind == 'transfer') {
-      return sum +
-          (e.destinationId == walletId ? e.amount : 0) -
-          (e.walletId == walletId ? e.amount : 0);
-    }
-    return sum +
-        (e.walletId == walletId
-            ? (e.kind == 'income' ? e.amount : -e.amount)
-            : 0);
-  });
-
-  List<Entry> inMonth(DateTime month) {
-    final start = DateTime(month.year, month.month).millisecondsSinceEpoch;
-    final end = DateTime(month.year, month.month + 1).millisecondsSinceEpoch;
-    return entries
-        .where((e) => e.occurredAt >= start && e.occurredAt < end)
-        .toList();
-  }
-
+  static final _indexes = Expando<_LedgerIndex>();
+  _LedgerIndex get _index => _indexes[this] ??= _LedgerIndex(this);
+  List<Wallet> get activeWallets => _index.activeWallets;
+  List<Category> get activeCategories => _index.activeCategories;
+  Map<String, Wallet> get walletsById => _index.wallets;
+  Map<String, Category> get categoriesById => _index.categories;
+  Map<String, String> get categoryLabelsByEntry => _index.categoryLabels;
+  List<EntryItem> itemsForEntry(String id) => _index.items[id] ?? const [];
+  int balance(String walletId) => _index.balances[walletId] ?? 0;
+  int get totalBalance => _index.totalBalance;
+  int expensesOn(DateTime day) =>
+      _index.dailyExpenses[(day.year, day.month, day.day)] ?? 0;
+  List<Entry> inMonth(DateTime month) =>
+      _index.months[(month.year, month.month)] ?? const [];
   int total(EntryKind kind, DateTime month) =>
       inMonth(month)
           .where((e) => e.kind == kind.name)
           .fold(0, (sum, e) => sum + e.amount);
+}
+
+/// One lazy, immutable read index per committed snapshot. Expando keeps the
+/// existing const constructor and lets old snapshots/indexes be collected.
+/// Snapshot lists are treated as immutable, as they were by existing caches.
+class _LedgerIndex {
+  _LedgerIndex(LedgerSnapshot snapshot) {
+    wallets = Map.unmodifiable({for (final w in snapshot.wallets) w.id: w});
+    categories = Map.unmodifiable({
+      for (final c in snapshot.categories) c.id: c,
+    });
+    activeWallets = List.unmodifiable(
+      snapshot.wallets.where((w) => w.archived == 0),
+    );
+    activeCategories = List.unmodifiable(
+      snapshot.categories.where((c) => c.archived == 0),
+    );
+    final amounts = <String, int>{};
+    final days = <(int, int, int), int>{};
+    final byMonth = <(int, int), List<Entry>>{};
+    void add(String wallet, int amount) => amounts.update(
+      wallet,
+      (value) => value + amount,
+      ifAbsent: () => amount,
+    );
+    for (final e in snapshot.entries) {
+      add(e.walletId, e.kind == 'income' ? e.amount : -e.amount);
+      if (e.kind == 'transfer' && e.destinationId != null) {
+        add(e.destinationId!, e.amount);
+      }
+      final date = DateTime.fromMillisecondsSinceEpoch(e.occurredAt);
+      (byMonth[(date.year, date.month)] ??= []).add(e);
+      if (e.kind == 'expense') {
+        days.update(
+          (date.year, date.month, date.day),
+          (value) => value + e.amount,
+          ifAbsent: () => e.amount,
+        );
+      }
+    }
+    balances = Map.unmodifiable(amounts);
+    dailyExpenses = Map.unmodifiable(days);
+    months = Map.unmodifiable({
+      for (final m in byMonth.entries) m.key: List<Entry>.unmodifiable(m.value),
+    });
+    totalBalance = snapshot.wallets.fold<int>(
+      0,
+      (sum, w) => sum + (amounts[w.id] ?? 0),
+    );
+    final grouped = <String, List<EntryItem>>{};
+    final labels = <String, Set<String>>{};
+    for (final item in snapshot.items) {
+      (grouped[item.entryId] ??= []).add(item);
+      final name = categories[item.categoryId]?.name;
+      if (name != null) (labels[item.entryId] ??= {}).add(name);
+    }
+    items = Map.unmodifiable({
+      for (final group in grouped.entries)
+        group.key: List<EntryItem>.unmodifiable(group.value),
+    });
+    categoryLabels = Map.unmodifiable({
+      for (final label in labels.entries) label.key: label.value.join(', '),
+    });
+  }
+  late final Map<String, Wallet> wallets;
+  late final Map<String, Category> categories;
+  late final List<Wallet> activeWallets;
+  late final List<Category> activeCategories;
+  late final Map<String, int> balances;
+  late final int totalBalance;
+  late final Map<(int, int, int), int> dailyExpenses;
+  late final Map<(int, int), List<Entry>> months;
+  late final Map<String, List<EntryItem>> items;
+  late final Map<String, String> categoryLabels;
 }
 
 class LedgerRepository {

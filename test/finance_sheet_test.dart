@@ -14,9 +14,19 @@ void main() {
     'pill opens a partial bottom sheet and dismissals retain the draft caret',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final data = await tester.runAsync(
-        () => LedgerRepository(db).watch().first,
+        () =>
+            LedgerRepository(db)
+                .watch()
+                .first
+                .timeout(const Duration(seconds: 5)),
       );
       tester.view.physicalSize = const Size(390, 850);
       tester.view.devicePixelRatio = 1;
@@ -104,6 +114,8 @@ void main() {
         0,
       );
       await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
     },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 }

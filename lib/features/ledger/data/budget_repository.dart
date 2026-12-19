@@ -15,15 +15,20 @@ class BudgetRepository {
   BudgetBook _decode(AppSetting? row) => row == null
       ? BudgetBook([])
       : BudgetBook.fromJson(jsonDecode(row.value) as Map<String, dynamic>);
-  Stream<BudgetBook> watch() => _query().watchSingleOrNull().map(_decode);
+  Stream<BudgetBook> watch() => _query()
+      .watchSingleOrNull()
+      .distinct((a, b) => a?.value == b?.value)
+      .map(_decode);
   Future<BudgetBook> read() async => _decode(await _query().getSingleOrNull());
   Future<void> save(BudgetPlan plan, {required bool create}) =>
       db.transaction(() async {
         final book = await read();
-        if (create && book.plans.any((p) => p.id == plan.id))
+        if (create && book.plans.any((p) => p.id == plan.id)) {
           throw StateError('Budget already exists.');
-        if (!create && book.current?.id != plan.id)
+        }
+        if (!create && book.current?.id != plan.id) {
           throw StateError('Budget changed. Reopen it before editing.');
+        }
         final plans = [
           for (final old in book.plans)
             if (create)

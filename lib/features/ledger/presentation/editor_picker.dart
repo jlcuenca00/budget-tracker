@@ -54,8 +54,9 @@ class _EditorPickerState extends State<EditorPicker> {
           options: widget.options,
         ),
       );
-      if (mounted && value != null && value != widget.value)
+      if (mounted && value != null && value != widget.value) {
         widget.onChanged(value);
+      }
     } finally {
       if (mounted) setState(() => _open = false);
     }

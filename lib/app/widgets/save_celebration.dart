@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/rendering.dart' show MatrixUtils;
 
 import '../../core/trial_confetti.dart';
 import 'pixel_burst.dart';
@@ -38,7 +37,7 @@ class _SaveCelebrationState extends State<SaveCelebration> {
         (widget.expense || widget.income) &&
         !widget.reducedMotion &&
         !MediaQuery.disableAnimationsOf(context) &&
-        TickerMode.of(context);
+        TickerMode.valuesOf(context).enabled;
     if (!_wantPaper) {
       _paperDone = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -117,8 +116,9 @@ class _PaperConfettiState extends State<PaperConfetti>
         vsync: this,
         duration: const Duration(milliseconds: 1500),
       )..addStatusListener((status) {
-        if (status == AnimationStatus.completed && mounted)
+        if (status == AnimationStatus.completed && mounted) {
           widget.onCompleted?.call();
+        }
       });
   final _paper = trialPaper(0xB0D6E7);
   @override

@@ -1,6 +1,8 @@
+import 'dart:io' show stdout;
+
 import 'dart:math' as math;
 
-import '../lib/core/app_palette.dart';
+import 'package:money_tracker/core/app_palette.dart';
 
 // Run directly with Dart; no Flutter engine or package resolution required.
 double luminance(int argb) {
@@ -51,19 +53,22 @@ void main() {
     };
     for (final pair in pairs.entries) {
       final ratio = contrast(pair.value.$1, pair.value.$2);
-      if (ratio < 4.5)
+      if (ratio < 4.5) {
         throw StateError(
           '${entry.key} ${pair.key}: ${ratio.toStringAsFixed(3)} < 4.5',
         );
+      }
       minimum = math.min(minimum, ratio);
       count++;
     }
-    if (p.canvas == p.panel || p.panel == p.layer)
+    if (p.canvas == p.panel || p.panel == p.layer) {
       throw StateError('Surface roles collapsed');
-    if (p.brand == p.income || p.brandTint == p.incomeTint)
+    }
+    if (p.brand == p.income || p.brandTint == p.incomeTint) {
       throw StateError('Settings reused income');
+    }
   }
-  print(
+  stdout.writeln(
     '$count token text pairs pass 4.5:1; minimum ${minimum.toStringAsFixed(2)}:1. Rendered states still require device review.',
   );
 }

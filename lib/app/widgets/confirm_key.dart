@@ -51,7 +51,7 @@ class ConfirmKey extends StatelessWidget {
                   ),
                 ),
               )
-            : Icon(Icons.check_rounded, size: 32, semanticLabel: label),
+            : Icon(Icons.check_rounded, size: 34, semanticLabel: label),
       ),
     );
   }

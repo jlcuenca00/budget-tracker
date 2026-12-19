@@ -85,8 +85,9 @@ class BudgetBook {
          plans.map((p) => p.archived ? p : p.withRollover(rollover)),
        ) {
     if (this.plans.map((p) => p.id).toSet().length != this.plans.length ||
-        this.plans.where((p) => !p.archived).length > 1)
+        this.plans.where((p) => !p.archived).length > 1) {
       throw const FormatException('Invalid budget history.');
+    }
   }
   final List<BudgetPlan> plans;
   final BudgetRollover rollover;
@@ -97,8 +98,9 @@ class BudgetBook {
     'plans': plans.map((p) => p.toJson()).toList(),
   };
   factory BudgetBook.fromJson(Map<String, dynamic> json) {
-    if (json['version'] != 1)
+    if (json['version'] != 1) {
       throw const FormatException('Unsupported budget format.');
+    }
     return BudgetBook(
       (json['plans'] as List).map(
         (p) => BudgetPlan.fromJson(p as Map<String, dynamic>),
@@ -149,8 +151,9 @@ class BudgetProgress {
 
   BudgetPillPreview pillPreview(int draftExpense) {
     final leftToday = preview(draftExpense);
-    if (leftToday > 0)
+    if (leftToday > 0) {
       return BudgetPillPreview(BudgetPillMode.today, leftToday);
+    }
     final rest = remaining - draftExpense;
     final futureDays = daysLeft - 1;
     if (rest <= 0 || futureDays <= 0) {
@@ -171,10 +174,12 @@ class BudgetProgress {
       if (entry.kind != 'expense' ||
           entry.day < plan.start ||
           entry.day > plan.end ||
-          entry.day > today)
+          entry.day > today) {
         continue;
-      if (entry.amount <= 0)
+      }
+      if (entry.amount <= 0) {
         throw const FormatException('Invalid expense amount.');
+      }
       daily.update(
         entry.day,
         (v) => v + entry.amount,

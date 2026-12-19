@@ -19,7 +19,12 @@ void main() {
       );
       double y() => tester
           .widget<FractionalTranslation>(
-            find.byKey(const ValueKey('mode-current-slide')),
+            find
+                .ancestor(
+                  of: find.byKey(const ValueKey('mode-current-opacity')),
+                  matching: find.byType(FractionalTranslation),
+                )
+                .first,
           )
           .translation
           .dy;

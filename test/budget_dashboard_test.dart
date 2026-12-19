@@ -18,21 +18,35 @@ void main() {
     tester,
   ) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(
+        () => db.close().timeout(const Duration(seconds: 5)),
+      );
+    });
     final now = DateTime.now();
     final day = budgetDay(now);
-    await BudgetRepository(db).save(
-      BudgetPlan(
-        id: 'test',
-        amount: 100000,
-        start: day,
-        end: day + 9,
-        rollover: BudgetRollover.spread,
-      ),
-      create: true,
+    await tester.runAsync(
+      () => BudgetRepository(db)
+          .save(
+            BudgetPlan(
+              id: 'test',
+              amount: 100000,
+              start: day,
+              end: day + 9,
+              rollover: BudgetRollover.spread,
+            ),
+            create: true,
+          )
+          .timeout(const Duration(seconds: 5)),
     );
     final clock = StreamController<DateTime>();
-    addTearDown(clock.close);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await clock.close();
+    });
     tester.view.physicalSize = const Size(390, 850);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -78,6 +92,51 @@ void main() {
       (await tester.runAsync(() => db.select(db.entries).get()))!.length,
       1,
     );
+    final committed = (await tester.runAsync(
+      () => db.select(db.entries).get(),
+    ))!.single;
+    await tester.runAsync(() => LedgerRepository(db).delete(committed.id));
+    await tester.runAsync(
+      () =>
+          LedgerRepository(db)
+              .watch()
+              .firstWhere((s) => s.entries.isEmpty)
+              .timeout(const Duration(seconds: 5)),
+    );
+    // Budget fill has a deliberate repeating wave: render finite transitions
+    // without waiting for the entire scheduler to become idle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
+    expect(summary().amount, 10000); // no keypad press after deletion
+    await tester.runAsync(() => LedgerRepository(db).restore(committed.id));
+    await tester.runAsync(
+      () =>
+          LedgerRepository(db)
+              .watch()
+              .firstWhere((s) => s.entries.isNotEmpty)
+              .timeout(const Duration(seconds: 5)),
+    );
+    // Budget fill has a deliberate repeating wave: render finite transitions
+    // without waiting for the entire scheduler to become idle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
+    expect(summary().amount, 9500);
+    await tester.tap(find.byKey(const ValueKey('open-finance')));
+    // Budget fill has a deliberate repeating wave: render finite transitions
+    // without waiting for the entire scheduler to become idle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
+    expect(find.byKey(const ValueKey('budget-overview')), findsOneWidget);
+    expect(find.byKey(const ValueKey('finance-sheet')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('budget-back')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
+    expect(find.byKey(const ValueKey('finance-sheet')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    // Budget fill has a deliberate repeating wave: render finite transitions
+    // without waiting for the entire scheduler to become idle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1800));
     clock.add(budgetDate(day + 1));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1800));

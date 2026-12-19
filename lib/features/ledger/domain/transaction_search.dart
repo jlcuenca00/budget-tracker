@@ -43,12 +43,16 @@ class TransactionSearchCriteria {
     if (kind != null && document.kind != kind) return false;
     if (walletId != null &&
         document.walletId != walletId &&
-        document.destinationId != walletId)
+        document.destinationId != walletId) {
       return false;
-    if (_startBoundary != null && document.occurredAt.isBefore(_startBoundary))
+    }
+    if (_startBoundary != null &&
+        document.occurredAt.isBefore(_startBoundary)) {
       return false;
-    if (_endBoundary != null && !document.occurredAt.isBefore(_endBoundary))
+    }
+    if (_endBoundary != null && !document.occurredAt.isBefore(_endBoundary)) {
       return false;
+    }
     return _words.every(document.text.contains);
   }
 }

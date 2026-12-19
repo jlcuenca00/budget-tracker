@@ -26,7 +26,11 @@ flutter:
     - assets/audio/
     - assets/licenses/UNICODE.txt
     - assets/fonts/OFL-Manrope.txt
+    - assets/fonts/Outfit-OFL.txt
   fonts:
     - family: Manrope
       fonts:
         - asset: assets/fonts/Manrope-Variable.ttf
+    - family: Outfit
+      fonts:
+        - asset: assets/fonts/Outfit-Variable.ttf

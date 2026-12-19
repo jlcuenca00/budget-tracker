@@ -14,7 +14,6 @@ import '../../../app/providers.dart';
 import '../../../app/widgets/page_transition.dart';
 import '../data/database.dart';
 import '../data/ledger_repository.dart';
-import '../domain/ledger.dart';
 import 'quick_expenses.dart';
 import 'keypad_home.dart';
 import 'settings_panel.dart';
@@ -32,20 +31,6 @@ final _icons = [
   Icons.account_balance_wallet_outlined,
   Icons.bar_chart_rounded,
   Icons.tune_rounded,
-];
-final _months = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
 ];
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -72,8 +57,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     setState(() => _page = page);
   }
 
+  var _undoAnchor = GlobalKey();
+  late final WalkthroughController _walkthrough;
+  @override
+  void initState() {
+    super.initState();
+    _walkthrough = ref.read(walkthroughProvider);
+    _walkthrough.attach('practice-undo', _undoAnchor);
+  }
+
   @override
   void dispose() {
+    _walkthrough.detach('practice-undo', _undoAnchor);
     _editRequest.dispose();
     _recentController.dispose();
     super.dispose();
@@ -551,52 +546,33 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     },
   );
 
-  LedgerSnapshot? _tagSnapshot;
-  Map<String, String> _tagLabels = {};
-  Map<String, String> _transactionTags(LedgerSnapshot data) {
-    if (identical(data, _tagSnapshot)) return _tagLabels;
-    final names = {
-      for (final category in data.categories) category.id: category.name,
-    };
-    final labels = <String, Set<String>>{};
-    for (final item in data.items) {
-      final name = names[item.categoryId];
-      if (name != null) (labels[item.entryId] ??= <String>{}).add(name);
-    }
-    _tagSnapshot = data;
-    return _tagLabels = {
-      for (final entry in labels.entries) entry.key: entry.value.join(', '),
-    };
-  }
-
   Widget _entryRow(
     Entry e,
     LedgerSnapshot data, {
     double minHeight = 56,
     double contentInset = 0,
   }) {
-    final wallet =
-        data.wallets.where((w) => w.id == e.walletId).firstOrNull?.name ??
-        'Archived wallet';
-    final destination = data.wallets
-        .where((w) => w.id == e.destinationId)
-        .firstOrNull
-        ?.name;
-    final tags = _transactionTags(data)[e.id];
-    return TransactionRow(
-      key: ValueKey(e.id),
-      entry: e,
-      wallet: destination == null ? wallet : '$wallet → $destination',
-      tag: tags,
-      onThreshold: () {
-        if (ref.read(preferencesProvider).asData?.value.haptics ?? true)
-          HapticFeedback.selectionClick().ignore();
-      },
-      minHeight: minHeight,
-      contentInset: contentInset,
-      onEdit: () => _editEntry(e, data),
-      onDetails: () => _entryDetails(e, data),
-      onDelete: () => _deleteEntry(e),
+    final wallet = data.walletsById[e.walletId]?.name ?? 'Archived wallet';
+    final destination = data.walletsById[e.destinationId]?.name;
+    final tags = data.categoryLabelsByEntry[e.id];
+    return WalkthroughTarget(
+      id: 'practice-row-${e.kind}',
+      child: TransactionRow(
+        key: ValueKey(e.id),
+        entry: e,
+        wallet: destination == null ? wallet : '$wallet → $destination',
+        tag: tags,
+        onThreshold: () {
+          if (ref.read(preferencesProvider).asData?.value.haptics ?? true) {
+            HapticFeedback.selectionClick().ignore();
+          }
+        },
+        minHeight: minHeight,
+        contentInset: contentInset,
+        onEdit: () => _editEntry(e, data),
+        onDetails: () => _entryDetails(e, data),
+        onDelete: () => _deleteEntry(e),
+      ),
     );
   }
 
@@ -606,12 +582,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       final repository = ref.read(ledgerRepositoryProvider);
       await repository.delete(entry.id);
       if (mounted) {
+        _walkthrough.detach('practice-undo', _undoAnchor);
+        _undoAnchor = GlobalKey();
+        _walkthrough.attach('practice-undo', _undoAnchor);
         _replaceDeletionMessage(
           SnackBar(
             content: const Text('Transaction deleted'),
             persist: false,
             duration: const Duration(seconds: 4),
             action: SnackBarAction(
+              key: _undoAnchor,
               label: 'Undo',
               onPressed: () => _undoDeletion(entry.id),
             ),
@@ -620,13 +600,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       }
       return true;
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _replaceDeletionMessage(
           const SnackBar(
             content: Text('Could not delete. Please try again.'),
             persist: false,
           ),
         );
+      }
       return false;
     }
   }
@@ -642,7 +623,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     try {
       await ref.read(ledgerRepositoryProvider).restore(id);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         _replaceDeletionMessage(
           SnackBar(
             content: const Text('Could not undo. Try again.'),
@@ -654,6 +635,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
         );
+      }
     }
   }
 

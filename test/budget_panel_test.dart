@@ -15,7 +15,13 @@ void main() {
     'budget form validates without losing input then saves metadata',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       await tester.pumpWidget(
         ProviderScope(
           overrides: [databaseProvider.overrideWithValue(db)],
@@ -71,10 +77,19 @@ void main() {
       expect(focusedAmount.decoration!.hintText, isNull);
       expect(focusedAmount.controller!.text, isEmpty);
       await tester.enterText(find.byKey(const ValueKey('budget-amount')), '0');
-      await tester.ensureVisible(find.byKey(const ValueKey('save-budget')));
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const ValueKey('save-budget'))),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('save-budget')));
       await tester.pumpAndSettle();
-      expect(find.textContaining('greater than zero'), findsOneWidget);
+      expect(
+        find.text(
+          'Enter an amount greater than zero and within the supported range.',
+        ),
+        findsOneWidget,
+      );
       expect(
         tester
             .widget<TextField>(find.byKey(const ValueKey('budget-amount')))
@@ -86,7 +101,11 @@ void main() {
         find.byKey(const ValueKey('budget-amount')),
         '1000.05',
       );
-      await tester.ensureVisible(find.byKey(const ValueKey('save-budget')));
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const ValueKey('save-budget'))),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('save-budget')));
       await tester.runAsync(
         () =>
@@ -193,7 +212,13 @@ void main() {
     tester,
   ) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(
+        () => db.close().timeout(const Duration(seconds: 5)),
+      );
+    });
     final snapshot = await tester.runAsync(
       () => LedgerRepository(db).watch().first,
     );

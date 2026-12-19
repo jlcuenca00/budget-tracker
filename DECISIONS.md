@@ -891,6 +891,278 @@ Priorities: establish a build/profile baseline; isolate keypad updates; narrow p
 
 Evidence actually obtained: source inspection and in-memory SQLite EXPLAIN QUERY PLAN using the real schema/history ordering. The current index needs a temporary B-tree for the secondary created_at ordering; an isolated candidate partial composite index eliminates that sort. No persistent index added, user records loaded or phone latency measured. Current full dependency analysis/test/device profiling remains unavailable under the existing missing-cache/D071 constraints; historical passing checks are not fresh audit results. Record reproducible acceptance checks and small approval batches. Save only this report and decision entry; all refactor implementation awaits explicit approval. Browser/PC work remains deferred.
 
+## D139 · Approved first performance refactor pass, isolated for validation · 2026-12-14
+
+User approves the audit's initial pass. Implement narrower input notifications, preference/budget equality and selected subscriptions, a shared lazy immutable LedgerSnapshot read index, and efficient history reconciliation/red-only placeholders. Preserve the data-writing API/transactions, validation, migration/schema, commit/release feedback coordination, current design and 230ms preview. No pagination/index migration, new visual effect, package, APK release or browser/PC work.
+
+Use an input-revision ValueNotifier with leaf-region builders and a stable-child live Semantics wrapper. Typing no longer calls the parent entry screen's setState; structural changes keep their existing route. Reuse per-snapshot wallet/category/item/month/day/balance maps through Expando while preserving the const snapshot constructor and the existing assumption of immutable snapshot lists. Scope AppPreferences query keys, implement value equality/distinct emissions, watch wallet/readiness or tour-completion selectors, and distinct unchanged serialized budget values before decoding.
+
+Replace history indexWhere lookup with a linear same-order path and O(n log n) maximal retained-order planning for reorders; prune detached measurement keys. Apply bounded ordinary insert/removes, falling back to a fresh AnimatedList for bulk changes over 64 operations to avoid mass outgoing animations; this threshold is a design bound needing device validation. Deleted rows now use only a captured-height red SizedBox. Preserve one gap-animation owner, failure rebound, committed-delete confirmation and Undo order/identity. Whole-ledger watch queries remain intact for now; no claim that SQL pagination or full stream decomposition has already shipped.
+
+Validation run: formatting/whitespace; pure reconciliation analysis/probe passes 2,500 randomized cases against a maximal-common-order oracle plus 50k-ID scale cases. Extracted actual read-index implementation compiles against typed row stand-ins and passes 9,100 comparisons over 30k synthetic records; seven-field preference equality probe passes. Existing budget executable passes 14,490 allocation and continuity/boundary cases. Add/update unrun widget/repository tests for parent-widget identity on typing, red-only removal, index values/immutability and scoped preference emissions. Full Flutter analysis/suite, Android compile and native profiling remain unrun due the incomplete restored cache and D071 restriction. Do not equate extracted probes with full integration validation.
+
+Publish this shared-state refactor on refactor/performance-first-pass with a draft PR; do not replace main or distribute an APK until full checks pass. User's go-ahead authorizes implementation; the draft isolation is a validation measure, not another design-approval request. docs/REFACTOR_FIRST_PASS.md contains exact Windows verification commands and checks. No measured speedup or production-readiness claim.
+
+
+## D140 — Address failures from Windows verification
+
+The supplied Windows test log confirms that RecentTransactionsList reads Element.size during didUpdateWidget. Cache each row's completed layout height in a RenderProxyBox instead; removal uses that cached height and keeps the existing spring collapse. Capture immutable entry IDs in measurement callbacks so reconciliation cannot redirect a size to another row.
+
+The walkthrough coach is above Navigator and therefore has no Overlay ancestor for its skip-step tooltip. Keep the icon's accessible action name directly on the icon and remove that tooltip. Other application tooltips are unaffected.
+
+The amount editor baseline test queried the parent-layout-only baseline API from test code. Use the actual-baseline query instead, retaining the alignment assertion.
+
+Validation is pending; these changes do not establish that the full Windows test suite passes. Remaining failures need current-UI expectation and lifecycle review before release.
+
+
+## D141 — Correct focused verification failures
+
+Windows focused run on D140: four passed, three failed. Measurement wrapper now uses a namespaced record key instead of the transaction's string key, avoiding ambiguous row finders. Baseline alignment coverage now computes independent TextPainter line metrics plus rendered text origins, avoiding both layout-only RenderBox baseline APIs. The onboarding integration test starts its SQLite-writing tap within runAsync, waits for persisted completion with a five-second bound, and explicitly unmounts the app before database teardown. This addresses a fake-async/native-IO scheduling risk; the timeout cause remains unconfirmed until rerun on Windows.
+
+Formatting and whitespace checks only in this environment. Flutter execution remains restricted by D071. Do not claim these focused tests or the full suite pass until rerun.
+
+
+## D142 — Pump release frames before waiting for onboarding persistence
+
+Windows focused rerun: six passed, only onboarding completion timed out. The test sent the skip tap then waited on native persistence without advancing the widget clock. Pump the release frames before awaiting completion within runAsync; retain the bounded wait, actual UI tap, persisted completion assertion and no-financial-writes check. This is a scheduling correction to verify on Windows, not a confirmed production persistence defect. Formatting/whitespace checks only; Flutter test execution remains blocked under D071.
+
+
+## D143 — Separate tour interaction from completion persistence
+
+D142 Windows test hung for ten minutes; adding release pumps inside runAsync did not establish the timeout cause. Remove that mixed-clock block. The widget test now injects a recording PreferencesRepository completion method and asserts exactly one call plus coach disappearance and draft preservation. The separate real SQLite test continues to assert the stored onboarding version and no financial writes. Bound initial snapshot loading to five seconds. No production behavior changed. Formatting/whitespace checked; Windows rerun still required, and root cause of the native/test-clock hang is unverified.
+
+
+## D144 — Diagnose tour hang with bounded phases and native cleanup
+
+D143 still times out after ten minutes on Windows. Stop claiming a known cause. Add explicit progress markers for snapshot, mounting, coach, skip, records and teardown; lower this test's overall timeout to 45 seconds. Close its native SQLite database inside tester.runAsync after explicitly unmounting the provider tree, with a five-second bound. Bound final native read too. These markers identify which phase actually stalls on the next Windows run. No production change; formatting and whitespace only, engine tests restricted under D071.
+
+
+## D145 — Flush cancelled Drift stream cleanup before native close
+
+Windows D144 markers confirm the entire tour widget test body completes, including skip invocation, coach dismissal, draft preservation and empty financial records. Failure is in teardown: Drift StreamQueryStore.markAsClosed schedules zero-duration fake timers during ProviderScope unmount; native database close waits while those callbacks remain pending. Pump the fake clock after unmount before awaiting native close, both in the body and the defensive teardown. Keep phase markers and bounded waits until verified. No production change. Formatting and whitespace passed; Windows execution still required.
+
+
+## D146 — Budget fixture initialization and shared native cleanup
+
+Full-suite Windows run confirms additional failures. Budget dashboard fixture directly awaits SQLite save inside the widget fake clock before mounting, unlike the bounded runAsync setup used elsewhere. Move that initial native save into runAsync and bound it to five seconds. Unmount and drain zero-duration disposal callbacks before bounded real-async database close in budget/dashboard/appearance fixtures, following the now-passing onboarding cleanup. Release the injected clock's listener before closing its controller. Let theme-selection frames run before awaiting persistence. Budget form's zero-value expectation now matches BudgetPlan's actual positive-amount validation message rather than the unrelated Money parser wording. These are targeted fixture changes; formatting/whitespace only, Windows verification still pending. Other full-suite failures remain open.
+
+
+## D147 — Center scroll targets and settle before tapping
+
+Windows focused run: budget dashboard passes; two remaining failures contain explicit hit-test misses. Budget Save center is below the 600px fixture viewport; sound switch center hits the modal barrier. Scroll these targets with center alignment and settle layout/route motion before tapping. Keep validation and persistence assertions, without silencing missed-tap warnings. No production behavior change. Formatting and whitespace pass; actual reachability after scrolling requires Windows rerun.
+
+
+## D148 — Restore correct zero-amount validation expectation
+
+Windows rerun confirms appearance passes and taps no longer miss. Source tracing confirms budget _save calls Money.parse before BudgetPlan; Money.parse('0') throws 'Enter an amount greater than zero and within the supported range.'. D146 incorrectly changed this expectation to the later BudgetPlan error. Restore the parser message, preserving the invalid-input and successful-save assertions. Production validation is unchanged. Formatting/whitespace checked; focused Windows rerun pending.
+
+
+## D149 — Update dashboard assertions to current summary and row identity
+
+Windows focused dashboard run: first failure expects obsolete whole Text '₱150.00', while ModeSummary renders animated digits and exposes a formatted, decimal-omitting semantic label. Assert the actual summary semantic label including its expected projected value. History row geometry now targets stable transaction ID keys instead of titles that the compact row intentionally does not paint. Add explicit widget unmount and zero-duration Drift disposal drain before bounded native database close using the verified onboarding cleanup pattern. No production behavior changed. Formatting/whitespace checked; dashboard and full suite remain unverified.
+
+
+## D150 — Dashboard popup bounds and search scrolling
+
+Windows dashboard run reaches 15 passes with two assertions failing and final rapid-delete test incomplete. Popup is clamped to a 16px screen gutter at this 390px fixture width, so right edge is 374 rather than the anchor's 366; keep separate close-icon anchor assertion. Center and settle Search transactions before tapping, matching the verified settings scrolling correction. Restore fallback database teardown for tests that never call showDashboard, retaining native cleanup for mounted fixtures. Rapid-delete incomplete result remains unverified; do not claim full file passes. Formatting/whitespace only.
+
+
+## D151 — Advance dismiss animation before rapid-delete persistence wait
+
+Windows dashboard run now passes 17 tests; only rapid-delete times out three times. Its loop drags then immediately awaits native persistence without pumping Dismissible's outgoing animation. The passing single-delete test pumps before the identical repository wait. Apply that ordering to the repeated-delete loop, preserving checks that every requested record is removed, only one Undo snackbar exists, and it expires without queued older messages. This covers consecutive completed deletions, not overlapping in-flight gestures. No production change; formatting/whitespace only pending Windows verification.
+
+
+## D152 — Legacy edit frame and current mode transition lookup
+
+Latest interrupted full suite reaches 72 passes and two failures. The aggregate edit test checks conditional warning text immediately after enterText without pumping its scheduled rebuild; pump a frame before the warning assertion, retaining aggregate save and stored-item checks. Motion test references removed mode-current-slide key; locate the FractionalTranslation directly above the current opacity key, retaining direction and width progression assertions. No production behavior change. Formatting/whitespace checked; focused and full suite results pending.
+
+
+## D153 — Bound finance sheet test and flush native cleanup
+
+Windows full suite stalls at finance_sheet_test after 75 passes. This fixture still uses unbounded native db.close teardown without draining Drift cancellation timers, the pattern confirmed and corrected in onboarding. Apply explicit unmount, zero-duration pump and bounded runAsync close; bound initial snapshot acquisition and total test duration (45 seconds) too. This is a code-based likely cause pending isolated verification, not a confirmed device defect. Formatting/whitespace only; full Flutter execution remains restricted under D071.
+
+
+## D154 — Bound transfer fixture and drain native teardown
+
+Finance sheet focused run passes after D153. Header-transfer test still times out after ten minutes and uses the same unbounded db.close teardown. Apply verified unmount/zero-timer drain/bounded runAsync database close, bound initial snapshot waits and set 45-second test timeout. Preserve all transfer source/destination, amount, item and conservation assertions. No production changes. Timeout cause in this specific fixture remains a hypothesis pending rerun; formatting/whitespace only here.
+
+
+## D155 — Home search scroll and native cleanup
+
+Latest full-suite output is interrupted after 77 passes and two home test failures. Home fixtures retain old ensureVisible/tap ordering and unbounded database teardown. Center and settle Search transactions before tapping, preserving empty-state assertions. Register explicit unmount, zero-timer drain and bounded native close for each home widget test. No production behavior changes. Formatting/whitespace checked; home tests and completed full suite pending Windows verification.
+
+
+## D156 — Scope edit-session button assertion and native cleanup
+
+Latest captured suite reaches 82 passes then edit-session failures. The assertion banning all FilledButton widgets incorrectly includes all standard numeric keys. Assert absence of a separate visible Save changes label and presence of integrated keypad-save instead. Preserve tooltip action and edit persistence/cancel/failure checks. Apply explicit unmount/timer drain/bounded native close and 45-second test timeout. Production code unchanged; formatting/whitespace only here. Full-suite output is incomplete and must not be reported as complete.
+
+
+## D157 — Remaining keypad fixture scrolling, burst completion and cleanup
+
+Focused Windows output confirms Wallets menu center is outside viewport and Search navigation tap is obscured. Center and settle both before tapping, without suppressing warnings. Burst cleanup test's fixed one-second assumption predates current effect timing; settle finite animation before asserting paint removal and non-restart. Apply verified native database disposal pattern to keypad geometry and save/failure fixtures. Preserve geometry, persistence, error and feedback assertions. Formatting/whitespace only; focused Windows validation required. The reported later failed-save binding assertion follows an earlier timed-out test and is not yet an independent diagnosed app defect.
+
+
+## D158 — Bound suite waits at the Flutter binding and drain remaining fixtures
+
+Completed Windows suite: 141 passed, 12 failed, roughly 20 minutes spent in two default widget timeouts. CLI/package timeout did not override Flutter binding's ten-minute default. test/flutter_test_config.dart sets AutomatedTestWidgetsFlutterBinding.defaultTestTimeout to 45 seconds; dart_test.yaml sets the package default too. Preserve explicit test timeouts. Apply verified database unmount/drain/native close to quick-expense, save-rebuild and currency fixtures; correct centered settings-menu scrolling, current summary semantic expectation and transition lookup. Swipe behavior failures remain under investigation and are not waived. Formatting/whitespace checked; Windows validation pending.
+
+
+## D159 — Correct repeated-preset projected summary assertion
+
+Windows D158 focused batch completes in eight seconds with six passes and one failure. Second quick-expense assertion still expects obsolete whole Text ₱17.00; assert current summary semantic label Spent today ₱17, matching the first preset check and decimal-omitting display. Keep both actual saved expense/count/balance assertions. No production changes. Formatting/whitespace checked; focused rerun pending.
+
+
+## D160 — Swipe test gesture distances and frame-safe assertions
+
+Focused result: six pass and five swipe failures. Fixed 200px gesture does not cross 28% of default 800px fixture after touch slop. Use width-relative threshold crossing and explicit initial slop movement; cross back below and above for repeated feedback. Paint tests now establish drag before sampling background. Failure test waits for outgoing motion before observing one pending write instead of assuming no callback at 16ms (flings are velocity-dependent). Move fully-left geometry assertion out of onDelete callback to after settled layout; preserve independent committed-no-rebound test, no-duplicate write, cancel and color assertions. Production swipe implementation unchanged. Formatting/whitespace checked; these hypotheses require Windows verification, no full-suite success claim.
+
+
+## D161 — Ignore stale updates from cancelled swipe generation
+
+Windows swipe tests: eight pass, motion-enabled cancellation retains 16px rounding. Pointer cancellation resets shape and changes Dismissible key, but outgoing gesture callbacks can run before old widget disposal and restore drag state. Capture the generation at build and ignore onUpdate/confirmDismiss from invalidated generations. This also prevents cancelled old recognizers from dispatching edit/delete, while existing busy/deleted cancellation guards preserve accepted writes. Keep regression assertions unchanged. Formatting/whitespace passed; actual cancellation fix requires Windows rerun, no native performance claim.
+
+
+## D162 — Analyzer warnings and deprecated ticker APIs
+
+Windows verification: all 153 tests passed in 88 seconds. Analysis reports zero errors, four warnings and 116 notices. Remove unused budget currency local, redundant current assertion, unused Home ledger import/month list, and three unnecessary imports. Replace deprecated TickerMode.of calls with valuesOf(context).enabled, preserving enabled-state behavior. Braces and tool-script notices remain outstanding; analysis is not yet clean. Formatting/whitespace checked locally; full dependency analysis and engine tests remain unavailable under the recorded environment constraints.
+
+
+## D163 — Preserve user automatic cleanup and finish reported style notices
+
+Apply the user's cleanup.patch (91 fixes across 30 files) after a clean apply check. Retain generated braces, null shorthand, literal and package imports. Finish remaining keyboard else-if and reconciliation loop braces; remove temporary onboarding phase prints now that cleanup is verified; keep CLI probe output using dart:io stdout.writeln. No lint rules disabled. Windows prior baseline: all 153 tests pass; latest analyzer before this patch: zero errors/warnings, 20 info notices. Source formatting/whitespace checked; full analysis/test results after this cleanup require Windows verification. Local user auto-fixes must be preserved when updating their branch; review/reconcile overlapping changes before pull.
+
+
+## D164 — Adopt isolated practice demo with real workflows
+
+User approves hands-on practice including transaction deletion/Undo and ending a budget, with no changes to personal records. Record the implementation contract in docs/PRACTICE_DEMO.md: separate in-memory database, explicit repository/provider isolation, preserved mounted personal draft, committed-outcome lessons and guaranteed sandbox disposal on every exit. Do not implement cleanup by deleting records in the personal database. Existing walkthrough currently operates on personal repositories and lacks committed save/edit/delete/budget lesson events; it must not be relabeled as safe practice. This entry records accepted design only; new demo is not implemented/enabled.
+
+
+## D165 — Draft isolated practice implementation
+
+Implement a separate in-memory AppDatabase and independent ProviderContainer for real-screen practice. Explicitly override every repository provider; inherited personal provider state cannot resolve inside practice. Personal Navigator/Home remains mounted underneath; route completion/unmount precedes sandbox disposal. Copy presentation preferences into sandbox; only completion metadata may be written personally. Practice repository subclasses report expense/income/edit/delete/restore/budget-create/end only after await successful super calls. Late controller events are ignored after disposal. Existing host gains a practice exit callback and personal first-launch entry point; settings replay opens the isolated route.
+
+This is an unverified draft: full integration and isolation regression coverage, original onboarding test adaptation and truly embedded contextual prompt treatment remain outstanding. Do not merge into the verified refactor or distribute to testers. Formatting/whitespace only; local engine constraints remain.
+
+
+## D166 — Practice session ownership and isolation regression coverage
+
+Factor disposable session state into PracticeSession with an independent container, in-memory database and idempotent close. Add unrun regression coverage comparing every personal table before/after practice expense, income, edit, delete/Undo, budget creation/end and disposal; replay must have no transactions/budgets. Failed saves must not advance. Adapt legacy host interaction test to mount the host explicitly, avoiding the new automatic sandbox launcher. Reduce practice guidance elevation, keep Practice label throughout, remove backwards lesson navigation, retain Skip/optional step navigation. Fix nonconstant Text argument in draft.
+
+Validation: source formatting and whitespace only. Full dependency analysis and engine tests cannot run under the recorded local constraints. This branch remains unverified and must not be merged/distributed until Windows isolation/onboarding tests and device lifecycle/draft checks pass.
+
+
+## D167 — Target-aware practice cues and nearby instruction placement
+
+User device feedback: practice highlight misses controls and descriptions are too distant. Replace inherited fixed top/bottom coach placement with a measured SingleChildLayoutDelegate choosing a nearby side and clamping to safe screen bounds. Keep target touch areas unblocked where room permits; instruction body remains scrollable for large text. Practice target selection is now separate from legacy steps, switching first entry to confirm after typing, using mounted transaction rows for edit/delete and a registered budget surface for budget lessons. Practice instructions no longer get replaced by generic money-panel close text. Register real confirm/row/budget targets; retain isolation and committed-event progression.
+
+Formatting/whitespace checked only. Physical device highlight alignment, overlap on short screens, missing-target fallback and budget/Undo cue granularity still need review; do not claim final UX verified. No font changes or APK release.
+
+
+## D168 — Heavier keypad and independent font direction
+
+User reports practice budget lesson remains unsatisfactory and requests a modest keypad weight increase before discussing replacement fonts. Increase keypad Manrope 600 to explicit 700 at unchanged 46px. Use filled rounded backspace (27px) and optically enlarge check 32 to 34px; touch targets, press timing, layout, saving and financial behavior unchanged. No font replacement yet. Budget demo is not finalized. Candidate direction: compare Outfit for amounts/keypad and DM Sans for supporting UI; choose after visual comparison. Formatting/whitespace only, no new test required for reversible visual adjustment. Existing tests may encode old font weight; verify on later type selection pass.
+
+
+## D169 — Adopt font direction A: Outfit and DM Sans
+
+User selects actual-font comparison A. Bundle official Google Fonts variable Outfit and DM Sans assets plus each OFL license for offline use. Outfit applies to main money, keypad and rolling pill values; supporting theme text uses DM Sans. Font cmap verification shows neither downloaded Outfit nor DM Sans includes U+20B1. Main currency prefix uses existing bundled Manrope; both new faces declare Manrope as currency-symbol fallback. Both contain numeric punctuation and digits. This corrects the initial comparison assumption that DM Sans could supply peso. Keep sizes, numeric precision, animation and touch geometry unchanged; update role assertions including keypad 700. Budget demo remains unfinished. Formatting/whitespace and font metadata checked; Flutter analysis/tests and device overflow/caret review pending.
+
+
+## D170 — Outfit as the unified app family
+
+User approves Outfit throughout after reviewing direction A. Use Outfit for every shared theme role plus existing money/keypad styles. Supporting body weights become 400–500; titles and button labels 600; amount/keypad emphasis retained. Manrope remains solely as missing-glyph currency fallback, including explicit main peso prefix. Remove DM Sans from runtime asset/font declarations; source files retained for history/reversible choice. Update existing typography assertions. No animation, financial or onboarding behavior changes. Formatting/whitespace checked; device large-text and currency rendering plus Flutter checks pending. Budget demo remains unfinished.
+
+
+## D171 — Budget pill destination and authoritative post-save totals
+
+User requests active-budget mode pill to open Budget stats directly and reports Spent today remains stale after deletion until typing. _previewFloor is a post-save continuity floor and projectedAmount uses max(currentTotal,floor) while committed input stays blank, preventing authoritative decreases. Clear only that temporary floor once the saved ID appears in the ledger and saving is finished; retain committed blank amount and duplicate guard. Active-budget finance entry now opens existing BudgetPanel with finally-based modal flag cleanup; non-budget finance menu remains available normally. Add regression assertions for deletion/restore without keypress and direct Budget overview routing in the budget-dashboard test. Formatting/whitespace checked, Flutter execution pending Windows verification. Walkthrough budget lesson remains the next task.
+
+
+## D172 — Budget regression waits must not settle repeating wave
+
+Windows D171 regression fails at pumpAndSettle after restoring a spent transaction. BudgetPillFill intentionally repeats _wave whenever fill movement is enabled, so the widget scheduler never settles. Replace newly added settle waits with explicit frame and finite 1800ms virtual-clock advancement, matching the existing test's approach. Keep deletion/restore totals and direct budget route assertions unchanged. No app animation delays or motion changes. Formatting/whitespace checked; Windows rerun pending.
+
+
+## D173 — Budget walkthrough follows concrete visible controls
+
+User confirms budget routing/refresh regression passes and requests walkthrough correction. Register separate live anchors on Budget shortcut, Set a budget, amount input, date-range row, Apply and End budget. Replace broad budget-sheet highlight selection with actual visible-control priority. Track valid amount and reviewed dates as practice substeps, leaving budget-created/ended advancement exclusively driven by committed repository writes. Native date picker open suppresses the underlying budget highlight, shows date-specific instruction, and cancellation does not count as reviewing dates. End-budget guidance uses direct pill route from D171. Add unrun controller substep/reset coverage. Formatting/whitespace checked; device cue placement, scrolling and date-picker interaction need review. Do not claim final UX or APK readiness.
+
+
+## D174 — Budget stats back route to Your money
+
+User wants access to the parent finance menu while keeping active-budget direct entry. Add left back icon in Budget overview header. When overview was opened directly by the pill, close it then reopen _openFinance with explicit menu bypass, after modal flag cleanup; no recursive direct-budget loop. When opened from the existing finance menu, normal pop reveals that menu. Android Back/outside dismissal continue closing normally. Add regression assertion for direct-budget back to finance-sheet. Formatting/whitespace checked; Windows regression and device navigation pending.
+
+
+## D175 — Immediate action-level practice cues
+
+User requests no redundant subtitle and click-by-click cue changes. Remove repeated safety subtitle while retaining Practice in the lesson copy. Track explicit actual mode, empty/nonempty draft, history visibility and edit-change state from UI events. Income cue switches type -> keypad -> confirm; edit switches handle -> row -> amount -> confirm; delete targets row only when history is visible. Register the real snackbar Undo action as a target, rotating its GlobalKey on replacement to avoid collisions during rapid deletions. Cancel editing resets edit cue state. Commit events alone continue advancing financial lessons. Add unrun controller state coverage; formatting/whitespace passed. Phone instruction placement and exact highlights remain to be reviewed; no final walkthrough-completion claim.
+
+
+## D176 — Correct gesture directions and demonstrate budget states on dashboard
+
+User requests removing Practice label, separating step counter, genuine horizontal swipe cues and no down gestures on tappable budget controls. Remove Practice text from coach and move counter into action footer. Cue motion now explicitly uses tap/left/right/up/down according to actual step and history visibility; step 7 closes history upward before selecting Budget. Budget controls default to tap. Add dashboard expense and overspend lessons after committed budget creation; practice budget editor closes its overview to return home. Derive overspend event from committed BudgetProgress.todayRemaining < 0, without synthetic financial changes. End budget is final; preserve last target rectangle so Done stays near End budget after it disappears. Update unrun isolation/controller lesson expectations. Formatting/whitespace checked; phone motion/placement and full integration remain unverified.
+
+
+## D177 — Remove duplicate delete lesson and lower completion prompt
+
+User requests a single delete/Undo sequence, explicit expense-entry prompt after switching from income in budget lessons, and lower final You’re ready placement. Remove repeated deletion from committed-action sequence and cue list; renumber budget stages consistently across controller, practice repository, budget editor return and regression expectations. Keep restored transaction in sandbox; disposal still clears all practice data. Budget expense entry cue explicitly requests amount and confirm after mode switch. Shift final coach anchor 72 logical pixels down, retaining safe bounds clamping. Formatting/whitespace checked; Windows lesson regressions and phone placement pending.
+
+
+## D178 — Spotlight transitions, explicit budget input and completion
+
+User reports Undo top/bottom blink, stale confirm cue after budget mode switch, vague overspend instructions and nonmodal completion. Clear hasDraft on budget creation/edit cancellation. Hide Undo coach until its real action target is attached rather than displaying a top fallback first. Highlight contour now uses action bounds, with a translucent outside-only dim layer and 180ms easeInOutCubic rectangle transitions (zero duration for reduced motion). Describe the actual remaining amount to exceed for New daily. End budget closes its sheet automatically only in practice. Completion is centered with fuller explanation, dim backdrop and Continue to Money Tracker action; the name remains current app working title. Formatting/whitespace checked; Flutter analysis/tests and phone spotlight/Undo/lifecycle review pending.
+
+
+## D179 — Keep spotlight animation targets non-null during startup
+
+User reports gray, unresponsive startup after D178. Source inspection confirms TweenAnimationBuilder requires a non-null tween endpoint; initial/missing walkthrough targets supplied null, causing an assertion in debug or null tween evaluation in profile. Animate to Rect.zero when no anchor exists, while suppressing highlight and retaining null-aware coach placement until the real anchor attaches. Keep the app subtree mounted through all states. Also resolve the four reported analyzer style notices. Formatting and whitespace checks run; Flutter engine tests and phone startup remain unverified under D071. No database, preferences or personal-record changes.
+
+
+## D180 — Remove duplicated spotlight null guard
+
+Windows analyzer reports unnecessary_null_comparison and dead_code after D179. The automated replacement duplicated the target-null conditional inside the highlight callback. Remove the unreachable second guard; retain the first guard and non-null Rect.zero tween endpoint. This preserves startup and missing-anchor behavior. Formatting and whitespace checks passed; full Flutter analysis remains to be rerun on Windows.
+
+
+## D181 — Follow keypad editing and moving sheet targets
+
+User reports amount-edit cue highlights the display instead of keypad and Budget cue loops on Overall balance. Point edit input at the existing real number-key anchor until a change, then confirm. Suppress summary fallback while money menu is open. Refresh target bounds during the owning modal route animation, removing listeners on route changes/disposal, so moving Budget controls are tracked after opening instead of retaining their initial offscreen position. Financial writes and practice isolation unchanged. Formatting and whitespace checked; actual phone menu progression and Flutter regressions remain unverified.
+
+
+## D182 — Welcome completion modal with room to read
+
+User requests a larger final walkthrough modal, welcome copy instead of sandbox cleanup explanation, no Skip/count and darker backdrop. Increase only completion width to 440 logical pixels (32px viewport margin) and available height to 75% rather than the hint 240px cap; retain scrolling for unusually large text/small displays. Use 24px padding, concise welcome copy, one Continue to Money Tracker action, and a nondismissible 58% black backdrop. Ordinary hints retain prior sizing and controls. Practice isolation/disposal behavior is unchanged. Formatting/whitespace checked; phone fit and Flutter regression execution pending.
+
+
+## D183 — Highlight the keypad for free amount entry
+
+Amount entry accepts any digits, so highlighting only 5 is misleading. Register the actual full keypad row bounds and use it for initial expense, income, editing before a change, budget expense and overspend entry. Keep confirm, mode and budget amount text-field targets specific to their actual controls; the budget editor uses the system keyboard rather than this keypad. Draw the full keypad contour and outside dimming without a center tap dot/pulse; retain gesture cues on individual actions. Formatting and whitespace checked; rendered bounds and walkthrough progression require phone verification.
+
+
+## D184 — Show editing undimmed and identify the intended practice rows
+
+User requests editing income and deleting expense, with the editing page fully visible. Give transaction anchors kind-specific IDs; practice edit highlights income, delete highlights expense, and instructions name the type. Practice repository only advances edit for created income IDs and delete/Undo for created expense IDs after successful writes. Existing operations remain available and financial behavior unchanged. Suppress only the walkthrough dim paint while editing; retain target outlines, cues and coach. Update isolation test to edit income then delete/restore expense. Formatting/whitespace checked; widget and phone progression verification pending.
+
+
+## D185 — Use persisted transaction kind string in target ID
+
+Windows analyzer and profile compiler reject D184 anchor interpolation: generated Entry.kind is String, unlike EntryDraft.kind which is EntryKind. Interpolate the persisted string directly. Repository writes draft.kind.name, so resulting practice-row-income/expense IDs match the guide selectors without conversion or schema changes. Verified generated field declaration, repository serialization and selector names; formatting/whitespace passed. Full Flutter analysis/build remains to be rerun on Windows.
+
+
+## D186 — Plain action copy and amount-aware overspend cue
+
+Remove control glyphs from walkthrough descriptions; highlights identify the relevant action. Track the actual valid draft minor-unit amount after every keypad change, including backspace/clear. On overspend lesson keep the full keypad highlighted until draft strictly exceeds actual remaining allowance (not merely any nonempty draft); then highlight save. Revert to keypad if editing drops below threshold. Committed budget-overspent event alone advances lesson; no save delay, financial validation or transaction behavior change. Add threshold/equality/backspace/invalid draft regression. Formatting/whitespace checked; Flutter tests and phone progression pending.
+
+
+## D187 — Gate the private beta APK on actual final validation
+
+User requests final checks and Android tester APK. Correct stale onboarding regression to require budget expense and overspend before End budget completes. Add PowerShell 5.1-compatible build_beta.ps1: preserve/report changes, whitespace check, pub get, fatal-info analysis, full sequential suite with 45s limits, then release universal APK only on successful exits. Default 0.1.0-beta.1+2; copy versioned APK and revision/hash manifest under ignored build/beta. No auto-install/uninstall or public publishing. Document in-place adb install, fresh/existing-install walkthrough and financial/persistence/device smoke checks. Existing debug signing retained to avoid unexpected key changes for private sideload beta; permanent signing remains a public-release prerequisite. Formatting/whitespace and source review run here; Flutter suite/Android build/device checks are not run under existing environment constraints. Do not call this candidate verified until Windows gates and smoke pass.
+
+Additional checks actually run for D187: all five standalone Dart probes passed — 14,490 budget cases, 2,500 randomized reconciliation/maximal-order cases plus 50k-ID scale, deletion duration samples, 48 palette text-token contrast pairs, and 15,928 confetti samples. These do not replace Flutter integration tests, Android compile or device profiling. PowerShell is not installed here; script execution remains Windows verification.
+
+
+## D188 — Isolate onboarding UI test streams for beta gate
+
+User full beta output: analysis clean; 155 tests passed; live-keypad/Skip onboarding test did not complete and four later tests in its file were not run. No explicit native stack or timeout location was printed, so the precise stall remains unconfirmed. Source review finds stale pre-D186 symbol copy expectation and unrelated live budget/preset database streams in an otherwise frozen-ledger widget fixture. Correct expected plain instruction; supply fixed budget/preset/clock streams and an explicit observable guide, retaining actual MoneyTrackerApp/keypad/Skip UI plus SQLite reads asserting no records and bounded teardown. Persistence/isolation remains covered by separate real database tests. No production code or timeout increase. Formatting/whitespace passed; focused Windows rerun required before full gate/APK.
 ## Beta defaults and contextual editing — accepted
 
 New databases start with Cash, GCash, and five optional expense tags (Food, Transport, Shopping, Bills, Other). New entries start untagged. Opening or upgrading a database preserves its wallets, tags, shortcuts, and history.
@@ -898,3 +1170,7 @@ New databases start with Cash, GCash, and five optional expense tags (Food, Tran
 The wallet and tag pickers link to the existing list manager. Hiding an item keeps its history and follows the existing balance and shortcut safeguards. The walkthrough keeps its core steps and skips list setup and shortcuts.
 
 The empty shortcut strip uses the Settings bolt icon to explain shortcuts and open the creation form. There are no seeded shortcuts. A shortcut records on one tap using existing success feedback. Corrections are handled in Transaction History.
+
+## Preserve the practice branch in the beta fix
+
+The defaults and editing branch includes the full isolated practice walkthrough and its validation changes.

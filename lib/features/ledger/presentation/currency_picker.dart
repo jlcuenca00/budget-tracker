@@ -58,11 +58,12 @@ class _CurrencyPickerState extends ConsumerState<_CurrencyPicker> {
       await ref.read(preferencesRepositoryProvider).setCurrency(code);
       if (mounted) Navigator.pop(context);
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _saving = false;
           _error = 'Could not change currency. Try again.';
         });
+      }
     }
   }
 

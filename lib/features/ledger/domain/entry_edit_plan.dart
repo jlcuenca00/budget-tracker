@@ -17,8 +17,11 @@ class EntryEditPlan {
   String get initialNote {
     final title = originalTitle;
     if (title == null ||
-        EntryKind.values.any((kind) => kind.name == title.trim().toLowerCase()))
+        EntryKind.values.any(
+          (kind) => kind.name == title.trim().toLowerCase(),
+        )) {
       return '';
+    }
     return title;
   }
 

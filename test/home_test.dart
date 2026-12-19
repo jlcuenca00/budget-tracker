@@ -17,12 +17,21 @@ void main() {
     db = AppDatabase.forTesting(NativeDatabase.memory());
     snapshot = await LedgerRepository(db).watch().first;
   });
-  tearDown(() => db.close());
+  void cleanup(WidgetTester tester) {
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(
+        () => db.close().timeout(const Duration(seconds: 5)),
+      );
+    });
+  }
 
   for (final width in [360.0, 1440.0]) {
     testWidgets(
       'empty app and search fit without a separate creation window at width $width',
       (tester) async {
+        cleanup(tester);
         tester.view.physicalSize = Size(width, 1100);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
@@ -62,7 +71,11 @@ void main() {
           await tester.tap(find.text('Search').first);
         } else {
           await openSetup(tester);
-          await tester.ensureVisible(find.text('Search transactions').last);
+          await Scrollable.ensureVisible(
+            tester.element(find.text('Search transactions').last),
+            alignment: .5,
+          );
+          await tester.pumpAndSettle();
           await tester.tap(find.text('Search transactions').last);
         }
         await tester.pumpAndSettle();
@@ -76,6 +89,7 @@ void main() {
   testWidgets(
     'the main keypad is the only creation flow and commits to SQLite',
     (tester) async {
+      cleanup(tester);
       tester.view.physicalSize = const Size(390, 1100);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetPhysicalSize);
@@ -107,7 +121,11 @@ void main() {
       );
       await tester.pumpAndSettle();
       await openSetup(tester);
-      await tester.ensureVisible(find.text('Search transactions').last);
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Search transactions').last),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Search transactions').last);
       await tester.pumpAndSettle();
       expect(find.byTooltip('Add transaction'), findsNothing);

@@ -17,7 +17,13 @@ void main() {
     'sketch geometry keeps summary, quick actions and keypad touch targets separated',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final data = await tester.runAsync(
         () => LedgerRepository(db).watch().first,
       );
@@ -190,6 +196,11 @@ void main() {
       expect(find.text('Overall balance'), findsOneWidget);
       expect(find.byTooltip('Save income'), findsOneWidget);
       await openSetup(tester);
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Wallets').last),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Wallets').last);
       await tester.pumpAndSettle();
       final rename = tester.getRect(find.byTooltip('Rename Cash'));
@@ -224,8 +235,7 @@ void main() {
         matching: find.byType(CustomPaint),
       );
       expect(paints, findsOneWidget);
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(paints, findsNothing);
       await tester.pumpWidget(frame());
       expect(paints, findsNothing);

@@ -1,9 +1,11 @@
-import '../lib/core/budget_fill.dart';
+import 'dart:io' show stdout;
+
+import 'package:money_tracker/core/budget_fill.dart';
 
 import 'dart:convert';
 
-import '../lib/features/ledger/domain/budget.dart';
-import '../lib/core/money.dart';
+import 'package:money_tracker/features/ledger/domain/budget.dart';
+import 'package:money_tracker/core/money.dart';
 
 void check(bool condition, String message) {
   if (!condition) throw StateError(message);
@@ -249,7 +251,7 @@ void main() {
       }
     }
   }
-  print(
+  stdout.writeln(
     'Budget checks passed: $checks daily allocations, exact cents, rollover/default persistence, fill boundaries/commit continuity, dates, record changes and strict JSON.',
   );
 }

@@ -20,37 +20,72 @@ class AppPreferences {
   final String? walletId;
   final bool navigationHintDismissed;
   final bool onboardingCompleted;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AppPreferences &&
+      theme == other.theme &&
+      currency == other.currency &&
+      sound == other.sound &&
+      haptics == other.haptics &&
+      walletId == other.walletId &&
+      navigationHintDismissed == other.navigationHintDismissed &&
+      onboardingCompleted == other.onboardingCompleted;
+  @override
+  int get hashCode => Object.hash(
+    theme,
+    currency,
+    sound,
+    haptics,
+    walletId,
+    navigationHintDismissed,
+    onboardingCompleted,
+  );
 }
 
 class PreferencesRepository {
   PreferencesRepository(this.db);
   final AppDatabase db;
-  Stream<AppPreferences> watch() => db.select(db.appSettings).watch().map((
-    rows,
-  ) {
-    final values = {for (final row in rows) row.key: row.value};
-    return AppPreferences(
-      theme:
-          PreferredTheme.values
-              .where((t) => t.name == values['theme'])
-              .firstOrNull ??
-          PreferredTheme.system,
-      currency: Currencies.find(values['currency']).code,
-      sound: values['sound'] != 'false',
-      haptics: values['haptics'] != 'false',
-      walletId: values['wallet'],
-      navigationHintDismissed: values['navigation_hint_dismissed'] == 'true',
-      onboardingCompleted: values['onboarding_version'] == '3',
-    );
-  });
+  Stream<AppPreferences> watch() =>
+      (db.select(db.appSettings)..where(
+            (row) => row.key.isIn(const [
+              'theme',
+              'currency',
+              'sound',
+              'haptics',
+              'wallet',
+              'navigation_hint_dismissed',
+              'onboarding_version',
+            ]),
+          ))
+          .watch()
+          .map((rows) {
+            final values = {for (final row in rows) row.key: row.value};
+            return AppPreferences(
+              theme:
+                  PreferredTheme.values
+                      .where((t) => t.name == values['theme'])
+                      .firstOrNull ??
+                  PreferredTheme.system,
+              currency: Currencies.find(values['currency']).code,
+              sound: values['sound'] != 'false',
+              haptics: values['haptics'] != 'false',
+              walletId: values['wallet'],
+              navigationHintDismissed:
+                  values['navigation_hint_dismissed'] == 'true',
+              onboardingCompleted: values['onboarding_version'] == '3',
+            );
+          })
+          .distinct();
   Future<void> _set(String key, String value) => db
       .into(db.appSettings)
       .insertOnConflictUpdate(
         AppSettingsCompanion.insert(key: key, value: value),
       );
   Future<void> setCurrency(String code) {
-    if (!Currencies.all.any((c) => c.code == code))
+    if (!Currencies.all.any((c) => c.code == code)) {
       throw ArgumentError('Unknown currency');
+    }
     return _set('currency', code);
   }
 

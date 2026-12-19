@@ -73,6 +73,7 @@ void main() {
             find.byKey(const ValueKey('entry-amount')),
             '4.50',
           );
+          await tester.pump();
           expect(find.textContaining('Combining replaces'), findsOneWidget);
         }
         await tester.tap(

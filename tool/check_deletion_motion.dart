@@ -1,4 +1,6 @@
-import '../lib/core/deletion_motion.dart';
+import 'dart:io' show stdout;
+
+import 'package:money_tracker/core/deletion_motion.dart';
 
 void main() {
   for (final pixels in [48.0, 56.0, 154.0, 192.0, 600.0]) {
@@ -10,11 +12,12 @@ void main() {
         pixels,
         duration,
       );
-      if (!value.isFinite || value < 0 || value > previous)
+      if (!value.isFinite || value < 0 || value > previous) {
         throw StateError('Spring');
+      }
       previous = value;
     }
     if (previous != 0) throw StateError('Endpoint');
-    print('$pixels physical pixels: ${duration.inMilliseconds}ms');
+    stdout.writeln('$pixels physical pixels: ${duration.inMilliseconds}ms');
   }
 }

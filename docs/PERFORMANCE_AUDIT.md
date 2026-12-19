@@ -1,7 +1,7 @@
 # Performance and refactor audit
 
 Date: 2026-12-14. Source baseline: e509b3ee51eef0724f9b1b0d17a2ad3068ec155a.
-Status: proposal only; implementation awaits the user's go-ahead. APK release and PC/browser work are paused.
+Status: first pass approved and implemented on `refactor/performance-first-pass` for validation; see REFACTOR_FIRST_PASS.md. The findings below record the pre-refactor audit, not a fresh benchmark. APK release and PC/browser work are paused.
 
 ## Verdict
 

@@ -16,13 +16,14 @@ class SettingsPanel extends ConsumerWidget {
     try {
       await action;
     } catch (_) {
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Could not save setting. Please try again.'),
             persist: false,
           ),
         );
+      }
     }
   }
 
@@ -110,8 +111,9 @@ class SettingsPanel extends ConsumerWidget {
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       onSelected: enabled
                           ? (_) {
-                              if (item != prefs.theme)
+                              if (item != prefs.theme) {
                                 _save(context, store.setTheme(item));
+                              }
                             }
                           : null,
                     ),
@@ -144,13 +146,14 @@ class SettingsPanel extends ConsumerWidget {
                     selected: rollover == mode,
                     onSelected: budget.hasValue && !budget.hasError
                         ? (_) {
-                            if (rollover != mode)
+                            if (rollover != mode) {
                               _save(
                                 context,
                                 ref
                                     .read(budgetRepositoryProvider)
                                     .setRollover(mode),
                               );
+                            }
                           }
                         : null,
                   ),

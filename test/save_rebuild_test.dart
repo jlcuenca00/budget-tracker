@@ -18,7 +18,13 @@ void main() {
     'entry updates do not construct hidden history; visiting refreshes it',
     (tester) async {
       final db = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(db.close);
+      addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pump(Duration.zero);
+        await tester.runAsync(
+          () => db.close().timeout(const Duration(seconds: 5)),
+        );
+      });
       final initial = await tester.runAsync(
         () => LedgerRepository(db).watch().first,
       );
@@ -51,8 +57,22 @@ void main() {
         skipOffstage: false,
       );
       expect(search, findsNothing);
+      final panelBeforeTyping = tester.widget(
+        find.byKey(const ValueKey('entry-panel')),
+      );
       await tester.tap(find.byKey(const ValueKey('key-5')));
       await tester.pump();
+      expect(
+        identical(
+          panelBeforeTyping,
+          tester.widget(find.byKey(const ValueKey('entry-panel'))),
+        ),
+        isTrue,
+      );
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('keypad-amount'))).data,
+        '5',
+      );
       final changed = LedgerSnapshot(initial!.wallets, initial.categories, [
         Entry(
           id: 'external',
@@ -72,6 +92,11 @@ void main() {
         '5',
       );
       await openSetup(tester);
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Search transactions').last),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Search transactions').last);
       await tester.pumpAndSettle();
       expect(search, findsOneWidget);
@@ -89,7 +114,13 @@ void main() {
     tester,
   ) async {
     final db = AppDatabase.forTesting(NativeDatabase.memory());
-    addTearDown(db.close);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await tester.runAsync(
+        () => db.close().timeout(const Duration(seconds: 5)),
+      );
+    });
     final repository = LedgerRepository(db);
     final initial = await tester.runAsync(() => repository.watch().first);
     tester.view.physicalSize = const Size(390, 850);
