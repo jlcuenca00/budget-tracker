@@ -1,39 +1,44 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Manrope roles verified against Buckwheat's Typography.kt and component use.
+/// Outfit emphasizes money; DM Sans keeps supporting UI and currency readable.
 abstract final class AppTypography {
-  static const family = 'Manrope';
+  static const family = 'DM Sans';
+  static const displayFamily = 'Outfit';
   static const amount = TextStyle(
-    fontFamily: family,
+    fontFamily: displayFamily,
+    fontFamilyFallback: [family, 'Manrope'],
     fontSize: 80,
     height: 1,
     letterSpacing: -1,
     fontWeight: FontWeight.w700,
-    // The source uses 750, between Flutter's named 700/800 weights.
     fontVariations: [FontVariation.weight(750)],
   );
   static const keypad = TextStyle(
-    fontFamily: family,
+    fontFamily: displayFamily,
+    fontFamilyFallback: [family, 'Manrope'],
     fontSize: 46,
     fontWeight: FontWeight.w700,
     fontVariations: [FontVariation.weight(700)],
   );
   static const pillLabel = TextStyle(
     fontFamily: family,
+    fontFamilyFallback: ['Manrope'],
     fontSize: 16,
     fontWeight: FontWeight.w700,
   );
   static const pillValue = TextStyle(
-    fontFamily: family,
+    fontFamily: displayFamily,
+    fontFamilyFallback: [family, 'Manrope'],
     fontSize: 28,
     fontWeight: FontWeight.w800,
     fontVariations: [FontVariation.weight(800)],
   );
-  // Manrope ends at 800; a thin matching outline adds real visual weight.
+  // Keep the existing subtle emphasis until the new face is reviewed on device.
   static const pillInkStroke = .4;
 
   static TextStyle _role(double size, FontWeight weight) => TextStyle(
     fontFamily: family,
+    fontFamilyFallback: ['Manrope'],
     fontSize: size,
     fontWeight: weight,
     letterSpacing: 0,
@@ -44,7 +49,6 @@ abstract final class AppTypography {
       57,
       FontWeight.w700,
     ).copyWith(fontVariations: const [FontVariation.weight(750)]),
-    // Buckwheat requests 900 here, but its font's weight axis ends at 800.
     displayMedium: _role(45, FontWeight.w800),
     displaySmall: _role(22, FontWeight.w600),
     headlineLarge: _role(36, FontWeight.w800),

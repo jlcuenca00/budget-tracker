@@ -1061,3 +1061,8 @@ Formatting/whitespace checked only. Physical device highlight alignment, overlap
 ## D168 — Heavier keypad and independent font direction
 
 User reports practice budget lesson remains unsatisfactory and requests a modest keypad weight increase before discussing replacement fonts. Increase keypad Manrope 600 to explicit 700 at unchanged 46px. Use filled rounded backspace (27px) and optically enlarge check 32 to 34px; touch targets, press timing, layout, saving and financial behavior unchanged. No font replacement yet. Budget demo is not finalized. Candidate direction: compare Outfit for amounts/keypad and DM Sans for supporting UI; choose after visual comparison. Formatting/whitespace only, no new test required for reversible visual adjustment. Existing tests may encode old font weight; verify on later type selection pass.
+
+
+## D169 — Adopt font direction A: Outfit and DM Sans
+
+User selects actual-font comparison A. Bundle official Google Fonts variable Outfit and DM Sans assets plus each OFL license for offline use. Outfit applies to main money, keypad and rolling pill values; supporting theme text uses DM Sans. Font cmap verification shows neither downloaded Outfit nor DM Sans includes U+20B1. Main currency prefix uses existing bundled Manrope; both new faces declare Manrope as currency-symbol fallback. Both contain numeric punctuation and digits. This corrects the initial comparison assumption that DM Sans could supply peso. Keep sizes, numeric precision, animation and touch geometry unchanged; update role assertions including keypad 700. Budget demo remains unfinished. Formatting/whitespace and font metadata checked; Flutter analysis/tests and device overflow/caret review pending.

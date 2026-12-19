@@ -110,7 +110,11 @@ class _AmountEditorState extends State<AmountEditor> {
             Text(
               '${widget.showSign ? (widget.income ? '+' : '−') : ''}${CurrencyScope.of(context).symbol}',
               key: const ValueKey('amount-currency'),
-              style: style.copyWith(fontSize: 40, letterSpacing: 0),
+              style: style.copyWith(
+                fontFamily: 'Manrope',
+                fontSize: 40,
+                letterSpacing: 0,
+              ),
             ),
             const SizedBox(width: 12),
           ],

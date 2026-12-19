@@ -63,7 +63,7 @@ void main() {
       input.press('9');
       await show();
       expect(tester.widget<Text>(digits).data, '9123');
-      expect(tester.widget<Text>(digits).style!.fontFamily, 'Manrope');
+      expect(tester.widget<Text>(digits).style!.fontFamily, 'Outfit');
       expect(tester.widget<Text>(digits).style!.fontWeight, FontWeight.w700);
       expect(
         tester.widget<Text>(digits).style!.fontVariations!.single.value,
